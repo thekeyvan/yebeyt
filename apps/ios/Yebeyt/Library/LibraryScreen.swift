@@ -23,6 +23,7 @@ struct LibraryScreen: View {
                     ContinueCard(book: book, last: last)
                 }
                 chips
+                if shown.isEmpty { none }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 3), spacing: 16) {
                     ForEach(shown) { book in
                         NavigationLink(value: Destination.book(book.id)) {
@@ -47,6 +48,18 @@ struct LibraryScreen: View {
         .dismissesKeyboard()
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var none: some View {
+        EmptyState(
+            title: "کتابی پیدا نشد",
+            message: "فعلاً \(PersianDigits.string(library.books.count)) کتاب از \(PersianDigits.string(library.poetCount)) شاعر کلاسیک داریم.",
+            action: EmptyAction("همه‌ی کتاب‌ها رو ببین") {
+                query = ""
+                type = nil
+            }
+        )
+        .padding(.top, 24)
     }
 
     private var chips: some View {

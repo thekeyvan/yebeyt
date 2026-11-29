@@ -133,11 +133,14 @@ struct DivanModelTests {
         #expect(first.keptAt == 5_000)
     }
 
-    @Test func aCoupletThatCannotBeLoadedIsLeftOut() async throws {
+    @Test func aCoupletThatCannotBeLoadedStaysAsAPlaceholder() async throws {
         let store = try PoetryStore(bundle: Fixtures.appBundle, session: StubURLProtocol.session(), cacheDirectory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         StubURLProtocol.reset()
         let model = DivanModel()
         await model.load([DivanItem(key: "/hafez/ghazal/sh3#0", keptAt: 1, removedAt: nil), DivanItem(key: "/nobody/book/sh9#0", keptAt: 2, removedAt: nil), DivanItem(key: "/hafez/ghazal/sh3#99", keptAt: 3, removedAt: nil)], using: store)
         #expect(model.entries.map(\.key) == ["/hafez/ghazal/sh3#0"])
+        // The poem that is not on the phone is a placeholder with its poet; a bad index in a poem that loaded is skipped.
+        #expect(model.missing.map(\.key) == ["/nobody/book/sh9#0"])
+        #expect(model.missing.first?.poetSlug == "nobody")
     }
 }

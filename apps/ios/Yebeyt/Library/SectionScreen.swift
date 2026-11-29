@@ -11,6 +11,9 @@ struct SectionScreen: View {
     @State private var poems: [IndexedPoem] = []
     @State private var shown: [IndexedPoem] = []
     @State private var query = ""
+    /// The index could not be read: «نرسید» with «دوباره».
+    @State private var indexFailed = false
+    @State private var shownQuery = ""
     @State private var sort = SectionSort.number
     /// The sort `shown` was made with: the poems' page changes with it, once the list is ready.
     @State private var shownSort = SectionSort.number
@@ -31,6 +34,7 @@ struct SectionScreen: View {
                 sortControl
                     .padding(.vertical, 6)
                 if !section.children.isEmpty, TextNormalizer.normalize(query).isEmpty { childSections }
+                if indexFailed { indexNotLoaded } else if searchedNothing { none }
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(shown) { poem in
                         Button { app.openReader(ReaderRoute(path: poem.path)) } label: { PoemRow(poem: poem) }
@@ -49,15 +53,43 @@ struct SectionScreen: View {
         .dismissesKeyboard()
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
-        .task {
-            index = try? await library.index(of: book)
-            poems = index?.poems(in: section.id) ?? []
-        }
+        .task { await loadIndex() }
         .task(id: Listing(query: query, sort: sort, count: poems.count)) {
             let (poems, query, sort) = (poems, query, sort)
             shown = await Task.detached { SectionList.sorted(SectionList.filtered(poems, query: query), by: sort) }.value
             shownSort = sort
+            shownQuery = query
         }
+    }
+
+    private func loadIndex() async {
+        indexFailed = false
+        do {
+            index = try await library.index(of: book)
+            poems = index?.poems(in: section.id) ?? []
+        } catch {
+            indexFailed = true
+        }
+    }
+
+    /// A typed search whose finished list is empty.
+    private var searchedNothing: Bool {
+        !TextNormalizer.normalize(query).isEmpty && shownQuery == query && shown.isEmpty
+    }
+
+    private var none: some View {
+        EmptyState(
+            title: "پیدا نشد",
+            message: "توی «\(section.title)» «\(query)» نیومده. شاید توی کتاب‌های دیگه یا شاعرهای دیگه باشه.",
+            action: EmptyAction("توی همه‌ی شعرها بگرد") { app.explorePath.append(.search(query)) },
+            link: EmptyAction("پاک کن") { query = "" }
+        )
+        .padding(.top, 24)
+    }
+
+    private var indexNotLoaded: some View {
+        EmptyState(title: "نرسید", message: "فهرست باز نشد. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره") { Task { await loadIndex() } })
+            .padding(.top, 24)
     }
 
     /// «دیوان حافظ · ۴۹۵ غزل · ۲ تا خوندی»

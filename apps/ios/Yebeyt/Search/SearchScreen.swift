@@ -24,6 +24,7 @@ struct SearchScreen: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
+                if corpusStore.failed, corpus == nil { CoupletsFailed { Task { await load() } } }
                 if let results {
                     if corpus != nil, results.isEmpty { NothingFound() } else { resultSections(results) }
                 }
@@ -42,7 +43,7 @@ struct SearchScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .task {
             focused = true
-            corpus = await corpusStore.corpus(poetry: poetry, library: library)
+            await load()
         }
         .task(id: Search(query: query, loaded: corpus != nil)) {
             // Searching on every key press would redo the work for text that is already gone.
@@ -51,6 +52,10 @@ struct SearchScreen: View {
             guard !Task.isCancelled else { return }
             results = library.search(query, corpus: corpus)
         }
+    }
+
+    private func load() async {
+        corpus = await corpusStore.corpus(poetry: poetry, library: library)
     }
 
     @ViewBuilder private func resultSections(_ results: SearchResults) -> some View {

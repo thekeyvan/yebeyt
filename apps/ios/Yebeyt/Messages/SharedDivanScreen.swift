@@ -159,7 +159,10 @@ private struct SharedDivanContent: View {
                 Button("دوباره") { Task { await model.load() } }.font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
             }
         case .loaded:
-            if model.visibleItems.isEmpty {
+            if let line = model.chipEmptyLine(name: name) {
+                Text(line).font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)
+                    .accessibilityIdentifier("sharedDivanChipEmpty")
+            } else if model.visibleItems.isEmpty {
                 Text("هنوز بیتی توی این دیوان نیست. با «+» یکی اضافه کن.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)
             } else {
                 ScrollView {

@@ -12,6 +12,7 @@ struct FriendsFeedSection: View {
 private struct FeedSectionBody: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(BlockedPeople.self) private var blocked
+    @Environment(AppModel.self) private var app
     @State private var feed: FeedModel
 
     init(session: Session) {
@@ -24,6 +25,7 @@ private struct FeedSectionBody: View {
             SectionHeading(title: "دوستات", link: "پیدا کردن دوست", destination: .people)
                 .padding(.top, 4)
             let visible = blocked.visible(feed.entries)
+            if visible.isEmpty { emptyCard }
             ForEach(visible) { entry in
                 FeedCard(item: entry.item, counts: entry.item.key.flatMap { feed.counts[$0] })
                     .onAppear { if entry.id == visible.last?.id { Task { await feed.loadMore(hiding: blocked) } } }
@@ -36,6 +38,14 @@ private struct FeedSectionBody: View {
         .task { await feed.refresh() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await feed.refresh() } }
+        }
+    }
+
+    @ViewBuilder private var emptyCard: some View {
+        if feed.failed, !feed.loaded {
+            EmptyCard(title: "نرسید", message: "دوستات الان نیومد. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره") { Task { await feed.refresh() } })
+        } else if feed.loaded {
+            EmptyCard(title: "اینجا جای دوستاته", message: "هر چی دوستات بگن و بپسندن، همین‌جا می‌آد.", action: EmptyAction("پیدا کردن دوست") { app.homePath.append(.people) })
         }
     }
 }
@@ -64,7 +74,7 @@ private struct FeedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            if let shown { couplet(shown) }
+            if let shown { couplet(shown) } else if let route { CoupletPlaceholder(source: placeholderSource(route)) }
             if route != nil { actions }
         }
         .padding(EdgeInsets(top: 12, leading: 14, bottom: route == nil ? 12 : 6, trailing: 14))
@@ -79,6 +89,12 @@ private struct FeedCard: View {
             let slug = route.path.split(separator: "/").first.map(String.init) ?? ""
             shown = ShownCouplet(couplet: poem.couplets[route.couplet], poet: library.poet(slug: slug)?.name ?? "", title: ReaderText.shortTitle(poem.title))
         }
+    }
+
+    /// «حافظ · دیوان حافظ», for a couplet whose poem has not come.
+    private func placeholderSource(_ route: ReaderRoute) -> String {
+        let slug = route.path.split(separator: "/").first.map(String.init) ?? ""
+        return [library.poet(slug: slug)?.name, library.book(containing: route.path)?.title].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var header: some View {
@@ -171,5 +187,6 @@ private struct FeedCard: View {
         .accessibilityLabel(label)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(id)
+        .disabled(mark == .send && shown == nil)
     }
 }

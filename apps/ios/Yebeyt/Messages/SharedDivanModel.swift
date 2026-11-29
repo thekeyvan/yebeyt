@@ -61,6 +61,18 @@ final class SharedDivanModel {
         return items.filter { Self.poetSlug(of: $0.key) == slug }
     }
 
+    /// The line for a chip that shows nothing though the divan has couplets («سارا هنوز بیتی نذاشته», «هنوز بیتی نذاشتی»,
+    /// «از این شاعر بیتی نیست»); nil when the list is not empty or the divan itself is empty.
+    func chipEmptyLine(name: String) -> String? {
+        guard visibleItems.isEmpty, let counts, counts.total > 0 else { return nil }
+        switch filter {
+        case .all: return nil
+        case .them: return "\(name) هنوز بیتی نذاشته"
+        case .me: return "هنوز بیتی نذاشتی"
+        case .poet: return "از این شاعر بیتی نیست"
+        }
+    }
+
     /// «۲۴ بیت · سارا ۱۳، تو ۱۱»
     func subtitle(name: String) -> String? {
         counts.map { "\(PersianDigits.string($0.total)) بیت · \(name) \(PersianDigits.string($0.theirs))، تو \(PersianDigits.string($0.mine))" }

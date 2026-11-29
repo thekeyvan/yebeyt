@@ -125,7 +125,9 @@ final class ChatModel {
             markRead()
         } catch let error as APIError {
             if messages.isEmpty { phase = .failed(error.persianMessage) }
-        } catch {}
+        } catch {
+            if messages.isEmpty { phase = .failed(APIError.badResponse.persianMessage) }  // never a spinner for ever
+        }
     }
 
     /// The page before the oldest one loaded (the list scrolled to its top).

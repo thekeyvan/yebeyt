@@ -23,12 +23,19 @@ struct DivanScreen: View {
         return divan.entries.filter { kept.contains($0.key) }
     }
 
+    /// The couplets that haven't come to the phone, as placeholders: they can't be searched, so a search hides them.
+    private var missing: [MissingDivanEntry] {
+        guard TextNormalizer.normalize(query).isEmpty else { return [] }
+        let kept = marks.keys(.kept)
+        return divan.missing.filter { kept.contains($0.key) && (poet == nil || $0.poetSlug == poet) }
+    }
+
     private var shown: [DivanEntry] { DivanLogic.filter(entries, query: query, poet: poet, poetName: poetName) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if entries.isEmpty, !divan.isLoading {
+                if entries.isEmpty, divan.missing.isEmpty, !divan.isLoading {
                     Text("هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.")
                         .font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -36,17 +43,19 @@ struct DivanScreen: View {
                         .meCard(radius: 20, shadow: 0.06)
                         .accessibilityIdentifier("divanEmpty")
                 } else {
+                    if !divan.missing.isEmpty { offlineBanner }
                     SearchBox(text: $query, placeholder: "توی دیوانت بگرد: یه کلمه، یه شاعر…")
                         .accessibilityIdentifier("divanSearch")
                     groupingRow
                     poetChips
-                    if shown.isEmpty, !entries.isEmpty { NothingFound() }
+                    if shown.isEmpty, !entries.isEmpty, missing.isEmpty { NothingFound() }
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(DivanLogic.sections(shown, grouping: grouping, moods: library.moods, poetName: poetName)) { section in
                             sectionView(section)
                         }
                     }
                     .segmentPage(paging, selection: grouping)
+                    ForEach(missing) { placeholder($0) }
                     .animation(Motion.bouncy, value: keptKeys)  // a couplet taken out (or brought back by «برگردون») shrinks away (or in)
                 }
             }
@@ -146,6 +155,27 @@ struct DivanScreen: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("poetChip-\(slug)")
+    }
+
+    // MARK: Couplets that have not come
+
+    private var offlineBanner: some View {
+        Text("اینترنت نیست. متن \(PersianDigits.string(divan.missing.count)) تا از بیت‌هات هنوز روی این گوشی نیومده؛ وصل که بشی، خودش میاد.")
+            .font(.ui(13, weight: .medium)).foregroundStyle(Tokens.Colors.white).lineSpacing(4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18).fill(Tokens.Colors.ink))
+            .accessibilityIdentifier("divanOffline")
+    }
+
+    private func placeholder(_ entry: MissingDivanEntry) -> some View {
+        let source = [poetName(entry.poetSlug), library.book(containing: entry.path)?.title].compactMap { $0 }.joined(separator: " · ")
+        return HStack(alignment: .top, spacing: 10) {
+            CoupletPlaceholder(source: source)
+            LineIcon(shape: SVGShape(d: "M18 10a6 6 0 0 0-11.3-2.7A4.5 4.5 0 0 0 7 17h10.5a3.5 3.5 0 0 0 .5-7zM3 3l18 18"), size: 20, lineWidth: 2, fill: nil)
+                .foregroundStyle(Color(hex: 0x8A8698)).padding(.top, 14).accessibilityHidden(true)
+        }
+        .accessibilityIdentifier("divanMissing-\(entry.key)")
     }
 
     // MARK: Sections and cards

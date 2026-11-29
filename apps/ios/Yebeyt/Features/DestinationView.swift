@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The screen a `Destination` stands for. A destination whose book, section or poet is unknown shows nothing.
+/// The screen a `Destination` stands for. A destination whose book, section or poet is unknown shows «این صفحه پیدا نشد».
 struct DestinationView: View {
     @Environment(Library.self) private var library
     let destination: Destination
@@ -10,17 +10,19 @@ struct DestinationView: View {
         case .library:
             LibraryScreen()
         case .book(let id):
-            if let book = library.book(id: id) { BookScreen(book: book) }
+            if let book = library.book(id: id) { BookScreen(book: book) } else { NotFoundScreen() }
         case .section(let bookId, let sectionId):
             if let book = library.book(id: bookId), let section = book.section(id: sectionId) {
                 SectionScreen(book: book, section: section)
+            } else {
+                NotFoundScreen()
             }
         case .poet(let slug):
-            if let poet = library.poet(slug: slug) { PoetScreen(poet: poet) }
+            if let poet = library.poet(slug: slug) { PoetScreen(poet: poet) } else { NotFoundScreen() }
         case .search(let query):
             SearchScreen(initial: query)
         case .mood(let key):
-            if let mood = library.moods.first(where: { $0.key == key }) { MoodScreen(mood: mood) }
+            if let mood = library.moods.first(where: { $0.key == key }) { MoodScreen(mood: mood) } else { NotFoundScreen() }
         case .allPoets:
             AllPoetsScreen()
         case .gamesCatalog:

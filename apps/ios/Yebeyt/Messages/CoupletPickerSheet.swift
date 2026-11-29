@@ -24,7 +24,12 @@ struct CoupletPickerSheet: View {
 
     @State private var query = ""
     @State private var divan: [PickerItem] = []
+    @State private var divanLoaded = false
     @State private var found: [PickerItem] = []
+    /// The text `found` was made for, once the books answered; nil while it is not known.
+    @State private var searchedQuery: String?
+    @State private var corpusFailed = false
+    @State private var attempt = 0
     @State private var selected: PickerItem?
     @State private var note = ""
 
@@ -46,7 +51,7 @@ struct CoupletPickerSheet: View {
         .presentationDetents([.large])
         .stickerSheet(white: false)
         .task { await loadDivan() }
-        .task(id: query) { await search() }
+        .task(id: "\(query)|\(attempt)") { await search() }
     }
 
     // MARK: The list
@@ -54,20 +59,33 @@ struct CoupletPickerSheet: View {
     @ViewBuilder private var list: some View {
         let searching = !TextNormalizer.normalize(query).isEmpty
         let items = searching ? found : divan
+        let state = CoupletPickerState.of(
+            searching: searching, divanLoaded: divanLoaded, divanCount: divan.count, searched: searchedQuery == query,
+            foundCount: found.count, corpusFailed: corpusFailed
+        )
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
                 if !searching {
                     Text("از دیوانت").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.muted)
-                    if divan.isEmpty {
-                        Text("دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
-                    }
-                } else if found.isEmpty {
-                    Text("چیزی پیدا نشد.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
                 }
-                ForEach(items) { item in
-                    Button { selected = item } label: { card(item) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("pick-\(item.key)")
+                switch state {
+                case .divanEmpty:
+                    Text("دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
+                        .accessibilityIdentifier("pickerDivanEmpty")
+                case .notFound:
+                    Text("چیزی پیدا نشد.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
+                        .accessibilityIdentifier("pickerNotFound")
+                case .failed:
+                    EmptyState(title: "نرسید", message: "بیت‌ها باز نشد. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره") { attempt += 1 })
+                        .accessibilityIdentifier("pickerFailed")
+                case .loading:
+                    ProgressView().tint(Tokens.Colors.lapis).frame(maxWidth: .infinity).padding(.top, 24)
+                case .results:
+                    ForEach(items) { item in
+                        Button { selected = item } label: { card(item) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("pick-\(item.key)")
+                    }
                 }
             }
             .padding(.bottom, 24)
@@ -125,12 +143,24 @@ struct CoupletPickerSheet: View {
         let model = DivanModel()
         await model.load(marks.keptItems, using: store)
         divan = model.entries.map { PickerItem(key: $0.key, couplet: $0.couplet, source: Self.source(slug: $0.poetSlug, title: $0.title, store: store)) }
+        divanLoaded = true
     }
 
     private func search() async {
-        guard !TextNormalizer.normalize(query).isEmpty else { return found = [] }
+        searchedQuery = nil
+        corpusFailed = false
+        guard !TextNormalizer.normalize(query).isEmpty else {
+            found = []
+            return
+        }
         try? await Task.sleep(for: .milliseconds(250))  // typing goes on: a new query cancels this one
-        guard !Task.isCancelled, let corpus = await corpus.corpus(poetry: store, library: library) else { return }
+        guard !Task.isCancelled else { return }
+        guard let corpus = await corpus.corpus(poetry: store, library: library) else {
+            corpusFailed = !Task.isCancelled
+            return
+        }
+        guard !Task.isCancelled else { return }
+        searchedQuery = query
         found = corpus.search(query, limit: 30).map { PickerItem(key: $0.id, couplet: $0.couplet, source: Self.source(slug: $0.poet, title: $0.title, store: store)) }
     }
 

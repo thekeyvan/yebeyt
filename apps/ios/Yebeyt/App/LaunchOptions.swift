@@ -14,7 +14,9 @@ import Foundation
 /// open the من tab, with that screen pushed (`me` is the profile), `-beytRoute friends` pushes my friends there, and `-beytSeedDivan 1`
 /// first keeps some sample couplets. `-beytRoute people|people:<text>|person:<username>` open the خونه tab with that screen pushed and `-beytRoute leaderboard`
 /// the بازی tab with رده‌بندی (they want `-beytSignedIn 1`). `-beytFresh 1` first forgets what the phone has kept
-/// (reading progress, marks, follows, rejected couplets, game stats). Values that don't parse are ignored.
+/// (reading progress, marks, follows, rejected couplets, game stats). `-beytDailyMissing 1` and `-beytJigsawFails 1` make today's puzzle
+/// and the جورچین round fail to start (their empty states). A `book:` route to a book that isn't there opens «این صفحه پیدا نشد».
+/// Values that don't parse are ignored.
 struct LaunchOptions {
     enum Route: Equatable {
         case stickers
@@ -126,6 +128,10 @@ struct LaunchOptions {
     private(set) var fresh: Bool
     /// `-beytSeedDivan 1`: keep sample couplets first, for screenshots of the divan and the profile.
     private(set) var seedDivan: Bool
+    /// `-beytDailyMissing 1`: today's puzzle can't be picked (the empty state with its close button).
+    private(set) var dailyMissing: Bool
+    /// `-beytJigsawFails 1`: the جورچین round can't be made.
+    private(set) var jigsawFails: Bool
 
     init(_ values: [String: Any]) {
         func number(_ key: String) -> Int? {
@@ -150,6 +156,8 @@ struct LaunchOptions {
         today = (values["beytToday"] as? String).flatMap { TehranDay(key: $0) }
         fresh = number("beytFresh") == 1
         seedDivan = number("beytSeedDivan") == 1
+        dailyMissing = number("beytDailyMissing") == 1
+        jigsawFails = number("beytJigsawFails") == 1
     }
 
     @MainActor static let savedStateKeys = [
@@ -171,7 +179,8 @@ struct LaunchOptions {
         case .poet(let slug): return library.poet(slug: slug) == nil ? [] : [.poet(slug)]
         case .search(let query): return [.search(query)]
         case .mood(let key): return library.moods.contains { $0.key == key } ? [.mood(key)] : []
-        case .book(let path): return library.book(path: path).map { [.library, .book($0.id)] } ?? []
+        // A book that isn't there pushes a book id nobody has, so «این صفحه پیدا نشد» can be looked at.
+        case .book(let path): return library.book(path: path).map { [.library, .book($0.id)] } ?? [.book(-1)]
         case .section(let path): return library.section(path: path).map { [.library, .book($0.book.id), .section(book: $0.book.id, section: $0.section.id)] } ?? []
         case .stickers, .poem, .gamesCatalog, .daily, .jigsaw, .jigsawResult, .jigsawWrong, .roundEnd, .poetGame, .second, .bookGame, .match, .listen, nil: return []
         case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends, .people, .person, .leaderboard: return []

@@ -21,7 +21,7 @@ struct DuelScreen: View {
             } else if let game {
                 play(game)
             } else {
-                GameLoadingView()
+                GameWaitingView(gameID: gameID)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

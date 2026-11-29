@@ -80,6 +80,9 @@ final class LobbyModel {
     /// The line a chat invitation failed with, by username; gone when it goes on a later try.
     private var lateFailures: [String: String] = [:]
     private var friends: [PersonShort] = []
+    /// The friends have been asked for: «هنوز دوستی نداری» is true only after they came, «نرسید» when they did not.
+    private(set) var friendsState = FriendsLoad.loading
+    enum FriendsLoad: Sendable { case loading, loaded, failed }
     private var extras: [PersonShort] = []
     private let start: PersonShort?
     private let session: Session
@@ -103,9 +106,16 @@ final class LobbyModel {
     }
 
     func loadFriends() async {
-        guard let page = try? await session.authorized({ try await self.session.api.friends(cursor: nil, token: $0) }) else { return }
+        guard let page = try? await session.authorized({ try await self.session.api.friends(cursor: nil, token: $0) }) else {
+            friendsState = .failed
+            return
+        }
         friends = page.playable
+        friendsState = .loaded
     }
+
+    /// The friends came and none of them can play (and no friend opened the lobby): the invite card says so.
+    var hasNoFriends: Bool { friendsState == .loaded && people.isEmpty }
 
     /// Chooses or lets go of a person. False when five are chosen already.
     @discardableResult

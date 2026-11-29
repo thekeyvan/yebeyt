@@ -24,7 +24,7 @@ struct MoshScreen: View {
                 if state.isWaiting { waiting(state) } else { MoshMoves(state: state) }
                 if state.isDone { MoshEnd(state: state) } else if state.isActive { MoshPanel(state: state, toast: $toast) }
             } else {
-                GameLoadingView()
+                GameWaitingView(gameID: gameID)
             }
         }
         .padding(.horizontal, 18)

@@ -134,6 +134,15 @@ struct ProfileScreen: View {
     // MARK: Stats
 
     private var statCards: some View {
+        VStack(spacing: 8) {
+            stats3
+            if myStats.points == 0, !MeBadge.all(BadgeProgress(stats: stats, achievements: achievements, reading: reading)).contains(where: \.earned) {
+                Text(NewPlayer.hint).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).accessibilityIdentifier("newPlayerHint")
+            }
+        }
+    }
+
+    private var stats3: some View {
         HStack(spacing: 10) {
             card(Level.name(points: myStats.points), "سطح", fill: Tokens.Colors.lapis, text: Tokens.Colors.white)
             card(PersianDigits.grouped(myStats.points), "امتیاز", fill: Tokens.Colors.amber, text: Tokens.Colors.ink)
@@ -205,6 +214,11 @@ struct ProfileScreen: View {
                         Button { model.openReader(ReaderRoute(path: entry.path, couplet: entry.index)) } label: { miniCard(entry) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("profileCouplet-\(entry.key)")
+                    }
+                    // Couplets that haven't come to the phone fill the places left: the divan is not empty.
+                    ForEach(divan.missing.prefix(max(0, 2 - divan.entries.count))) { entry in
+                        CoupletPlaceholder(source: library.poet(slug: entry.poetSlug)?.name ?? "")
+                            .frame(maxWidth: .infinity, minHeight: 104, maxHeight: 104)
                     }
                 }
             }

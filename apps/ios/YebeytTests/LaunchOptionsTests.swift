@@ -184,7 +184,9 @@ struct LaunchOptionsTests {
         #expect(screens("section:/hafez/ghazal") == [.library, .book(hafez.id), .section(book: hafez.id, section: 24)])
         #expect(screens("search:عشق") == [.search("عشق")])
         #expect(screens("mood:love") == [.mood("love")])
-        #expect(screens("poet:nobody").isEmpty && screens("book:/nobody").isEmpty && screens("mood:nope").isEmpty)
+        #expect(screens("poet:nobody").isEmpty && screens("mood:nope").isEmpty)
+        // A book that isn't there opens «این صفحه پیدا نشد».
+        #expect(screens("book:/nobody") == [.book(-1)] && library.book(id: -1) == nil)
         #expect(LaunchOptions(["beytRoute": "stickers"]).destinations(in: library).isEmpty)
         #expect(LaunchOptions([:]).destinations(in: library).isEmpty)
     }

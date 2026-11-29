@@ -11,7 +11,7 @@ struct ChatScreen: View {
         if let chat = center.chat(id: id) {
             ChatContent(chat: chat)
         } else {
-            Color.clear.dottedPaper().toolbar(.hidden, for: .navigationBar)
+            NotFoundScreen(title: "این آدم پیدا نشد")
         }
     }
 }
@@ -125,6 +125,7 @@ private struct ChatContent: View {
                     if case .failed(let reason) = chat.phase {
                         failure(reason)
                     }
+                    if chat.phase == .loaded, entries.isEmpty { newChat }
                     ForEach(entries, id: \.rowID) { entry in
                         row(entry).id(entry.rowID).motionTransition(Motion.row)
                     }
@@ -194,6 +195,25 @@ private struct ChatContent: View {
             await chat.loadOlder()
             if let anchor { proxy.scrollTo(anchor, anchor: .top) }
         }
+    }
+
+    /// A chat with no message yet: the first one is up to me, with two ways to start.
+    private var newChat: some View {
+        VStack(spacing: 10) {
+            EmptyState(title: "اولین پیام رو تو بده", message: "یه بیت بفرست، یا یه بازی شروع کن:")
+            Button("یه بیت از دیوانت بفرست") {
+                Keyboard.dismiss()
+                picking = true
+            }
+            .buttonStyle(.sticker(.primary))
+            .accessibilityIdentifier("startCouplet")
+            if chat.other.canPlay {
+                Button("مشاعره رو شروع کن") { model.play(.lobby(LobbyStart(game: .mosh, friend: person))) }
+                    .buttonStyle(.sticker(.secondary))
+                    .accessibilityIdentifier("startMosh")
+            }
+        }
+        .padding(.top, 40)
     }
 
     private func failure(_ reason: String) -> some View {

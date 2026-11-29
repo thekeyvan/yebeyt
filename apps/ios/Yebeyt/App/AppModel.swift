@@ -80,6 +80,10 @@ final class AppModel {
     #if DEBUG
     /// What a debug launch plays by itself before the game is shown (`-beytPlay`).
     var autoplay = GameAutoplay.none
+    /// `-beytDailyMissing 1`: today's puzzle can't be picked.
+    var dailyMissing = false
+    /// `-beytJigsawFails 1`: the جورچین round can't be made.
+    var jigsawFails = false
     #endif
 
     init(
@@ -106,6 +110,23 @@ final class AppModel {
         if tab == selectedTab, tab == .me { mePath = [] }
         if tab == selectedTab, tab == .messages { messagesPath = [] }
         selectedTab = tab
+    }
+
+    /// «برو به خونه»: back to the first screen of the خونه tab, whatever was pushed.
+    func goHome() {
+        homePath = []
+        explorePath = []
+        gamesPath = []
+        mePath = []
+        messagesPath = []
+        selectedTab = .home
+    }
+
+    /// «پیدا کردن دوست» from a game's cover: the cover closes and the خونه tab shows the search.
+    func openPeople() {
+        game = nil
+        homePath = [.people]
+        selectedTab = .home
     }
 
     func openReader(_ route: ReaderRoute) {

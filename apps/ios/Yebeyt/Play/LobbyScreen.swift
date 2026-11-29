@@ -119,18 +119,35 @@ private struct LobbyBody: View {
     private var inviteCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             label("کی رو دعوت کنی؟")
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(model.people, id: \.username) { person in personTile(person) }
-                    moreTile
+            if model.hasNoFriends {
+                noFriends
+            } else if model.friendsState == .failed, model.people.isEmpty {
+                EmptyCard(title: "نرسید", message: "دوستات الان نیومدن. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره") { Task { await model.loadFriends() } })
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(model.people, id: \.username) { person in personTile(person) }
+                        moreTile
+                    }
+                    .padding(.vertical, 2)
                 }
-                .padding(.vertical, 2)
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
-            if model.game.challenge == nil { linkBlock }
+            if model.game.challenge == nil, !model.hasNoFriends { linkBlock }
         }
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
         .background(RoundedRectangle(cornerRadius: 24).fill(Tokens.Colors.white).shadow(color: Tokens.Colors.ink.opacity(0.08), radius: 6, x: 0, y: 3))
+    }
+
+    /// No friend here yet: the link is the way in (a challenge's link comes after its round).
+    private var noFriends: some View {
+        let link = model.game.challenge == nil
+        return EmptyCard(
+            title: "هنوز دوستی توی یه بیت نداری",
+            message: link ? "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه." : "بعد از بازی، لینک چالش رو می‌تونی برای هر کی خواستی بفرستی.",
+            action: link ? EmptyAction("لینک بازی رو بفرست") { Task { if let payload = await prepareShare() { app.share = ReaderModel.Share(text: payload.text) } } } : nil,
+            link: EmptyAction("پیدا کردن دوست") { app.openPeople() }
+        )
     }
 
     private func personTile(_ person: PersonShort) -> some View {

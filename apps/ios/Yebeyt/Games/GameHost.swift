@@ -7,13 +7,22 @@ struct GameHost: View {
     let route: GameRoute
     @Environment(GameDeck.self) private var deck
     @Environment(GameStats.self) private var stats
+    @Environment(AppModel.self) private var app
+    /// «دوباره» on a missing puzzle picks again.
+    @State private var picks = 0
 
     var body: some View {
         Group {
             switch route {
             case .daily:
-                if let puzzle = DailyPuzzle.pick(day: stats.today, from: deck) {
+                if let puzzle = pickDaily() {
                     DailyScreen(puzzle: puzzle, day: stats.today, stats: stats)
+                } else {
+                    GameEmptyView(
+                        title: "معمای امروز هنوز نرسیده", message: "یه لحظه دیگه دوباره سر بزن. رشته‌ات سر جاشه، امروز تا نصف‌شب وقت داری.",
+                        action: EmptyAction("دوباره") { picks += 1 },
+                        link: EmptyAction("تا اون موقع یه جورچین بزن") { app.play(.jigsaw(.deck)) }
+                    )
                 }
             case .jigsaw(let start):
                 JigsawScreen(start: start)
@@ -37,5 +46,13 @@ struct GameHost: View {
         .background { DottedPaper().ignoresSafeArea() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("gameHost")
+    }
+
+    private func pickDaily() -> DailyPuzzle? {
+        _ = picks
+        #if DEBUG
+        if app.dailyMissing { return nil }
+        #endif
+        return DailyPuzzle.pick(day: stats.today, from: deck)
     }
 }

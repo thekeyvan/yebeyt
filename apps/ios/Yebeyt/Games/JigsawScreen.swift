@@ -15,6 +15,8 @@ struct JigsawScreen: View {
     @Environment(GameStats.self) private var stats
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: JigsawSession?
+    /// The round could not be made: «این بازی الان باز نشد» with «دوباره».
+    @State private var failed = false
     @State private var slotFrames: [Int: CGRect] = [:]
 
     var body: some View {
@@ -29,11 +31,25 @@ struct JigsawScreen: View {
                 } else {
                     play(session)
                 }
+            } else if failed {
+                GameEmptyView(
+                    title: "این بازی الان باز نشد", message: "نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن.",
+                    action: EmptyAction("دوباره") {
+                        failed = false
+                        Task { await begin() }
+                    }
+                )
+            } else {
+                GameLoadingView()
             }
         }
         .coordinateSpace(name: JigsawSpace.name)
         .dottedPaper()
         .task { await begin() }
+        .task {  // a round that waits for a poem must not spin for ever
+            try? await Task.sleep(for: .seconds(10))
+            if session == nil { failed = true }
+        }
         .onChange(of: scenePhase) { _, phase in session?.isPaused = phase != .active }
         .onChange(of: app.leaveQuestionOpen) { _, open in session?.isAsking = open }
     }
@@ -56,7 +72,16 @@ struct JigsawScreen: View {
             }
         }
         var generator = SeededGenerator(seed: .random(in: .min ... .max))
-        guard let round = JigsawRound.make(opening: opening, deck: deck, generator: &generator) else { return }
+        #if DEBUG
+        if app.jigsawFails {
+            failed = true
+            return
+        }
+        #endif
+        guard let round = JigsawRound.make(opening: opening, deck: deck, generator: &generator) else {
+            failed = true
+            return
+        }
         let session = JigsawSession(round: round, stats: stats)
         #if DEBUG
         session.autoplay(app.autoplay)

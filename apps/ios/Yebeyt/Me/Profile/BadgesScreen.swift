@@ -57,15 +57,18 @@ struct BadgeTile: View {
 
 /// «نشان‌ها»: every badge with the rule that earns it.
 struct BadgesScreen: View {
+    @Environment(AppModel.self) private var app
     @Environment(GameStats.self) private var stats
+    @Environment(MyStats.self) private var myStats
     @Environment(Achievements.self) private var achievements
     @Environment(ReadingProgress.self) private var reading
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                let badges = MeBadge.all(BadgeProgress(stats: stats, achievements: achievements, reading: reading))
+                if !badges.contains(where: \.earned) { firstBadge }
                 VStack(spacing: 0) {
-                    let badges = MeBadge.all(BadgeProgress(stats: stats, achievements: achievements, reading: reading))
                     ForEach(badges) { badge in
                         HStack(spacing: 14) {
                             BadgeSticker(badge: badge)
@@ -93,5 +96,30 @@ struct BadgesScreen: View {
         .stickyHeader { ScreenHeader(title: "نشان‌ها") }
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// No badge yet: how far the player is, and the first game to play.
+    private var firstBadge: some View {
+        VStack(spacing: 8) {
+            Text(NewPlayer.hint).font(.title(22)).foregroundStyle(Tokens.Colors.ink).multilineTextAlignment(.center)
+            Text(NewPlayer.summary(points: myStats.points, streak: myStats.streak)).font(.ui(13)).foregroundStyle(Tokens.Colors.muted)
+            Button("اولین جورچین رو بزن") { app.play(.jigsaw(.deck)) }
+                .buttonStyle(.sticker(.primary)).padding(.top, 4)
+                .accessibilityIdentifier("firstJigsaw")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(16)
+        .meCard(shadow: 0.08)
+        .accessibilityIdentifier("firstBadge")
+    }
+}
+
+/// The words for a player with no badge yet.
+enum NewPlayer {
+    static let hint = "اولین نشانت یه بازی فاصله داره"
+
+    /// «نوآموز · ۰ امتیاز · رشته ۰ روز»
+    static func summary(points: Int, streak: Int) -> String {
+        "\(Level.name(points: points)) · \(PersianDigits.string(points)) امتیاز · رشته \(PersianDigits.string(streak)) روز"
     }
 }

@@ -125,6 +125,28 @@ struct GameLoadingView: View {
     }
 }
 
+/// What a game shows when it can't start or has nothing to show: the close button and an empty state with its way out.
+struct GameEmptyView: View {
+    let title: String
+    let message: String
+    var action: EmptyAction?
+    var link: EmptyAction?
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack {
+            HStack {
+                GameCloseButton { app.closeGame() }
+                Spacer()
+            }
+            .padding(.horizontal, 18).padding(.top, 8)
+            Spacer()
+            EmptyState(title: title, message: message, action: action, link: link)
+            Spacer()
+        }
+    }
+}
+
 /// The amber score sticker: «+۳۶۰».
 struct ScoreSticker: View {
     let points: Int

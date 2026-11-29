@@ -1,6 +1,17 @@
 import Foundation
 
 /// One kept couplet of the divan with what the cards and the groups need: its text, poet and short title.
+/// A kept couplet whose poem is not on this phone and can't be loaded now (no internet): it stays kept, and shows as a
+/// placeholder with the poet and the place until it comes.
+struct MissingDivanEntry: Identifiable, Equatable, Sendable {
+    let key: String
+    let path: String
+    let poetSlug: String
+    let keptAt: Int64
+
+    var id: String { key }
+}
+
 struct DivanEntry: Identifiable, Equatable, Sendable {
     let key: String
     let path: String

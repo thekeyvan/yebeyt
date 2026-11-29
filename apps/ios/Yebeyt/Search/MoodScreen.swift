@@ -16,6 +16,10 @@ struct MoodScreen: View {
                 if let entries {
                     if entries.isEmpty { NothingFound() }
                     ForEach(entries) { CoupletRow(entry: $0) }
+                } else if corpusStore.failed {
+                    CoupletsFailed { Task { await load() } }
+                } else {
+                    ProgressView().tint(Tokens.Colors.lapis).frame(maxWidth: .infinity).padding(.top, 40)
                 }
             }
             .padding(.horizontal, 18)
@@ -26,8 +30,10 @@ struct MoodScreen: View {
         .stickyHeader { ScreenHeader(title: mood.title) }
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
-        .task {
-            entries = await corpusStore.corpus(poetry: poetry, library: library)?.matching(mood, limit: Self.limit)
-        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        entries = await corpusStore.corpus(poetry: poetry, library: library)?.matching(mood, limit: Self.limit)
     }
 }

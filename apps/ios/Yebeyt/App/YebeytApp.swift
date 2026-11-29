@@ -75,6 +75,8 @@ struct YebeytApp: App {
             mePath: options.mePath, game: options.game
         )
         appModel.autoplay = options.autoplay
+        appModel.dailyMissing = options.dailyMissing
+        appModel.jigsawFails = options.jigsawFails
         appModel.leaderboardStart = options.board
         appModel.peopleStart = options.peopleText
         let stats = options.today.map { today in GameStats(now: { today.noon }) } ?? GameStats()

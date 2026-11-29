@@ -12,6 +12,10 @@ final class FeedModel {
     private(set) var entries: [Entry] = []
     /// Everyone's likes and reposts of the couplets shown, by key.
     private(set) var counts: [String: ReactionCounts] = [:]
+    /// The first page has come at least once.
+    private(set) var loaded = false
+    /// The last try to read a page failed: with nothing shown, the card says «نرسید», not «اینجا جای دوستاته».
+    private(set) var failed = false
     @ObservationIgnored private let session: Session
     @ObservationIgnored private var nextCursor: String?
     @ObservationIgnored private var isLoading = false
@@ -29,7 +33,12 @@ final class FeedModel {
             nextCursor = nil
             return
         }
-        guard let page = await fetch(cursor: nil) else { return }
+        guard let page = await fetch(cursor: nil) else {
+            failed = true
+            return
+        }
+        failed = false
+        loaded = true
         entries = page.items.map(Self.entry)
         nextCursor = page.nextCursor
         await loadCounts(for: page.items)

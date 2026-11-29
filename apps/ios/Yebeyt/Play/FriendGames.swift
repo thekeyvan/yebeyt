@@ -1,6 +1,18 @@
 import Foundation
 import Observation
 
+/// Why a game could not be opened: no way to the server (try again), or the server has no such game for me (gone, or ended).
+enum GameLoadFailure: Equatable, Sendable {
+    case offline, gone
+
+    init(_ error: any Error) {
+        switch error as? APIError {
+        case .network?, .busy?: self = .offline
+        default: self = .gone
+        }
+    }
+}
+
 /// The games with friends of this phone: the games I know (by id), the live state of a رودررو, and the calls that
 /// play them. Live events and the lists meet here, as in `MessagesCenter`; the screens only read it.
 @MainActor @Observable
@@ -10,6 +22,8 @@ final class FriendGames {
     /// The ids of my games from the last read of `/v1/me/games`, newest first.
     private(set) var mineIDs: [String] = []
     private(set) var duels: [String: DuelState] = [:]
+    /// Why a game that is not known could not be read (a game already known keeps showing when a later read fails).
+    private(set) var loadFailures: [String: GameLoadFailure] = [:]
     /// Sends a text over the live socket; false when it is not open.
     @ObservationIgnored var sendLive: (@MainActor (String) async -> Bool)?
     /// A line to show for a moment over the tabs (a guest answered my challenge).
@@ -48,12 +62,16 @@ final class FriendGames {
         for game in list { store(game, asked: ticket) }
     }
 
-    /// One game with its couplets or rounds. Nothing changes when it can't be read.
+    /// One game with its couplets or rounds. Nothing changes when it can't be read, but a game I don't know yet says why.
     @discardableResult
     func load(_ id: String) async -> FriendGame? {
         let ticket = nextTick()
-        if let game = try? await session.authorized({ try await self.session.api.game(id: id, token: $0) }) {
+        loadFailures[id] = nil
+        do {
+            let game = try await session.authorized { try await self.session.api.game(id: id, token: $0) }
             store(game, asked: ticket)
+        } catch {
+            if games[id] == nil { loadFailures[id] = GameLoadFailure(error) }
         }
         return games[id]
     }

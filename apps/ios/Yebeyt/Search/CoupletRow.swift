@@ -38,3 +38,13 @@ struct NothingFound: View {
             .accessibilityIdentifier("nothingFound")
     }
 }
+
+/// The couplets could not be read: «بیت‌ها باز نشد», with a way to try again.
+struct CoupletsFailed: View {
+    let retry: () -> Void
+
+    var body: some View {
+        EmptyState(title: "بیت‌ها باز نشد", message: "نرسید. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره", run: retry))
+            .padding(.top, 24)
+    }
+}

@@ -79,6 +79,17 @@ private struct LeaderboardScreenBody: View {
             } else {
                 BoardCard(items: LeaderboardLayout.league(standings))
             }
+        } else {
+            EmptyState(
+                title: "هنوز توی لیگ نیستی",
+                message: "یه دور بازی کن تا امتیاز بگیری و وارد لیگ این هفته بشی. هر شنبه از نو شروع می‌شه.",
+                action: EmptyAction("بزن بریم") {
+                    app.select(.games)
+                    app.gamesPath = [.gamesCatalog]
+                }
+            )
+            .padding(.top, 24)
+            .accessibilityIdentifier("leagueNone")
         }
     }
 
