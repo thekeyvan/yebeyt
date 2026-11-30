@@ -85,6 +85,7 @@ struct YebeytApp: App {
         )
         appModel.autoplay = options.autoplay
         appModel.falPoem = options.falPoem
+        appModel.falHoldPreview = options.falHoldPreview
         appModel.dailyMissing = options.dailyMissing
         appModel.jigsawFails = options.jigsawFails
         appModel.leaderboardStart = options.board

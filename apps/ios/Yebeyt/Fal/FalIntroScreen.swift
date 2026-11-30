@@ -14,7 +14,13 @@ struct FalIntroScreen: View {
     let opened: (String) -> Void
 
     private static let ticks = Timer.publish(every: 1.0 / 60, on: .main, in: .common).autoconnect()
-    private var opening: Bool { hold.progress > 0 || hold.isActive }
+    private var shownProgress: Double {
+        #if DEBUG
+        if let preview = app.falHoldPreview { return preview }
+        #endif
+        return hold.progress
+    }
+    private var opening: Bool { shownProgress > 0 || hold.isActive }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -67,7 +73,7 @@ struct FalIntroScreen: View {
 
     private var openingContent: some View {
         VStack(spacing: 16) {
-            FalOpeningArt(spread: reduceMotion ? 0 : hold.progress).padding(.top, 30)
+            FalOpeningArt(spread: reduceMotion ? 0 : shownProgress).padding(.top, 30)
             Text("ول نکن…").font(.title(26)).padding(.top, 10)
             Text("ورق‌ها دارن می‌چرخن. هر چی بیشتر نگه داری،\nگوشی آروم‌تر می‌لرزه، تا دیوان باز شه.")
                 .font(.ui(14)).lineSpacing(6).multilineTextAlignment(.center).foregroundStyle(Color.white.opacity(0.82))
@@ -78,7 +84,7 @@ struct FalIntroScreen: View {
 
     private var ring: some View {
         VStack(spacing: 14) {
-            FalRing(progress: hold.progress)
+            FalRing(progress: shownProgress)
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { _ in if !hold.isHolding, !hold.isDone { hold.press(at: .now) } }

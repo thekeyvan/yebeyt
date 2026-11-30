@@ -85,14 +85,12 @@ final class HomeAndExploreUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["readerTitle"].waitForExistence(timeout: 10))
     }
 
-    @MainActor func testTheFalOpensAHafezGhazalInTheWholePoemView() {
+    @MainActor func testTheFalOpensItsIntro() {
         let app = launch(["-beytTab", "explore"])
         let fal = app.buttons["fal"]
         XCTAssertTrue(fal.waitForExistence(timeout: 10))
         fal.tap()
-        XCTAssertTrue(app.staticTexts["readerTitle"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["readerSubtitle"].label.hasPrefix("حافظ"))
-        XCTAssertTrue(app.buttons["کل شعر"].isSelected)
+        XCTAssertTrue(app.descendants(matching: .any)["falRing"].waitForExistence(timeout: 10))
     }
 
     @MainActor func testAllPoetsOpensFromTheExploreRow() {

@@ -21,7 +21,7 @@ import Foundation
 /// `EmptyGameFailed`, `EmptyBoardNoPoints`, `EmptyBoardNoFriends`, `EmptyBoardNewWeek`, `EmptyBadges`, `EmptyLobbyNoFriends`,
 /// `EmptyGamesFriends`, `EmptyChallengeGone`, and for friends, messages and me `EmptyPeopleNone`, `EmptyRequests`, `EmptyFriends`, `EmptyInbox`, `EmptyInboxGuest`,
 /// `EmptyChatNew`, `EmptySharedDivan`, `EmptyPickerSheet`, `EmptyDivan`, `EmptyDivanNone`, `EmptyDivanOffline`, `EmptyProfileGuest`, `EmptyInviteNoName`) forces the condition of that board's empty screen with the fake backends (see `EmptyBoard`). `-beytRoute search:` opens the search with nothing typed.
-/// The fal: `-beytRoute fal|fal-result|fal-ghazal|fal-share|fal-history` open «فال حافظ» (the intro, a result, the whole ghazal
+/// The fal: `-beytRoute fal|fal-opening|fal-result|fal-ghazal|fal-share|fal-history` open «فال حافظ» (the intro, the intro with the ring 70% full, a result, the whole ghazal
 /// with the fal couplet marked, the card to share, the past fals) over the کاوش tab; `-beytFalPoem <n>` makes it always draw
 /// that ghazal (255 for the routes that show one), and `-beytSeedFals <n>` first keeps n past fals on different days.
 /// Values that don't parse are ignored.
@@ -59,6 +59,7 @@ struct LaunchOptions {
         case leaderboard
         case friends
         case fal
+        case falOpening
         case falResult
         case falGhazal
         case falShare
@@ -93,6 +94,7 @@ struct LaunchOptions {
             case ("leaderboard", nil): self = .leaderboard
             case ("friends", nil): self = .friends
             case ("fal", nil): self = .fal
+            case ("fal-opening", nil): self = .falOpening
             case ("fal-result", nil): self = .falResult
             case ("fal-ghazal", nil): self = .falGhazal
             case ("fal-share", nil): self = .falShare
@@ -121,7 +123,7 @@ struct LaunchOptions {
         /// The route opens the fal over the کاوش tab.
         var isFal: Bool {
             switch self {
-            case .fal, .falResult, .falGhazal, .falShare, .falHistory: true
+            case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory: true
             default: false
             }
         }
@@ -222,7 +224,7 @@ struct LaunchOptions {
         case .section(let path): return library.section(path: path).map { [.library, .book($0.book.id), .section(book: $0.book.id, section: $0.section.id)] } ?? []
         case .stickers, .poem, .gamesCatalog, .daily, .jigsaw, .jigsawResult, .jigsawWrong, .roundEnd, .poetGame, .second, .bookGame, .match, .listen, nil: return []
         case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends, .people, .person, .leaderboard: return []
-        case .fal, .falResult, .falGhazal, .falShare, .falHistory: return []
+        case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory: return []
         }
     }
 
@@ -273,7 +275,7 @@ struct LaunchOptions {
         case .bookGame: .quiz(.book)
         case .match: .match
         case .listen: .quiz(.listen)
-        case .fal: .fal(.intro)
+        case .fal, .falOpening: .fal(.intro)
         case .falResult, .falGhazal: .fal(.result(falPath))
         case .falShare: .fal(.share(falPath))
         case .falHistory: .fal(.history)
@@ -282,6 +284,9 @@ struct LaunchOptions {
     }
 
     /// The ghazal the fal routes show: `-beytFalPoem`, else 255.
+    /// `-beytRoute fal-opening` draws the ring 70% full.
+    var falHoldPreview: Double? { route == .falOpening ? 0.7 : nil }
+
     var falPath: String { "/hafez/ghazal/sh\(falPoem ?? 255)" }
 
     /// What the game plays by itself before it is shown.

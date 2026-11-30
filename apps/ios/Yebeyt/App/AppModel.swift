@@ -92,6 +92,8 @@ final class AppModel {
     var jigsawFails = false
     /// `-beytFalPoem <n>`: the fal always draws this ghazal.
     var falPoem: Int?
+    /// `-beytRoute fal-opening`: the intro drawn as if the ring were this full (0 to 1), with no finger down.
+    var falHoldPreview: Double?
     #endif
 
     init(

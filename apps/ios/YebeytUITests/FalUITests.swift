@@ -58,6 +58,13 @@ final class FalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["هنوز فالی نگرفتی"].waitForExistence(timeout: 10), "nothing was taken")
     }
 
+    @MainActor func testTheOpeningScreenShowsTheRingPartWayFull() {
+        let app = launch("fal-opening")
+        XCTAssertTrue(any(app, "falOpening").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["۷۰٪"].exists)
+        shot(app, "FalOpening")
+    }
+
     @MainActor func testTheResultShowsTheReadingAndTheButtons() {
         let app = launch("fal-result", ["-beytFalPoem", "255"])
         XCTAssertTrue(any(app, "falResult").waitForExistence(timeout: 15))
