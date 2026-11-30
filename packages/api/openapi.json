@@ -795,6 +795,13 @@
               "following": {
                 "type": "boolean",
                 "description": "I follow them."
+              },
+              "hashes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The hashes of this request that matched this person, sorted: the request's own input echoed back, so the phone can tell which contacts matched. Never stored."
               }
             },
             "required": [
@@ -802,7 +809,8 @@
               "friendship",
               "isFriend",
               "visibility",
-              "following"
+              "following",
+              "hashes"
             ]
           }
         ]

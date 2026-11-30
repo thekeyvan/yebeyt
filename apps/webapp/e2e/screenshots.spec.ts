@@ -488,6 +488,8 @@ test.describe("the empty states, round C", () => {
     await expect(page.getByRole("heading", { name: "هنوز گفتگویی نداری" })).toBeVisible();
     await expect(page.getByRole("link", { name: "دوستاتو پیدا کن" })).toBeVisible();
     await expect(page.getByRole("link", { name: "دعوت با لینک" })).toBeVisible();
+    await expect(page.getByText("نام کاربری دوستت رو پیدا کن")).toBeVisible();
+    await expect(page.getByText("مخاطبات")).toHaveCount(0); // the web has no contacts
     await keep(page, "EmptyInbox");
     await page.getByRole("link", { name: "دوستاتو پیدا کن" }).click();
     await expect(page).toHaveURL(/\/people/);

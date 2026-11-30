@@ -96,7 +96,7 @@ function Inbox({ services }: { services: Services }) {
               className="pt-6"
               picture={<InboxArt />}
               title="هنوز گفتگویی نداری"
-              message="پیام‌ها با دوستاته. دوستات رو از مخاطبات پیدا کن، یا با لینک دعوتشون کن؛ بعد یه بیت براشون بفرست."
+              message="پیام‌ها با دوستاته. نام کاربری دوستت رو پیدا کن، یا با لینک دعوتش کن؛ بعد یه بیت براش بفرست."
               action={{ label: "دوستاتو پیدا کن", icon: icons.search, href: "/people" }}
               link={{ label: "دعوت با لینک", href: "/me/invite" }}
             />

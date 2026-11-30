@@ -31,8 +31,8 @@ struct DestinationView: View {
             GamesCatalogScreen()
         case .people:
             PeopleScreen()
-        case .contacts:
-            ContactsScreen()
+        case .contacts(let fromPeople):
+            ContactsScreen(fromPeople: fromPeople)
         case .person(let username):
             PersonScreen(username: username)
         case .leaderboard:

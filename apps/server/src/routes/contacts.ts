@@ -27,6 +27,7 @@ const contactPersonSchema = shortPersonSchema
     isFriend: z.boolean(),
     visibility: visibilitySchema,
     following: z.boolean().openapi({ description: "I follow them." }),
+    hashes: z.array(z.string()).openapi({ description: "The hashes of this request that matched this person, sorted: the request's own input echoed back, so the phone can tell which contacts matched. Never stored." }),
   })
   .openapi("ContactPerson");
 const responseSchema = z.object({ items: z.array(contactPersonSchema) }).openapi("ContactMatches");
@@ -70,6 +71,7 @@ export function contactRoutes(deps: Deps) {
           isHouse: users.isHouse,
           visibility: users.visibility,
           friendship: friendshipSql(me, users.id),
+          matched: identities.emailSha256,
           following: sql<boolean>`exists (select 1 from follows fo where fo.follower_id = ${me} and fo.followee_id = ${users.id})`,
         })
         .from(identities)
@@ -85,9 +87,15 @@ export function contactRoutes(deps: Deps) {
           ),
         )
         .orderBy(users.username);
+      const people = new Map<string, { row: (typeof rows)[number]; matched: string[] }>();
+      for (const row of rows) {
+        const entry = people.get(row.username!) ?? { row, matched: [] };
+        if (row.matched) entry.matched.push(row.matched);
+        people.set(row.username!, entry);
+      }
       return c.json(
         {
-          items: rows.map((r) => ({
+          items: [...people.values()].map(({ row: r, matched }) => ({
             username: r.username!,
             displayName: r.displayName,
             avatar: r.avatar,
@@ -96,6 +104,7 @@ export function contactRoutes(deps: Deps) {
             isFriend: r.friendship === "friends",
             visibility: r.visibility,
             following: r.following,
+            hashes: matched.sort(),
           })),
         },
         200,

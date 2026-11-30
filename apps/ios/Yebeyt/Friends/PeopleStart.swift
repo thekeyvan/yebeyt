@@ -16,7 +16,7 @@ struct PeopleStart: View {
     }
 
     private var contactsCard: some View {
-        NavigationLink(value: Destination.contacts) {
+        NavigationLink(value: Destination.contacts(fromPeople: true)) {
             HStack(spacing: 12) {
                 Circle().fill(Tokens.Colors.white).frame(width: 52, height: 52)
                     .overlay { ArtGlyph(path: ArtIcon.users, size: 24, color: Tokens.Colors.lapis, width: 2.2) }

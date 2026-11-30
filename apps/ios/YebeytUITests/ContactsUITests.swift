@@ -126,6 +126,28 @@ final class ContactsUITests: XCTestCase {
         keepScreenshot(app, "ContactsLimited")
     }
 
+    @MainActor func testSearchByUsernameGoesBackToThePeopleScreenBelowIt() {
+        let app = launch("none")
+        openContacts(app)
+        allow(app)
+        app.buttons["با نام کاربری بگرد"].tap()
+        XCTAssertTrue(element(app, "peopleSearch").waitForExistence(timeout: 10), "the people screen again")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["خونه"].waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "peopleSearch").exists, "there was no second people screen under it")
+    }
+
+    @MainActor func testSearchByUsernameFromTheInboxPushesThePeopleScreen() {
+        let app = launch("none", ["-beytEmpty", "EmptyInbox"])
+        XCTAssertTrue(element(app, "inboxEmpty").waitForExistence(timeout: 10))
+        app.buttons["دوستاتو پیدا کن"].tap()
+        allow(app)
+        app.buttons["با نام کاربری بگرد"].tap()
+        XCTAssertTrue(element(app, "peopleSearch").waitForExistence(timeout: 10))
+        app.buttons["back"].tap()
+        XCTAssertTrue(element(app, "contactsNone").waitForExistence(timeout: 10), "pushed over the contacts, so back returns to them")
+    }
+
     @MainActor func testTheEmptyInboxOpensIt() {
         let app = launch("found", ["-beytEmpty", "EmptyInbox"])
         let empty = element(app, "inboxEmpty")

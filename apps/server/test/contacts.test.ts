@@ -10,7 +10,7 @@ beforeEach(async () => {
 });
 
 const sha = (email: string) => createHash("sha256").update(email).digest("hex");
-type Person = { username: string; displayName: string | null; visibility: string; friendship: string; following: boolean; isFriend: boolean; canPlay: boolean };
+type Person = { username: string; displayName: string | null; visibility: string; friendship: string; following: boolean; isFriend: boolean; canPlay: boolean; hashes: string[] };
 
 /** A new person who signed in with Google and this verified email (a gmail.com address is linkable), then chose `username`. */
 const withEmail = async (username: string, email: string) => {
@@ -49,6 +49,20 @@ describe("POST /v1/people/contacts", () => {
     const by = (n: string) => items.find((p) => p.username === n)!;
     expect(by("sara")).toMatchObject({ visibility: "private", friendship: "friends", isFriend: true, following: false, canPlay: true });
     expect(by("kian")).toMatchObject({ visibility: "public", friendship: "none", isFriend: false, following: true, canPlay: true });
+  });
+
+  it("echoes the hashes of the request that matched each person, sorted, and never one that was not sent", async () => {
+    const me = await withEmail("mina", "me@gmail.com");
+    const sara = await withEmail("sara", "sara@gmail.com");
+    await h.db.insert(identities).values({ userId: sara.id, provider: "apple", subject: "sara-apple", email: "sara@example.com", emailSha256: sha("sara@example.com") });
+    await h.db.insert(identities).values({ userId: sara.id, provider: "apple", subject: "sara-apple-2", email: "sara2@example.com", emailSha256: sha("sara2@example.com") });
+    await withEmail("kian", "kian@gmail.com");
+    const items = await found(me, ["sara@example.com", "sara@gmail.com", "kian@gmail.com", "nobody@gmail.com"]);
+    const by = (n: string) => items.find((p) => p.username === n)!;
+    expect(by("sara").hashes).toEqual([sha("sara@example.com"), sha("sara@gmail.com")].sort());
+    expect(by("sara").hashes).not.toContain(sha("sara2@example.com"));
+    expect(by("kian").hashes).toEqual([sha("kian@gmail.com")]);
+    expect(items).toHaveLength(2);
   });
 
   it("never returns me, nor an account that switched findability off", async () => {

@@ -6,16 +6,19 @@ import UIKit
 /// the rows don't open a page there.
 struct ContactsScreen: View {
     var opens = true
+    /// «پیدا کردن دوست» is the screen below, so «با نام کاربری بگرد» goes back to it instead of pushing another.
+    var fromPeople = false
     @Environment(Session.self) private var session
     @Environment(MessagesCenter.self) private var center
 
     var body: some View {
-        ContactsScreenBody(session: session, center: center, store: ContactsStores.make(), opens: opens)
+        ContactsScreenBody(session: session, center: center, store: ContactsStores.make(), opens: opens, fromPeople: fromPeople)
     }
 }
 
 private struct ContactsScreenBody: View {
     let opens: Bool
+    let fromPeople: Bool
     @State private var model: ContactsModel
     @State private var toast: String?
     @State private var pendingAction: PendingFriendAction?
@@ -30,8 +33,9 @@ private struct ContactsScreenBody: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(Session.self) private var session
 
-    init(session: Session, center: MessagesCenter, store: any ContactsStore, opens: Bool) {
+    init(session: Session, center: MessagesCenter, store: any ContactsStore, opens: Bool, fromPeople: Bool) {
         self.opens = opens
+        self.fromPeople = fromPeople
         _model = State(initialValue: ContactsModel(session: session, store: store, center: center))
     }
 
@@ -96,7 +100,7 @@ private struct ContactsScreenBody: View {
             if !model.invitees.isEmpty { invitees }
         case .none:
             limitedNote
-            ContactsNone(invite: { sharing = true }, search: opens ? { searching = true } : nil)
+            ContactsNone(invite: { sharing = true }, search: opens ? { if fromPeople { dismiss() } else { searching = true } } : nil)
         }
     }
 
