@@ -15,10 +15,19 @@ struct MatchScreen: View {
     @State private var wrongMeaning: Int?
     /// The sheet comes a moment after the last pair, so its curve can be seen.
     @State private var sheetShown = false
+    /// The round could not be made: `GameFailedView`.
+    @State private var failed = false
+    /// «دوباره» starts the tasks below again.
+    @State private var attempt = 0
 
     var body: some View {
         ZStack {
-            if let session {
+            if failed {
+                GameFailedView(kind: .match) {
+                    failed = false
+                    attempt += 1
+                }
+            } else if let session {
                 if session.finished {
                     RoundEndScreen(summary: session.round.summary)
                 } else {
@@ -28,17 +37,21 @@ struct MatchScreen: View {
                 GameLoadingView()
             }
         }
-        .task { await begin() }
+        .task(id: attempt) { await begin() }
+        .task(id: attempt) {  // a round that waits for poems must not spin for ever
+            try? await Task.sleep(for: .seconds(10))
+            if session == nil { failed = true }
+        }
     }
 
     // MARK: Starting
 
-    /// Five couplets of the glossary; their text comes from the bundled poems. Nothing to play closes the game.
+    /// Five couplets of the glossary; their text comes from the bundled poems. Nothing to play says so (`GameFailedView`).
     private func begin() async {
         guard session == nil else { return }
         var generator = SeededGenerator(seed: .random(in: .min ... .max))
         guard let glossary = try? Glossary() else {
-            app.closeGame()
+            failed = true
             return
         }
         var couplets: [String: GameCouplet] = [:]
@@ -52,8 +65,9 @@ struct MatchScreen: View {
                 poetName: library.poet(slug: slug)?.name ?? "", bookTitle: book?.title ?? "", bookPath: book?.path ?? ""
             )
         }
+        guard !Task.isCancelled, !failed else { return }  // the ten seconds or «دوباره» may have come while the poems were awaited
         guard let round = MatchRound.make(entries: candidates, couplet: { couplets[$0.id] }, generator: &generator) else {
-            app.closeGame()
+            failed = true
             return
         }
         let session = MatchSession(round: round, stats: stats)

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FriendGames } from "../../lib/play/friendGames";
 import { useStore } from "../../lib/library/browser";
+import { ChallengeGoneArt, icons, OfflineArt } from "../empty/art";
 import { GameEmpty, GameLoading } from "../games/chrome";
 
 /** How long a game may be waited for before the screen says it did not come. */
@@ -22,15 +23,17 @@ export function GameWaiting({ games, gameId }: { games: FriendGames; gameId: str
   }, [attempt]);
   const failure = games.loadFailure(gameId) ?? (timedOut ? "offline" : undefined);
   if (failure === "gone") {
-    return <GameEmpty title="این بازی پیدا نشد یا تموم شده" message="بازی‌ها یه مدتی باز می‌مونن. شاید هم لینکش کامل نرسیده." action={{ label: "برو به بازی‌ها", href: "/games" }} />;
+    return <GameEmpty title="این بازی پیدا نشد یا تموم شده" message="بازی‌ها یه مدتی باز می‌مونن. شاید هم لینکش کامل نرسیده." action={{ label: "برو به بازی‌ها", href: "/games" }} picture={<ChallengeGoneArt />} />;
   }
   if (failure === "offline") {
     return (
       <GameEmpty
         title="نرسید"
         message="اینترنت نیست یا بازی الان باز نشد. یه بار دیگه امتحان کن."
+        picture={<OfflineArt />}
         action={{
           label: "دوباره",
+          icon: icons.refresh,
           onClick: () => {
             setTimedOut(false);
             setAttempt((count) => count + 1);

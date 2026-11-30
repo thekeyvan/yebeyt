@@ -1,11 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { savedStats } from "./games";
 import { audioNow, clipOnCard, openListen, playedToTheEnd } from "./listen";
 import { answer, answerWrong, leaveAsks, options, rightIndex } from "./quiz";
 
 // گوش کن with the Ganjoor API, its audio and timing stubbed (./listen.ts): silence, so the clock of the audio is what is tested.
 
-const toasts = (page: Page) => page.getByRole("region", { name: "اعلان‌ها" });
 
 test.describe("گوش کن", () => {
   test("nothing plays before a press; play starts the clip at its start and it stops at its end, before the second hemistich; replay plays it again once", async ({ page }) => {
@@ -156,24 +155,26 @@ test.describe("گوش کن", () => {
   test("a round that can't be made (the poems won't load) says so and offers «دوباره», which tries again", async ({ page }) => {
     await page.route("**/data/poets.json", (route) => route.abort());
     await openListen(page, "measured");
-    const alert = page.getByRole("alert").filter({ hasText: "بازی باز نشد" });
-    await expect(alert).toBeVisible();
+    const alert = page.getByTestId("empty-state").filter({ hasText: "گوش کن اینترنت می‌خواد" });
+    await expect(alert).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: "بستن" })).toBeVisible(); // and a way out
     await page.unroute("**/data/poets.json");
     await alert.getByRole("button", { name: "دوباره" }).click();
     await expect(page.getByTestId("listen-card")).toBeVisible();
   });
 
-  test("audio that does not load says «خوانش باز نشد» and goes back to the tab", async ({ page }) => {
+  test("audio that does not load says «گوش کن اینترنت می‌خواد» with «دوباره» and the games that work", async ({ page }) => {
     await openListen(page, "broken");
     await page.getByRole("button", { name: "پخش" }).click();
-    await expect(toasts(page).getByText("خوانش باز نشد")).toBeVisible();
-    await expect(page).toHaveURL((url) => url.pathname === "/games", { timeout: 6000 });
+    await expect(page.getByRole("heading", { name: "گوش کن اینترنت می‌خواد" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
+    await expect(page.getByTestId("empty-chips").getByRole("link", { name: "جورچین بیت" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "بستن" })).toBeVisible();
   });
 
-  test("no recitation at all says «خوانش باز نشد» and goes back to the tab", async ({ page }) => {
+  test("no recitation at all says «گوش کن اینترنت می‌خواد» instead of closing the game", async ({ page }) => {
     await openListen(page, "none");
-    await expect(toasts(page).getByText("خوانش باز نشد")).toBeVisible();
-    await expect(page).toHaveURL((url) => url.pathname === "/games", { timeout: 6000 });
+    await expect(page.getByRole("heading", { name: "گوش کن اینترنت می‌خواد" })).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL((url) => url.pathname === "/games/listen");
   });
 });

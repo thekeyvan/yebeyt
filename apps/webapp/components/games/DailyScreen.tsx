@@ -15,7 +15,9 @@ import { persianDigits } from "../../lib/persian";
 import { FlameIcon } from "../ui/icons";
 import { Reaction } from "../ui/Reaction";
 import { AnswerSheet } from "./AnswerSheet";
+import { DailyMissingArt, icons } from "../empty/art";
 import { BigButton, Bulb, GameCloseButton, GameEmpty, GameLoading, GamePage, RoundAction } from "./chrome";
+import { DailyDone } from "./DailyDone";
 import { DailyGrid, DailyKeyboard } from "./DailyBoard";
 import { DailyCoupletCard } from "./DailyCoupletCard";
 import { useGame } from "./GameCover";
@@ -34,17 +36,25 @@ function Today({ deck }: { deck: GameDeck }) {
   const stats = useGameStats();
   const day = stats.today;
   const [, again] = useState(0);
+  // A puzzle solved earlier opens as the done screen; one solved now keeps its answer sheet, so this is decided once for the day.
+  const [solvedAtOpen] = useState(() => {
+    const record = stats.daily(day);
+    return record?.outcome === "solved" ? { number: day.number, record } : undefined;
+  });
   const puzzle = dailyMissing() ? undefined : pickPuzzle(day, deck);
-  return puzzle ? (
-    <Play key={day.number} puzzle={puzzle} day={day} />
-  ) : (
-    <GameEmpty
-      title="معمای امروز هنوز نرسیده"
-      message="یه لحظه دیگه دوباره سر بزن. رشته‌ات سر جاشه، امروز تا نصف‌شب وقت داری."
-      action={{ label: "دوباره", onClick: () => again((count) => count + 1) }}
-      link={{ label: "تا اون موقع یه جورچین بزن", href: "/games/jigsaw" }}
-    />
-  );
+  if (!puzzle) {
+    return (
+      <GameEmpty
+        game="daily"
+        title="معمای امروز هنوز نرسیده"
+        message="یه لحظه دیگه دوباره سر بزن. رشته‌ات سر جاشه، امروز تا نصف‌شب وقت داری."
+        action={{ label: "دوباره", icon: icons.refresh, onClick: () => again((count) => count + 1) }}
+        link={{ label: "تا اون موقع یه جورچین بزن", href: "/games/jigsaw" }}
+        picture={<DailyMissingArt />}
+      />
+    );
+  }
+  return solvedAtOpen?.number === day.number ? <DailyDone puzzle={puzzle} record={solvedAtOpen.record} /> : <Play key={day.number} puzzle={puzzle} day={day} />;
 }
 
 function Streak({ days }: { days: number }) {

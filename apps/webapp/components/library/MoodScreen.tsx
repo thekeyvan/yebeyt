@@ -5,7 +5,7 @@ import { useCorpus } from "../../lib/library/browser";
 import type { Mood } from "../../lib/library/models";
 import type { CoupletCorpus } from "../../lib/library/search";
 import { Screen } from "../shell/Screen";
-import { LoadFailed, Missing, WithLibrary } from "./WithLibrary";
+import { NotLoaded, Missing, WithLibrary } from "./WithLibrary";
 import { ScreenHeader } from "./chrome";
 import { EmptyState } from "../empty/EmptyState";
 import { SearchArt } from "../empty/art";
@@ -25,7 +25,7 @@ export function MoodScreen({ moodKey }: { moodKey: string }) {
         if (!mood) return <Missing fallback="/explore" />;
         return (
           <Screen header={<ScreenHeader title={mood.title} fallback="/explore" />}>
-            {failed ? <LoadFailed title="بیت‌ها باز نشد" onRetry={retry} /> : <Couplets mood={mood} corpus={corpus} poetName={(slug) => library.poet(slug)?.name ?? ""} />}
+            {failed ? <NotLoaded title="بیت‌ها باز نشد" onRetry={retry} /> : <Couplets mood={mood} corpus={corpus} poetName={(slug) => library.poet(slug)?.name ?? ""} />}
           </Screen>
         );
       }}

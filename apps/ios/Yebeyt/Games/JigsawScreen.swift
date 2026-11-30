@@ -34,13 +34,10 @@ struct JigsawScreen: View {
                     play(session)
                 }
             } else if failed {
-                GameEmptyView(
-                    title: "این بازی الان باز نشد", message: "نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن.",
-                    action: EmptyAction("دوباره") {
-                        failed = false
-                        attempt += 1
-                    }
-                )
+                GameFailedView(kind: .jigsaw) {
+                    failed = false
+                    attempt += 1
+                }
             } else {
                 GameLoadingView()
             }

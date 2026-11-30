@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { patienceMs } from "../reader/ReaderEmpty";
 import { liveListenLoader, statsStore } from "../../lib/games/browser";
 import type { GameCouplet, GameDeck } from "../../lib/games/couplet";
 import { roundSeed } from "../../lib/games/debug";
@@ -12,12 +13,10 @@ import type { QuizKind } from "../../lib/games/quizQuestion";
 import { SeededGenerator } from "../../lib/games/seeded";
 import { useLoaded, useLibraryData } from "../../lib/library/browser";
 import type { Library } from "../../lib/library/library";
-import { LoadFailed } from "../library/WithLibrary";
 import { GameLoading } from "./chrome";
-import { useGame } from "./GameCover";
+import { GameFailed } from "./GameFailed";
 import { useRound } from "../play/RoundContext";
 import { QuizPlay } from "./QuizPlay";
-import { useRecitationFailed } from "./useListen";
 import { WithDeck } from "./WithDeck";
 
 /** The listen game asks Ganjoor for five poems' recitations; the others make their ten questions at once. */
@@ -38,34 +37,41 @@ async function makeRound(kind: QuizKind, deck: GameDeck, library: Library, poet:
 
 /**
  * PlayPoet, PlaySecond, PlayBook and PlayListen: one question at a time with its options (Games/QuizScreen.swift). `poet` is the one a مصراع دوم round
- * is of (from a poet's page). A round that can't be made closes the game; گوش کن first says «خوانش باز نشد».
+ * is of (from a poet's page). A round that can't be made, or that waits more than ten seconds for its recitations, or whose recitation does not play, says so
+ * (`GameFailed`) with «دوباره».
  */
 export function QuizScreen({ kind, poet }: { kind: QuizKind; poet?: string }) {
   return <WithDeck wrap={(placeholder) => <GameLoading>{placeholder}</GameLoading>}>{(deck) => <Round deck={deck} kind={kind} poet={poet} />}</WithDeck>;
 }
 
-function Round({ deck, kind, poet }: { deck: GameDeck; kind: QuizKind; poet?: string }) {
-  const game = useGame();
+/** «دوباره» makes a new round: a new `key` is a new attempt, with its own load, its own ten seconds and its own session. */
+function Round(props: { deck: GameDeck; kind: QuizKind; poet?: string }) {
+  const [attempt, setAttempt] = useState(0);
+  return <Attempt key={attempt} {...props} again={() => setAttempt((count) => count + 1)} />;
+}
+
+function Attempt({ deck, kind, poet, again }: { deck: GameDeck; kind: QuizKind; poet?: string; again: () => void }) {
   const { answering } = useRound();
   const library = useLibraryData().value?.library;
   const seed = roundSeed();
-  const { value: round, failed, retry } = useLoaded(
+  const { value: round, failed } = useLoaded(
     async () => (library ? makeRound(kind, deck, library, poet, seed === undefined ? SeededGenerator.random() : new SeededGenerator(seed), answering?.items) : undefined),
     undefined,
     `${kind} ${poet} ${library !== undefined}`,
   );
-
-  const nothing = round === null;
-  useRecitationFailed(nothing && kind === "listen");
+  const [recitationFailed, setRecitationFailed] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (nothing && kind !== "listen") game.leave();
-  }, [nothing]);
+    const timer = setTimeout(() => setSlow(true), patienceMs);
+    return () => clearTimeout(timer);
+  }, []);
 
-  if (round) return <Started round={round} seed={seed} />;
-  return <GameLoading>{failed ? <LoadFailed title="بازی باز نشد" onRetry={retry} /> : <div aria-busy className="h-[60dvh]" />}</GameLoading>;
+  if (round && !recitationFailed) return <Started round={round} seed={seed} onRecitationFailed={() => setRecitationFailed(true)} />;
+  if (round === null || failed || recitationFailed || slow) return <GameFailed kind={kind} retry={again} />;
+  return <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>;
 }
 
-function Started({ round, seed }: { round: QuizRound; seed?: bigint }) {
+function Started({ round, seed, onRecitationFailed }: { round: QuizRound; seed?: bigint; onRecitationFailed: () => void }) {
   const [session] = useState(() => new QuizSession(round, statsStore(), seed));
-  return <QuizPlay session={session} />;
+  return <QuizPlay session={session} onRecitationFailed={onRecitationFailed} />;
 }

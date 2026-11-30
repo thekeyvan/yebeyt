@@ -9,8 +9,10 @@ import { ChallengeAccept, coupletsOf } from "../../lib/play/challengeModels";
 import { playCopy } from "../../lib/play/copy";
 import { playerName, type Challenge } from "../../lib/play/models";
 import { useServices } from "../account/useServices";
+import { ChallengeGoneArt, icons, OfflineArt } from "../empty/art";
+import { offlineLine } from "../empty/OfflineState";
 import { FacePerson } from "../friends/FacePerson";
-import { BigButton, GameCloseButton, GameLoading, GamePage } from "../games/chrome";
+import { BigButton, GameEmpty, GameLoading, GamePage } from "../games/chrome";
 import { useGame } from "../games/GameCover";
 import { JigsawScreen } from "../games/JigsawScreen";
 import { QuizScreen } from "../games/QuizScreen";
@@ -35,11 +37,11 @@ function Accept({ services, code }: { services: Services; code: string }) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => void accept.load(), [accept]);
 
-  if (phase.kind === "failed") return <Failure line={phase.line} retry={() => void accept.load()} />;
+  if (phase.kind === "failed") return <Failure accept={accept} line={phase.line} offline={phase.offline} />;
   if (phase.kind === "loading" || !deck || !library) return <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>;
   const { challenge } = phase;
   const items = coupletsOf(challenge, deck, new Set(library.poets.map((poet) => poet.slug)));
-  if (!items) return <Failure line={playCopy.challengeNotOpened} retry={() => void accept.load()} />; // never a round made of other couplets
+  if (!items) return <Failure accept={accept} line={playCopy.challengeNotOpened} offline={false} />; // never a round made of other couplets
   if (!playing) return <Board challenge={challenge} asksName={accept.asksName} start={() => setPlaying(true)} />;
   return (
     <RoundContext value={{ invite: [], answering: { accept, challenge, items } }}>
@@ -48,18 +50,44 @@ function Accept({ services, code }: { services: Services; code: string }) {
   );
 }
 
-function Failure({ line, retry }: { line: string; retry: () => void }) {
-  return (
-    <GamePage header={<GameCloseButton />}>
-      <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3.5">
-        <p data-testid="challenge-failed" className="text-center text-[15px] text-muted">
-          {line}
-        </p>
-        <button type="button" onClick={retry} className="text-sm font-bold text-lapis">
-          دوباره
-        </button>
+/**
+ * A challenge that did not open: over or never there (board `EmptyChallengeGone`), «اینترنت نیست», another refusal's line, or ten couplets this browser can't play
+ * (Play/ChallengeAcceptScreen.swift `failure`).
+ */
+function Failure({ accept, line, offline }: { accept: ChallengeAccept; line: string; offline: boolean }) {
+  const retry = () => void accept.load();
+  const toGames = { label: "برو به بازی‌ها", href: "/games" };
+  if (accept.isGone) {
+    return (
+      <div data-testid="challenge-failed" className="h-full">
+        <GameEmpty
+          title="این چالش تموم شده"
+          message="چالش‌ها یه هفته باز می‌مونن. شاید هم لینکش کامل نرسیده."
+          action={{ label: "خودت یه چالش بساز", href: "/games/jigsaw" }}
+          link={toGames}
+          picture={<ChallengeGoneArt code={accept.code} />}
+        />
       </div>
-    </GamePage>
+    );
+  }
+  if (offline) {
+    return (
+      <div data-testid="challenge-failed" className="h-full">
+        <GameEmpty title="اینترنت نیست" message={offlineLine("چالش", "نمیاد")} action={{ label: "دوباره", icon: icons.refresh, onClick: retry }} picture={<OfflineArt />} />
+      </div>
+    );
+  }
+  if (line === playCopy.challengeNotOpened) {
+    return (
+      <div data-testid="challenge-failed" className="h-full">
+        <GameEmpty title={line} message="بیت‌هاش توی این نسخه‌ی اپ نیست." link={toGames} />
+      </div>
+    );
+  }
+  return (
+    <div data-testid="challenge-failed" className="h-full">
+      <GameEmpty title="نرسید" message={line} action={{ label: "دوباره", icon: icons.refresh, onClick: retry }} />
+    </div>
   );
 }
 

@@ -11,11 +11,13 @@ import { SeededGenerator } from "../../lib/games/seeded";
 import { matchSummary } from "../../lib/games/summary";
 import { useLoaded, useStore } from "../../lib/library/browser";
 import { persianDigits } from "../../lib/persian";
+import { patienceMs } from "../reader/ReaderEmpty";
 import { AnswerSheet } from "./AnswerSheet";
 import { GameCloseButton, GameLoading, GamePage, ScoreSticker } from "./chrome";
 import { useGame } from "./GameCover";
 import { GameIcon } from "./GameIcon";
 import { MatchBoard, MatchCoupletCard } from "./MatchViews";
+import { GameFailed } from "./GameFailed";
 import { ProgressDots } from "./ProgressDots";
 import { RoundEnd } from "./RoundEnd";
 
@@ -26,13 +28,21 @@ const wrongFor = 700;
 
 /** PlayMatch: the couplet with its hard words dotted, the words in one column and their meanings, shuffled, in the other. Tap a word, then its meaning: a right pair turns green and is joined by a curve; a wrong meaning only shakes. No clock; 10 points for each pair (Games/MatchScreen.swift). */
 export function MatchScreen() {
-  const game = useGame();
+  const [attempt, setAttempt] = useState(0);
+  return <Attempt key={attempt} again={() => setAttempt((count) => count + 1)} />;
+}
+
+/** «دوباره» makes a new round: a new `key` is a new attempt, with its own load and its own ten seconds. A round that can't be made, or takes more than ten seconds, says so (`GameFailed`). */
+function Attempt({ again }: { again: () => void }) {
   const { value: round, failed } = useLoaded(() => loadMatchRound(roundGenerator()));
-  const nothing = round === null || failed;
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (nothing) game.leave();
-  }, [nothing]);
-  return round ? <Started round={round} /> : <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>;
+    const timer = setTimeout(() => setSlow(true), patienceMs);
+    return () => clearTimeout(timer);
+  }, []);
+  if (round) return <Started round={round} />;
+  if (round === null || failed || slow) return <GameFailed kind="match" retry={again} />;
+  return <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>;
 }
 
 const roundGenerator = (): SeededGenerator => {

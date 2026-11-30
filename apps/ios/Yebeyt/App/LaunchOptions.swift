@@ -17,8 +17,9 @@ import Foundation
 /// (reading progress, marks, follows, rejected couplets, game stats). `-beytDailyMissing 1` and `-beytJigsawFails 1` make today's puzzle
 /// and the جورچین round fail to start (their empty states). A `book:` route to a book that isn't there opens «این صفحه پیدا نشد».
 /// `-beytEmpty <BoardName>` (`EmptyHomeFriends`, `EmptySearchStart`, `EmptySearchNone`, `EmptyLibraryNone`, `EmptySectionNone`,
-/// `EmptyNotFound`, `EmptyPoemOffline`, `EmptyReaderLoading`, `EmptyOffline`) forces the condition of that board's empty screen
-/// with the fake backends (see `EmptyBoard`). `-beytRoute search:` opens the search with nothing typed.
+/// `EmptyNotFound`, `EmptyPoemOffline`, `EmptyReaderLoading`, `EmptyOffline`, and for the games `EmptyDailyDone`, `EmptyDailyMissing`,
+/// `EmptyGameFailed`, `EmptyBoardNoPoints`, `EmptyBoardNoFriends`, `EmptyBoardNewWeek`, `EmptyBadges`, `EmptyLobbyNoFriends`,
+/// `EmptyGamesFriends`, `EmptyChallengeGone`) forces the condition of that board's empty screen with the fake backends (see `EmptyBoard`). `-beytRoute search:` opens the search with nothing typed.
 /// Values that don't parse are ignored.
 struct LaunchOptions {
     enum Route: Equatable {

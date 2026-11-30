@@ -126,25 +126,55 @@ struct GameLoadingView: View {
     }
 }
 
-/// What a game shows when it can't start or has nothing to show: the close button and an empty state with its way out.
-struct GameEmptyView: View {
+/// What a game shows when it can't start or has nothing to show: the close button (and, with `game`, its sticker and name
+/// as the board's header has them) and an empty state with its way out.
+struct GameEmptyView<Picture: View, Extra: View>: View {
+    var game: GameKind?
     let title: String
     let message: String
     var action: EmptyAction?
     var link: EmptyAction?
+    var chips: EmptyChips?
+    @ViewBuilder var picture: Picture
+    @ViewBuilder var extra: Extra
     @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack {
-            HStack {
+            HStack(spacing: 12) {
                 GameCloseButton { app.closeGame() }
-                Spacer()
+                if let game {
+                    Spacer(minLength: 0)
+                    HStack(spacing: 8) {
+                        GameIcon(kind: game, size: 34)
+                        Text(game.name).font(.title(22)).foregroundStyle(Tokens.Colors.ink).padding(.top, 3).accessibilityAddTraits(.isHeader)
+                    }
+                    Spacer(minLength: 0)
+                    Color.clear.frame(width: 44, height: 44)
+                } else {
+                    Spacer()
+                }
             }
             .padding(.horizontal, 18).padding(.top, 8)
             Spacer()
-            EmptyState(title: title, message: message, action: action, link: link)
+            EmptyState(title: title, message: message, action: action, link: link, chips: chips, picture: { picture }, extra: { extra })
             Spacer()
         }
+    }
+}
+
+extension GameEmptyView where Extra == EmptyView {
+    init(
+        game: GameKind? = nil, title: String, message: String, action: EmptyAction? = nil, link: EmptyAction? = nil, chips: EmptyChips? = nil,
+        @ViewBuilder picture: () -> Picture
+    ) {
+        self.init(game: game, title: title, message: message, action: action, link: link, chips: chips, picture: picture) { EmptyView() }
+    }
+}
+
+extension GameEmptyView where Picture == EmptyView, Extra == EmptyView {
+    init(game: GameKind? = nil, title: String, message: String, action: EmptyAction? = nil, link: EmptyAction? = nil, chips: EmptyChips? = nil) {
+        self.init(game: game, title: title, message: message, action: action, link: link, chips: chips) { EmptyView() }
     }
 }
 

@@ -5,6 +5,7 @@ import { useLibraryData, useLoaded } from "../../lib/library/browser";
 import { bookHref } from "../../lib/library/routes";
 import { poetryStore } from "../../lib/poetry/browser";
 import { EmptyState } from "../empty/EmptyState";
+import { notFoundMessage } from "../empty/NotFoundState";
 import { Glyph, NotFoundArt, PoemFailedArt, icons } from "../empty/art";
 import { tokenColor } from "../library/palette";
 import { Button } from "../ui/Button";
@@ -73,7 +74,7 @@ export function ReaderMissing({ theme, close }: { theme: Theme; close: () => voi
         messageClassName={theme.secondary}
         picture={<NotFoundArt />}
         title="این شعر پیدا نشد"
-        message="شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست."
+        message={notFoundMessage}
         action={{ label: "برو به خونه", href: "/" }}
         link={{ label: "برگرد", onClick: close }}
       />

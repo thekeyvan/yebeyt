@@ -10,6 +10,7 @@ import { LobbyModel, challengeOf, hasTurnTime, lobbyGames, lobbyTitle, turnChoic
 import { playCopy } from "../../lib/play/copy";
 import { challengeRoundURL, gameURL } from "../../lib/play/routes";
 import { FacePerson } from "../friends/FacePerson";
+import { initialOf, icons, LobbyLinkArt } from "../empty/art";
 import { EmptyCard } from "../empty/EmptyState";
 import { PeoplePickSheet } from "../friends/PeoplePickSheet";
 import { BigButton, GamePage } from "../games/chrome";
@@ -54,6 +55,7 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
   const { modal } = useGame();
   const [model] = useState(() => new LobbyModel(start, services.api));
   useStore(model);
+  const me = useStore(services.session)?.user;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => void model.loadFriends(), [model]);
@@ -130,14 +132,15 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
           </div>
         )}
 
-        <div className="flex flex-col gap-3 rounded-3xl bg-white px-4 py-3.5 shadow-[0_3px_6px_rgba(20,17,43,0.08)]">
+        <div className={cn("flex flex-col gap-3", !model.hasNoFriends && "rounded-3xl bg-white px-4 py-3.5 shadow-[0_3px_6px_rgba(20,17,43,0.08)]")}>
           <p className="text-[13px] font-bold text-ink">کی رو دعوت کنی؟</p>
           {model.hasNoFriends ? (
             <EmptyCard
               title="هنوز دوستی توی یه بیت نداری"
               message={challengeOf(game) === undefined ? "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه." : "بعد از بازی، لینک چالش رو می‌تونی برای هر کی خواستی بفرستی."}
-              action={challengeOf(game) === undefined ? { label: "لینک بازی رو بفرست", onClick: () => void shareLink() } : undefined}
+              action={challengeOf(game) === undefined ? { label: "لینک بازی رو بفرست", icon: icons.link, onClick: () => void shareLink() } : undefined}
               link={{ label: "پیدا کردن دوست", href: "/people" }}
+              picture={challengeOf(game) === undefined ? <LobbyLinkArt initial={initialOf(me?.displayName ?? me?.username)} /> : undefined}
             />
           ) : model.friendsState === "failed" && model.people.length === 0 ? (
             <EmptyCard title="نرسید" message="دوستات الان نیومدن. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: () => void model.loadFriends() }} />

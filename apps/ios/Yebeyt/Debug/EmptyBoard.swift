@@ -16,6 +16,16 @@ enum EmptyBoard: String, CaseIterable {
     case poemOffline = "EmptyPoemOffline"
     case readerLoading = "EmptyReaderLoading"
     case offline = "EmptyOffline"
+    case dailyDone = "EmptyDailyDone"
+    case dailyMissing = "EmptyDailyMissing"
+    case gameFailed = "EmptyGameFailed"
+    case boardNoPoints = "EmptyBoardNoPoints"
+    case boardNoFriends = "EmptyBoardNoFriends"
+    case boardNewWeek = "EmptyBoardNewWeek"
+    case badges = "EmptyBadges"
+    case lobbyNoFriends = "EmptyLobbyNoFriends"
+    case gamesFriends = "EmptyGamesFriends"
+    case challengeGone = "EmptyChallengeGone"
 
     /// The text the board's search field holds.
     static let searchText = "سمرقندو بخارا"
@@ -33,6 +43,16 @@ enum EmptyBoard: String, CaseIterable {
         case .notFound: ["beytRoute": "book:/nope"]
         case .poemOffline, .readerLoading: ["beytRoute": "poem:\(Self.missingPoem)"]
         case .offline: ["beytRoute": "inbox", "beytSignedIn": "1"]
+        case .dailyDone: ["beytRoute": "daily", "beytSignedIn": "1", "beytFresh": "1"]
+        case .dailyMissing: ["beytRoute": "daily", "beytDailyMissing": "1"]
+        case .gameFailed: ["beytRoute": "listen"]
+        case .boardNoPoints: ["beytRoute": "leaderboard", "beytSignedIn": "1", "beytBoard": "league"]
+        case .boardNoFriends: ["beytRoute": "leaderboard", "beytSignedIn": "1", "beytBoard": "friends"]
+        case .boardNewWeek: ["beytRoute": "leaderboard", "beytSignedIn": "1", "beytBoard": "global"]
+        case .badges: ["beytRoute": "badges", "beytFresh": "1"]
+        case .lobbyNoFriends: ["beytRoute": "lobby", "beytSignedIn": "1"]
+        case .gamesFriends: ["beytTab": "games", "beytSignedIn": "1"]
+        case .challengeGone: ["beytRoute": "challenge:7KQ2", "beytSignedIn": "1"]
         }
     }
 
@@ -44,18 +64,47 @@ enum EmptyBoard: String, CaseIterable {
     /// The fake server cannot be reached.
     var serverOffline: Bool { self == .offline }
 
-    /// What the fake server answers instead of its usual answer, nil to answer as usual.
-    func answer(path: String) -> (Int, String)? {
-        if self == .homeFriends, path == "/v1/feed" { return (200, #"{"items":[],"nextCursor":null}"#) }
-        return nil
+    /// The new week's board shows only for someone who is on the global list: the phone's privacy settings say so before the app starts.
+    @MainActor func seedPrivacy(in defaults: UserDefaults = .standard) {
+        guard self == .boardNewWeek else { return }
+        var settings = PrivacySettings()
+        settings.inGlobalLeaderboard = true
+        defaults.set(try? JSONEncoder().encode(settings), forKey: PrivacyStore.defaultsKey)
     }
 
-    /// The network of the poetry store: down for a poem that is not on the phone, or never answering.
+    /// What the fake server answers instead of its usual answer, nil to answer as usual.
+    func answer(path: String) -> (Int, String)? {
+        let week = #""week":"2026-W47""#
+        switch (self, path) {
+        case (.homeFriends, "/v1/feed"): return (200, #"{"items":[],"nextCursor":null}"#)
+        case (.boardNoPoints, "/v1/leaderboard/league"):
+            return (200, #"{\#(week),"tier":0,"endsAt":"2026-12-05T20:30:00.000Z","rows":[],"promoteCount":5,"demoteCount":5}"#)
+        case (.boardNoFriends, "/v1/leaderboard/friends"):
+            return (200, #"{\#(week),"rows":[{"rank":1,"username":"niloofar","displayName":null,"avatar":null,"points":0,"isMe":true,"hidden":false}]}"#)
+        case (.boardNewWeek, "/v1/leaderboard/global"): return (200, #"{\#(week),"rows":[],"me":null,"nextCursor":null}"#)
+        case (.lobbyNoFriends, "/v1/me/friends"): return (200, #"{"items":[],"nextCursor":null}"#)
+        case (.gamesFriends, "/v1/me/games"): return (200, #"{"items":[]}"#)
+        case (.challengeGone, "/v1/challenges/7KQ2"): return (404, #"{"error":"not_found"}"#)
+        default: return nil
+        }
+    }
+
+    /// The network of the poetry store: down for a poem that is not on the phone or a recitation, or never answering.
     var poetrySession: URLSession? {
-        guard self == .poemOffline || self == .readerLoading else { return nil }
+        guard self == .poemOffline || self == .readerLoading || self == .gameFailed else { return nil }
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [self == .poemOffline ? NoNetwork.self : NeverAnswers.self]
+        configuration.protocolClasses = [self == .readerLoading ? NeverAnswers.self : NoNetwork.self]
         return URLSession(configuration: configuration)
+    }
+
+    /// The puzzle of today solved on the second try, and the seven days before it (an eight-day streak), as the board shows.
+    @MainActor func seed(stats: GameStats, deck: GameDeck) {
+        guard self == .dailyDone, let puzzle = DailyPuzzle.pick(day: stats.today, from: deck) else { return }
+        let wrong = String(puzzle.letters.dropFirst()) + "ز"
+        for back in 1...7 {
+            stats.record(DailyRecord(tries: [String(puzzle.letters)], outcome: .solved, points: Scoring.daily(solvedOnTry: 1, hints: 0)), on: TehranDay(number: stats.today.number - back))
+        }
+        stats.record(DailyRecord(tries: [wrong, String(puzzle.letters)], outcome: .solved, points: Scoring.daily(solvedOnTry: 2, hints: 0)), on: stats.today)
     }
 
     init?(_ values: [String: Any]) {

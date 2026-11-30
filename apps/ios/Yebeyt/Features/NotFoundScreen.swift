@@ -20,13 +20,15 @@ struct NotFoundScreen: View {
 /// The picture, the line and «برو به خونه» with «برگرد» of a page that isn't there.
 struct NotFoundState: View {
     var title = "این صفحه پیدا نشد"
+    /// The line under every «پیدا نشد» (the reader's too).
+    static let message = "شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست."
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         EmptyState(
             title: title,
-            message: "شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست.",
+            message: Self.message,
             action: EmptyAction("برو به خونه") { app.goHome() },
             link: EmptyAction("برگرد") { dismiss() }
         ) {

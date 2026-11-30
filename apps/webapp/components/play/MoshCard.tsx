@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import type { Services } from "../../lib/account/services";
 import { useStore } from "../../lib/library/browser";
 import { gameURL, lobbyURL } from "../../lib/play/routes";
+import { EmptyCard } from "../empty/EmptyState";
+import { GamesFriendsArt } from "../empty/art";
 import { FacePerson } from "../friends/FacePerson";
 import { GameIcon } from "../games/GameIcon";
 
@@ -13,6 +15,20 @@ export function MoshCard({ services }: { services: Services }) {
   const { games } = services;
   useStore(games);
   const urgent = games.urgentMosh;
+  // Nothing going on with friends (board `EmptyGamesFriends`): the dashed card with «مشاعره با یه دوست».
+  if (!games.hasOpenGame) {
+    return (
+      <div data-testid="mosh-empty" className="flex flex-col gap-2.5">
+        <h2 className="text-2xl leading-[1.3] text-ink">با دوستات</h2>
+        <EmptyCard
+          picture={<GamesFriendsArt />}
+          title="نوبت هیچ‌کس نیست"
+          message="یه مشاعره شروع کن؛ دوستت تا فردا وقت داره جواب بده."
+          action={{ label: "مشاعره با یه دوست", href: lobbyURL({ game: "mosh" }) }}
+        />
+      </div>
+    );
+  }
   return (
     <div data-testid="mosh-card" className="relative flex flex-col gap-2.5 rounded-[26px] border-[5px] border-white bg-amber px-3.5 pt-3.5 pb-3 text-ink shadow-card">
       <div className="flex flex-col">

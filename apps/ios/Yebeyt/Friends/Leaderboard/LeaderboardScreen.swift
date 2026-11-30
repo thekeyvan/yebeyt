@@ -13,6 +13,7 @@ struct LeaderboardScreen: View {
 private struct LeaderboardScreenBody: View {
     @Environment(AppModel.self) private var app
     @Environment(PrivacyStore.self) private var privacy
+    @Environment(Session.self) private var session
     @State private var model: LeaderboardModel
     @State private var paging = SegmentPaging()
     /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
@@ -74,36 +75,40 @@ private struct LeaderboardScreenBody: View {
 
     // MARK: Tabs
 
+    /// The league: its card and rows, or (nobody has points yet, me included) «هنوز توی لیگ نیستی» (board `EmptyBoardNoPoints`).
     @ViewBuilder private var league: some View {
-        if let standings = model.league {
+        if let standings = model.league, !standings.rows.isEmpty {
             LeagueCard(tier: standings.tier, endsAt: standings.endsAt)
-            if standings.rows.isEmpty {
-                note("هنوز امتیازی نگرفتی. یه دور بازی کن تا وارد لیگ بشی.", id: "leagueEmpty")
-            } else {
-                BoardCard(items: LeaderboardLayout.league(standings))
-            }
+            BoardCard(items: LeaderboardLayout.league(standings))
         } else {
             EmptyState(
                 title: "هنوز توی لیگ نیستی",
                 message: "یه دور بازی کن تا امتیاز بگیری و وارد لیگ این هفته بشی. هر شنبه از نو شروع می‌شه.",
-                action: EmptyAction("بزن بریم") {
-                    app.select(.games)
-                    app.gamesPath = [.gamesCatalog]
-                }
-            )
+                action: EmptyAction("بزن بریم") { app.play(.jigsaw(.deck)) }
+            ) {
+                EmptyPictures.board()
+            }
             .padding(.top, 24)
             .accessibilityIdentifier("leagueNone")
         }
     }
 
+    /// The friends' board, or (nobody but me) «رده‌بندی دوستات خالیه» (board `EmptyBoardNoFriends`).
     @ViewBuilder private var friends: some View {
         if let standings = model.friends {
             if LeaderboardLayout.hasNoFriends(standings) {
-                note("هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.", id: "friendsEmpty")
-                NavigationLink(value: Destination.people) {
-                    Text("پیدا کردن دوست").font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).frame(maxWidth: .infinity)
+                EmptyState(
+                    title: "رده‌بندی دوستات خالیه", message: "دوست که اضافه کنی، اینجا هر هفته با هم مسابقه می‌دید.",
+                    action: EmptyAction("پیدا کردن دوست") { app.gamesPath.append(.people) },
+                    link: EmptyAction("دعوت با لینک") {
+                        app.select(.me)
+                        app.mePath = [.invite]
+                    }
+                ) {
+                    EmptyPictures.friends(initial: EmptyPictures.initial(of: session.user?.displayName ?? session.user?.username))
                 }
-                .accessibilityIdentifier("findFriends")
+                .padding(.top, 24)
+                .accessibilityIdentifier("friendsEmpty")
             } else {
                 BoardCard(items: LeaderboardLayout.friends(standings))
             }
@@ -115,7 +120,14 @@ private struct LeaderboardScreenBody: View {
             let inGlobal = privacy.settings.inGlobalLeaderboard
             let items = LeaderboardLayout.global(standings, inGlobal: inGlobal)
             if inGlobal, items.isEmpty {
-                note("این هفته هنوز کسی امتیاز نگرفته", id: "globalEmpty")
+                EmptyState(
+                    title: "هفته‌ی تازه شروع شد", message: "هنوز کسی امتیاز نگرفته. اولین نفر باش!",
+                    action: EmptyAction("بزن بریم") { app.play(.jigsaw(.deck)) }
+                ) {
+                    EmptyPictures.board(week: true)
+                }
+                .padding(.top, 24)
+                .accessibilityIdentifier("globalEmpty")
             } else {
                 BoardCard(items: items) {
                     if inGlobal, model.hasMoreGlobal { Task { await model.loadMoreGlobal() } }

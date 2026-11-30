@@ -18,16 +18,17 @@ struct GameWaitingView: View {
                     action: EmptyAction("برو به بازی‌ها") {
                         app.closeGame()
                         app.select(.games)
-                    }
+                    },
+                    picture: { EmptyPictures.challengeGone(code: nil) }
                 )
             case .offline?:
                 GameEmptyView(
                     title: "نرسید", message: "اینترنت نیست یا بازی الان باز نشد. یه بار دیگه امتحان کن.",
-                    action: EmptyAction("دوباره") {
+                    action: EmptyAction("دوباره", icon: ArtIcon.refresh) {
                         timedOut = false
                         attempt += 1
-                        Task { await games.load(gameID) }
-                    }
+                    },
+                    picture: { EmptyPictures.offline() }
                 )
             case nil:
                 GameLoadingView()
@@ -37,5 +38,6 @@ struct GameWaitingView: View {
             try? await Task.sleep(for: .seconds(10))
             timedOut = true
         }
+        .task(id: attempt) { if attempt > 0 { await games.load(gameID) } }  // «دوباره» reads the game again
     }
 }

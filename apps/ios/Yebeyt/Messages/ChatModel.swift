@@ -131,7 +131,10 @@ final class ChatModel {
                 phase = .failed(error.persianMessage)
             }
         } catch {
-            if messages.isEmpty { phase = .failed(APIError.badResponse.persianMessage) }  // never a spinner for ever
+            if messages.isEmpty {  // never a spinner for ever
+                failedOffline = false
+                phase = .failed(APIError.badResponse.persianMessage)
+            }
         }
     }
 

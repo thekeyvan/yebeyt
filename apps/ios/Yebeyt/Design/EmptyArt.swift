@@ -29,6 +29,12 @@ enum ArtIcon {
     static let book = "M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"
     static let refresh = "M20 11a8 8 0 1 0-2.3 5.7M20 4.5V11h-6.5"
     static let sparkle = "M12 3v5M12 16v5M3 12h5M16 12h5"
+    static let check = "M5 12.5l4.5 4.5L19 7.5"
+    static let clock = "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0zM12 7.5V12l3 2"
+    static let mute = "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5"
+    static let medal = "M6.5 15a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0zM8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5"
+    static let users = "M5.5 8.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 7.8M18.5 14.4A6.5 6.5 0 0 1 21.5 20"
+    static let link = "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
 }
 
 /// A line icon of the pictures: an SVG path drawn with a round stroke of `width` units (of 24).
@@ -123,6 +129,20 @@ struct ArtSparkle: View {
     var body: some View { ArtGlyph(path: ArtIcon.sparkle, size: size, color: color, width: 3) }
 }
 
+/// A small pill sticker («تا فردا», «۱۰۰ امتیاز»).
+struct ArtPill: View {
+    let text: String
+    var fill: Color = Tokens.Colors.amber
+    var color: Color = Tokens.Colors.ink
+    var size: CGFloat = 13
+
+    var body: some View {
+        Text(text).font(.ui(size, weight: .bold, scaled: false)).foregroundStyle(color).lineLimit(1).fixedSize()
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .sticker(fill: fill, radius: 999, border: 3, shadow: ArtShadow.resting)
+    }
+}
+
 private extension Text {
     func artLetter(_ size: CGFloat, _ color: Color) -> some View {
         font(.title(size, scaled: false)).foregroundStyle(color).padding(.top, size / 5)
@@ -204,6 +224,121 @@ enum EmptyPictures {
             ArtSlot(width: 90, height: 40, radius: 12).artPlaced(40, 132)
             ArtSlot(width: 90, height: 40, radius: 12).artPlaced(170, 132)
             ArtSparkle(color: Tokens.Colors.lapis, size: 16).artPlaced(232, 30)
+        }
+    }
+
+    /// Today's puzzle is solved: the green check with the points and «تا فردا».
+    static func done(points: Int) -> some View {
+        EmptyArt {
+            ArtDisc(size: 110, fill: Tokens.Colors.green, border: 7, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.check, size: 56, width: 3.4) }
+                .artPlaced(100, 30, rotate: -6)
+            ArtPill(text: "تا فردا", fill: Tokens.Colors.ink, color: Tokens.Colors.white, size: 14).artPlaced(196, 120, rotate: 6)
+            ArtPill(text: "\(PersianDigits.string(points)) امتیاز", size: 14).artPlaced(30, 120, rotate: -8)
+            ArtSparkle(color: Tokens.Colors.magenta).artPlaced(60, 40)
+            ArtSparkle(color: Tokens.Colors.lapis).artPlaced(232, 40)
+            ArtSparkle(size: 14).artPlaced(150, 160)
+        }
+    }
+
+    /// Today's puzzle didn't come: four empty places and the clock.
+    static func dailyMissing() -> some View {
+        EmptyArt(height: 180) {
+            ForEach(0..<4, id: \.self) { index in ArtSlot(width: 52, height: 52, radius: 12).artPlaced(CGFloat(30 + 62 * index), 70) }
+            ArtDisc(size: 70, fill: Tokens.Colors.lapis, border: 5, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.clock, size: 34, width: 2.6) }
+                .artPlaced(200, 14, rotate: 10)
+            ArtWord(text: "د", fill: Tokens.Colors.amber, color: Tokens.Colors.ink).artPlaced(56, 140, rotate: -10)
+            ArtSparkle(color: Tokens.Colors.magenta).artPlaced(40, 30)
+        }
+    }
+
+    /// A game that needs the internet: the muted disc beside an empty place.
+    static func mute() -> some View {
+        EmptyArt {
+            ArtDisc(size: 100, fill: Tokens.Colors.ink, border: 6, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.mute, size: 46) }.artPlaced(104, 30, rotate: -6)
+            ArtWord(text: "بخون برام", fill: Tokens.Colors.white, color: Tokens.Colors.ink, size: 18).artPlaced(36, 140, rotate: -6)
+            ArtSlot(width: 70, height: 38, radius: 12).artPlaced(196, 136)
+            ArtSparkle(color: Tokens.Colors.magenta).artPlaced(232, 40)
+        }
+    }
+
+    /// The three places of the podium, empty; `week` puts the new week's sticker over them, else the medal.
+    static func board(week: Bool = false) -> some View {
+        EmptyArt {
+            ArtSlot(width: 64, height: 76, radius: 12, text: "۲").artPlaced(40, 104)
+            ArtSlot(width: 64, height: 106, radius: 12, text: "۱").artPlaced(118, 74)
+            ArtSlot(width: 64, height: 56, radius: 12, text: "۳").artPlaced(196, 124)
+            if week {
+                ArtPill(text: "شنبه · هفته‌ی تازه", fill: Tokens.Colors.fire, color: Tokens.Colors.white).artPlaced(110, 16, rotate: -6)
+                ArtSparkle().artPlaced(50, 40)
+                ArtSparkle(color: Tokens.Colors.lapis, size: 16).artPlaced(250, 80)
+            } else {
+                ArtDisc(size: 62, fill: Tokens.Colors.amber, border: 5, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.medal, size: 30, color: Tokens.Colors.ink) }
+                    .artPlaced(126, 6, rotate: 10)
+                ArtSparkle(color: Tokens.Colors.lapis).artPlaced(60, 50)
+                ArtSparkle(color: Tokens.Colors.fire, size: 16).artPlaced(236, 70)
+            }
+        }
+    }
+
+    /// Nobody here yet: me between two places for friends. `initial` is the first letter of my name; without a name the friends' icon.
+    static func friends(initial: String? = nil) -> some View {
+        EmptyArt {
+            ArtSlot(width: 66, height: 66, radius: 33, text: "+").artPlaced(26, 70)
+            ArtSlot(width: 66, height: 66, radius: 33, text: "+").artPlaced(208, 70)
+            me(size: 84, initial: initial).artPlaced(108, 50)
+            ArtPill(text: "دوستات اینجا میان", fill: Tokens.Colors.white, color: Tokens.Colors.ink, size: 12).artPlaced(70, 146, rotate: -3)
+            ArtSparkle(color: Tokens.Colors.magenta).artPlaced(200, 26)
+        }
+    }
+
+    /// The lobby's card: me, the link of the game and two places for friends.
+    static func lobbyLink(initial: String? = nil) -> some View {
+        EmptyArt(height: 126) {
+            ArtSlot(width: 60, height: 60, radius: 30, text: "+").artPlaced(40, 30)
+            ArtSlot(width: 60, height: 60, radius: 30, text: "+").artPlaced(200, 30)
+            me(size: 72, initial: initial).artPlaced(114, 14)
+            ArtPill(text: "yebeyt.com/g/7KQ2", fill: Tokens.Colors.white, color: Tokens.Colors.lapis, size: 12).artPlaced(112, 92, rotate: -3)
+        }
+    }
+
+    /// The games tab's card: the مشاعره sticker between two empty places.
+    static func gamesFriends() -> some View {
+        EmptyArt(height: 100) {
+            ArtSlot(width: 58, height: 58, radius: 29).artPlaced(46, 30)
+            ArtSlot(width: 58, height: 58, radius: 29).artPlaced(196, 30)
+            GameIcon(kind: .mosh, size: 70).artPlaced(116, 14, rotate: -6)
+            ArtSparkle().artPlaced(250, 20)
+        }
+    }
+
+    /// A challenge or game that is over or wrong: its code on a card, «تموم شد» over it. A game has no code to show: «؟».
+    static func challengeGone(code: String?) -> some View {
+        EmptyArt(height: 190) {
+            ArtTile(width: 180, height: 96, fill: Tokens.Colors.white, radius: 20, border: 5, shadow: ArtShadow.lifted) {
+                VStack(spacing: 4) {
+                    Text(code == nil ? "بازی" : "کد چالش").font(.ui(12, scaled: false)).foregroundStyle(Color(hex: 0x8A8698))
+                    Text(code ?? "؟").font(.title(30, scaled: false)).tracking(2).foregroundStyle(Tokens.Colors.ink).padding(.top, 3)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+            }
+            .artPlaced(60, 50, rotate: -6)
+            ArtPill(text: "تموم شد", fill: Tokens.Colors.fire, color: Tokens.Colors.white).artPlaced(180, 26, rotate: 10)
+            ArtSlot(width: 80, height: 30, radius: 10).artPlaced(40, 150)
+            ArtSparkle().artPlaced(250, 140)
+        }
+    }
+
+    /// The first letter of a name, for `friends` and `lobbyLink`.
+    static func initial(of name: String?) -> String? { name?.first.map(String.init) }
+
+    /// My place in a picture: an amber disc with the first letter of my name, or the friends' icon.
+    private static func me(size: CGFloat, initial: String?) -> some View {
+        ArtDisc(size: size, fill: Tokens.Colors.amber, border: 5, shadow: ArtShadow.lifted) {
+            if let initial {
+                Text(initial).font(.title(size / 2 - 4, scaled: false)).foregroundStyle(Tokens.Colors.ink).padding(.top, 4)
+            } else {
+                ArtGlyph(path: ArtIcon.users, size: size * 0.45, color: Tokens.Colors.ink)
+            }
         }
     }
 }

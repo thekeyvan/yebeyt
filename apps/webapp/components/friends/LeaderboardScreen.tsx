@@ -11,6 +11,7 @@ import { GuestCard, useDeclined } from "../account/GuestCard";
 import { accountFeatures } from "../../lib/account/features";
 import { BackButton } from "../library/chrome";
 import { WithServices } from "../me/WithServices";
+import { BoardArt, FriendsArt, initialOf } from "../empty/art";
 import { EmptyState } from "../empty/EmptyState";
 import { Screen } from "../shell/Screen";
 import { SegmentPage } from "../ui/SegmentPage";
@@ -74,34 +75,46 @@ type BoardProps = { services: Services; model: LeaderboardModel; state: ReturnTy
 
 function Board({ services, model, state, now }: BoardProps) {
   const phase = model.phaseOf(state.tab);
+  const me = useStore(services.session)?.user;
   const inGlobal = (useStore(services.privacy) ?? services.privacy.settings).inGlobalLeaderboard;
   if (phase.kind === "loading") return <Busy />;
   if (phase.kind === "failed") return <div data-testid="board-failed"><LoadFailed phase={phase} offlineMessage={offlineLine("رده‌بندی", "نمیاد")} retry={() => void model.load(true)} /></div>;
 
-  if (state.tab === "league" && state.league) {
-    return (
-      <>
-        <LeagueCard tier={state.league.tier} endsAt={state.league.endsAt} now={now} />
-        {state.league.rows.length === 0 ? (
-          <Note testId="league-empty" top="pt-5">هنوز امتیازی نگرفتی. یه دور بازی کن تا وارد لیگ بشی.</Note>
-        ) : (
+  if (state.tab === "league") {
+    // The league and its rows, or (nobody has points yet, me included) «هنوز توی لیگ نیستی» (board `EmptyBoardNoPoints`).
+    if (state.league && state.league.rows.length > 0) {
+      return (
+        <>
+          <LeagueCard tier={state.league.tier} endsAt={state.league.endsAt} now={now} />
           <BoardCard items={leagueItems(state.league)} />
-        )}
-      </>
+        </>
+      );
+    }
+    return (
+      <div data-testid="league-none">
+        <EmptyState
+          className="pt-6"
+          picture={<BoardArt />}
+          title="هنوز توی لیگ نیستی"
+          message="یه دور بازی کن تا امتیاز بگیری و وارد لیگ این هفته بشی. هر شنبه از نو شروع می‌شه."
+          action={{ label: "بزن بریم", href: "/games/jigsaw" }}
+        />
+      </div>
     );
   }
-  if (state.tab === "league") {
-    // Loaded, and the server sent no league: the way out is a game.
-    return <EmptyState title="هنوز توی لیگ نیستی" message="یه دور بازی کن تا امتیاز بگیری و وارد لیگ این هفته بشی. هر شنبه از نو شروع می‌شه." action={{ label: "بزن بریم", href: "/games/catalog" }} />;
-  }
   if (state.tab === "friends" && state.friends) {
+    // The friends' board, or (nobody but me) «رده‌بندی دوستات خالیه» (board `EmptyBoardNoFriends`).
     return hasNoFriends(state.friends) ? (
-      <>
-        <Note testId="friends-empty" top="pt-5">هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.</Note>
-        <Link href="/people" data-testid="find-friends" className={link}>
-          پیدا کردن دوست
-        </Link>
-      </>
+      <div data-testid="friends-empty">
+        <EmptyState
+          className="pt-6"
+          picture={<FriendsArt initial={initialOf(me?.displayName ?? me?.username)} />}
+          title="رده‌بندی دوستات خالیه"
+          message="دوست که اضافه کنی، اینجا هر هفته با هم مسابقه می‌دید."
+          action={{ label: "پیدا کردن دوست", href: "/people" }}
+          link={{ label: "دعوت با لینک", href: "/me/invite" }}
+        />
+      </div>
     ) : (
       <BoardCard items={friendsItems(state.friends)} />
     );
@@ -110,7 +123,13 @@ function Board({ services, model, state, now }: BoardProps) {
     const items = globalItems(state.global, inGlobal);
     return (
       <>
-        {inGlobal && items.length === 0 ? <Note testId="global-empty" top="pt-5">این هفته هنوز کسی امتیاز نگرفته</Note> : <BoardCard items={items} reachedEnd={inGlobal && model.hasMoreGlobal ? () => void model.loadMoreGlobal() : undefined} />}
+        {inGlobal && items.length === 0 ? (
+          <div data-testid="global-empty">
+            <EmptyState className="pt-6" picture={<BoardArt week />} title="هفته‌ی تازه شروع شد" message="هنوز کسی امتیاز نگرفته. اولین نفر باش!" action={{ label: "بزن بریم", href: "/games/jigsaw" }} />
+          </div>
+        ) : (
+          <BoardCard items={items} reachedEnd={inGlobal && model.hasMoreGlobal ? () => void model.loadMoreGlobal() : undefined} />
+        )}
         {!inGlobal && (
           <>
             <Note testId="global-hidden" top="pt-5">اسمت توی رده‌بندی همه نیست</Note>

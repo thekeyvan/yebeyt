@@ -298,7 +298,8 @@ test.describe("challenges", () => {
 
   test("an unknown code says so, and a bad one is no page", async ({ page }) => {
     await openSignedIn(page, "/c/ZZZZ");
-    await expect(page.getByTestId("challenge-failed")).toHaveText("این چالش پیدا نشد یا تموم شده");
+    await expect(page.getByTestId("challenge-failed").getByRole("heading", { name: "این چالش تموم شده" })).toBeVisible();
+    await expect(page.getByTestId("challenge-failed").getByRole("link", { name: "خودت یه چالش بساز" })).toBeVisible();
     const bad = await page.goto("/c/ABCDE");
     expect(bad?.status()).toBe(404);
   });

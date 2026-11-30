@@ -58,7 +58,7 @@ final class GamesUITests: XCTestCase {
         XCTAssertEqual(app.buttons["dailyOpen"].label, "ببین", "once solved the card shows the couplet and «ببین»")
         XCTAssertTrue(app.staticTexts["dailySolved"].exists || app.otherElements["dailySolved"].exists)
         app.buttons["dailyOpen"].tap()
-        XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 5), "«ببین» opens the finished puzzle")
+        XCTAssertTrue(app.staticTexts["امروز رو حل کردی!"].waitForExistence(timeout: 5), "«ببین» opens the done screen of the solved puzzle")
     }
 
     /// Tapping a sticker and then a slot places it; checking shows the sheet; «بیت بعدی» goes on.

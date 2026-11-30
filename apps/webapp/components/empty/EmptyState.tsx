@@ -90,11 +90,12 @@ export function EmptyState({ title, message, action, link, chips, picture, extra
   );
 }
 
-/** The same inside a section of a screen: a dashed card. */
-export function EmptyCard({ title, message, action, link }: { title: string; message: string; action?: EmptyAction; link?: EmptyAction }) {
+/** The same inside a section of a screen: a dashed card, with a picture when the board has one. */
+export function EmptyCard({ title, message, action, link, picture }: { title: string; message: string; action?: EmptyAction; link?: EmptyAction; picture?: ReactNode }) {
   return (
-    <div data-testid="empty-card" className="flex flex-col items-center gap-2 rounded-card border-[3px] border-dashed border-[#C9C5D3] p-[18px] text-center">
-      <h3 className="font-title text-xl leading-[1.4] text-ink">{title}</h3>
+    <div data-testid="empty-card" className={cn("flex flex-col items-center gap-2 rounded-card border-[3px] border-dashed border-[#C9C5D3] p-[18px] text-center", picture ? "bg-white/70" : undefined)}>
+      {picture}
+      <h3 className={cn("font-title leading-[1.4] text-ink", picture ? "text-[22px]" : "text-xl")}>{title}</h3>
       <p className="text-[13px] leading-[1.8] text-muted">{message}</p>
       {action && <ActionButton action={action} />}
       {link && <TextLink action={link} />}

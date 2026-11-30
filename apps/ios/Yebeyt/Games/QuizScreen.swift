@@ -17,7 +17,10 @@ struct QuizScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: QuizSession?
     @State private var audio = ListenAudio()
-    @State private var toast: String?
+    /// The round could not be made or its recitations did not come: `GameFailedView`.
+    @State private var failed = false
+    /// «دوباره» starts the tasks below again (and cancels the ones before it, with their clock).
+    @State private var attempt = 0
 
     private var kind: GameKind { start.kind }
 
@@ -31,7 +34,13 @@ struct QuizScreen: View {
 
     var body: some View {
         ZStack {
-            if let session {
+            if failed {
+                GameFailedView(kind: kind) {
+                    session = nil
+                    failed = false
+                    attempt += 1
+                }
+            } else if let session {
                 if session.finished {
                     if let answering {
                         ChallengeEndScreen(answering: answering, summary: session.round.summary, seconds: session.round.answers.reduce(0) { $0 + $1.seconds })
@@ -45,9 +54,11 @@ struct QuizScreen: View {
                 GameLoadingView()
             }
         }
-        .overlay(alignment: .bottom) { toastView }
-        .animation(Motion.bouncy, value: toast)
-        .task { await begin() }
+        .task(id: attempt) { await begin() }
+        .task(id: attempt) {  // a round that waits for the recitations must not spin for ever
+            try? await Task.sleep(for: .seconds(10))
+            if session == nil { failed = true }
+        }
         .onChange(of: scenePhase) { _, phase in session?.isPaused = phase != .active }
         .onChange(of: app.leaveQuestionOpen) { _, open in session?.isAsking = open }
         .onDisappear { audio.stop() }
@@ -68,8 +79,9 @@ struct QuizScreen: View {
             let questions = await listenLoader.questions(deck: deck, count: 5, generator: &generator)
             round = QuizRound(kind: .listen, questions: questions)
         }
+        guard !Task.isCancelled, !failed else { return }  // the ten seconds or «دوباره» may have come while the recitations were awaited
         guard let round else {
-            if kind == .listen { await recitationsFailed() } else { app.closeGame() }
+            failed = true
             return
         }
         let session = QuizSession(round: round, stats: stats)
@@ -77,7 +89,7 @@ struct QuizScreen: View {
         session.autoplay(app.autoplay)
         #endif
         self.session = session
-        audio.onFailure = { Task { await recitationsFailed() } }
+        audio.onFailure = { recitationsFailed() }
         if kind == .listen { startClip(session) }
         await runClock(session)
     }
@@ -89,24 +101,11 @@ struct QuizScreen: View {
         }
     }
 
-    /// «خوانش باز نشد» and back to the tab.
-    private func recitationsFailed() async {
-        toast = "خوانش باز نشد"
-        try? await Task.sleep(for: .seconds(1.6))
-        app.closeGame()
-    }
-
-    @ViewBuilder private var toastView: some View {
-        if let toast {
-            Text(toast)
-                .font(.ui(13, weight: .medium))
-                .foregroundStyle(Tokens.Colors.white)
-                .padding(.horizontal, 16).padding(.vertical, 9)
-                .background(Capsule().fill(Tokens.Colors.ink))
-                .padding(.bottom, 96)
-                .toastTransition()
-                .accessibilityIdentifier("toast")
-        }
+    /// A recitation that did not play ends the round with the board of a game that did not open.
+    private func recitationsFailed() {
+        session?.isPaused = true
+        audio.stop()
+        failed = true
     }
 
     // MARK: Screen

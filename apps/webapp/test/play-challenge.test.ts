@@ -119,7 +119,8 @@ describe("answering a challenge", () => {
   it("says so for an unknown or expired code", async () => {
     const model = accept({ challenge: async () => Promise.reject(new ApiError(404, "not_found")) });
     await model.load();
-    expect(model.snapshot()).toEqual({ kind: "failed", line: playCopy.challengeGone });
+    expect(model.snapshot()).toEqual({ kind: "failed", line: playCopy.challengeGone, offline: false });
+    expect(model.isGone).toBe(true);
   });
 
   it("leaves the cleaned name of a guest with the result", async () => {

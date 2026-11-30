@@ -5,8 +5,6 @@ import { ClipPlayer, type ClipView } from "../../lib/games/clipPlayer";
 import type { QuizSession } from "../../lib/games/quizSession";
 import { webAudioFade } from "../../lib/games/webAudioFade";
 import { useStore } from "../../lib/library/browser";
-import { toast } from "../ui/Toast";
-import { useGame } from "./GameCover";
 
 /**
  * The sound of گوش کن for the question in play: an `<audio>` made when the game opens and let go when it closes. The clip of a question waits for the
@@ -38,18 +36,4 @@ export function useListen(session: QuizSession, onFailure: () => void): { view: 
     playOrPause: () => (view.state === "idle" ? player?.play() : view.state === "ended" ? replay() : player?.toggle()),
     replay,
   };
-}
-
-/** What the player is told when a recitation can't be played, and how long it shows before the game closes. */
-const recitationFailed = { text: "خوانش باز نشد", seconds: 1.6 };
-
-/** «خوانش باز نشد» and back to the tab (`recitationsFailed`). */
-export function useRecitationFailed(failed: boolean): void {
-  const { leave } = useGame();
-  useEffect(() => {
-    if (!failed) return;
-    toast(recitationFailed.text);
-    const timer = setTimeout(leave, recitationFailed.seconds * 1000);
-    return () => clearTimeout(timer);
-  }, [failed]);
 }

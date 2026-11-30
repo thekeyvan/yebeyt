@@ -23,11 +23,15 @@ struct GamesView: View {
                     )
                 }
                 if session.isSignedIn {
-                    MoshCard(
-                        urgent: friendGames.urgentMosh.flatMap { game in friendGames.me.map { MoshState(game: game, me: $0) } },
-                        open: { app.play(.mosh($0)) }, withFriend: { app.play(.lobby(LobbyStart())) }
-                    )
-                    .padding(.top, 10)
+                    if friendGames.hasOpenGame {
+                        MoshCard(
+                            urgent: friendGames.urgentMosh.flatMap { game in friendGames.me.map { MoshState(game: game, me: $0) } },
+                            open: { app.play(.mosh($0)) }, withFriend: { app.play(.lobby(LobbyStart())) }
+                        )
+                        .padding(.top, 10)
+                    } else {
+                        noFriendGame
+                    }
                 }
                 gamesHeading
                 grid
@@ -72,6 +76,21 @@ struct GamesView: View {
             }
             .padding(.bottom, 6)
         }
+    }
+
+    /// Nothing going on with friends (board `EmptyGamesFriends`): the dashed card with «مشاعره با یه دوست».
+    private var noFriendGame: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("با دوستات").font(.title(24)).foregroundStyle(Tokens.Colors.ink).accessibilityAddTraits(.isHeader)
+            EmptyCard(
+                title: "نوبت هیچ‌کس نیست", message: "یه مشاعره شروع کن؛ دوستت تا فردا وقت داره جواب بده.",
+                action: EmptyAction("مشاعره با یه دوست") { app.play(.lobby(LobbyStart(game: .mosh))) }
+            ) {
+                EmptyPictures.gamesFriends()
+            }
+            .accessibilityIdentifier("moshEmpty")
+        }
+        .padding(.top, 10)
     }
 
     private var gamesHeading: some View {

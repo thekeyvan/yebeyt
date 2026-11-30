@@ -1,4 +1,4 @@
-import { ApiError, messageOf, type Api } from "../account/api";
+import { ApiError, isOffline, messageOf, type Api } from "../account/api";
 import { coupletId, type GameCouplet, type GameDeck } from "../games/couplet";
 import { canPlay } from "../games/jigsawQuestion";
 import { nameOf } from "../games/kinds";
@@ -76,7 +76,8 @@ export class ChallengeSender extends Store<SenderState> {
 
 type AcceptApi = Pick<Api, "challenge" | "postChallengeResult">;
 
-export type AcceptPhase = { kind: "loading" } | { kind: "ready"; challenge: Challenge } | { kind: "failed"; line: string };
+/** `failed`: `line` is what to say, `offline` that it was the connection or the server, not a refusal. */
+export type AcceptPhase = { kind: "loading" } | { kind: "ready"; challenge: Challenge } | { kind: "failed"; line: string; offline: boolean };
 
 /** The most characters of a guest's name (the server's limit). */
 export const nameMaxLength = 30;
@@ -123,12 +124,18 @@ export class ChallengeAccept extends Store<AcceptPhase> {
     return !this.hasAccount();
   }
 
+  /** The server has no such challenge (or it is over). */
+  get isGone(): boolean {
+    const phase = this.snapshot();
+    return phase.kind === "failed" && phase.line === playCopy.challengeGone;
+  }
+
   async load(): Promise<void> {
     this.set({ kind: "loading" });
     try {
       this.set({ kind: "ready", challenge: await this.api.challenge(this.code) });
     } catch (error) {
-      this.set({ kind: "failed", line: error instanceof ApiError && error.code === "not_found" ? playCopy.challengeGone : messageOf(error) });
+      this.set({ kind: "failed", line: error instanceof ApiError && error.code === "not_found" ? playCopy.challengeGone : messageOf(error), offline: isOffline(error) });
     }
   }
 

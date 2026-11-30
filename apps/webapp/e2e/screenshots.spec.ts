@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "./browse";
+import { openAccountApp } from "./account";
 import { openSignedIn } from "./friends";
 import { answerCouplet, centreOf, coupletOnCard, daily, emptySlots, holdAndMove, openRound, tapKeys } from "./games";
 import { openListen } from "./listen";
@@ -328,5 +329,119 @@ test.describe("the empty states, round A", () => {
     await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
     for (const chip of ["خوندن", "بازی‌های تکی", "دیوانت"]) await expect(page.getByRole("link", { name: chip })).toBeVisible();
     await keep(page, "EmptyOffline");
+  });
+});
+
+// Slice «feat/empty-states», round B (games): each board on a phone (Chromium at 390×844), its title and its main button asserted and the screen kept.
+test.describe("the empty states, round B", () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("chromium") || page.viewportSize()!.width !== 390, "one browser, the phone size");
+  });
+
+  const board = (page: Page, name: string) => page.addInitScript((value) => sessionStorage.setItem("beytEmpty", value), name);
+  const keep = async (page: Page, name: string) => {
+    await page.waitForTimeout(600);
+    await page.screenshot(shot(`empty-${name}`));
+  };
+
+  test("EmptyDailyDone", async ({ page }) => {
+    // Today's puzzle solved on the second try, and the seven days before it: an eight-day streak.
+    await page.addInitScript((day) => {
+      const record = { tries: ["نهاد", "نهاد"], hinted: [], outcome: "solved", points: 100 };
+      localStorage.setItem("games.stats", JSON.stringify({ points: 800, solvedDays: Array.from({ length: 8 }, (_, back) => day - back), best: {}, daily: { [day]: record } }));
+    }, daily.day);
+    await openAccountApp(page, "/games/daily");
+    await expect(page.getByRole("heading", { name: "امروز رو حل کردی!" })).toBeVisible();
+    await expect(page.getByTestId("empty-state")).toContainText("با ۲ فرصت. رشته‌ات شد ۸ روز، فردا هم بیا که نشکنه.");
+    await expect(page.getByTestId("daily-countdown")).toHaveText("۱۲:۰۰:۰۰"); // the debug day is fixed at noon in Tehran
+    await expect(page.getByRole("link", { name: "کل بیت رو بخون" })).toBeVisible();
+    await keep(page, "EmptyDailyDone");
+    await page.getByRole("link", { name: "یه بازی دیگه" }).click();
+    await expect(page).toHaveURL(/\/games\/catalog/);
+  });
+
+  test("EmptyDailyMissing", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("beytDailyMissing", "1"));
+    await openAccountApp(page, "/games/daily");
+    await expect(page.getByRole("heading", { name: "معمای امروز هنوز نرسیده" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "تا اون موقع یه جورچین بزن" })).toBeVisible();
+    await keep(page, "EmptyDailyMissing");
+  });
+
+  test("EmptyGameFailed", async ({ page }) => {
+    await openListen(page, "none");
+    await expect(page.getByRole("heading", { name: "گوش کن اینترنت می‌خواد" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
+    for (const game of ["جورچین بیت", "حدس شاعر", "مصراع دوم"]) await expect(page.getByTestId("empty-chips").getByRole("link", { name: game })).toBeVisible();
+    await keep(page, "EmptyGameFailed");
+  });
+
+  test("EmptyBoardNoPoints", async ({ page }) => {
+    await board(page, "EmptyBoardNoPoints");
+    await openSignedIn(page, "/games/leaderboard?tab=league");
+    await expect(page.getByRole("heading", { name: "هنوز توی لیگ نیستی" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "بزن بریم" })).toBeVisible();
+    await keep(page, "EmptyBoardNoPoints");
+  });
+
+  test("EmptyBoardNoFriends", async ({ page }) => {
+    await board(page, "EmptyBoardNoFriends");
+    await openSignedIn(page, "/games/leaderboard?tab=friends");
+    await expect(page.getByRole("heading", { name: "رده‌بندی دوستات خالیه" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "پیدا کردن دوست" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "دعوت با لینک" })).toBeVisible();
+    await keep(page, "EmptyBoardNoFriends");
+  });
+
+  test("EmptyBoardNewWeek", async ({ page }) => {
+    await board(page, "EmptyBoardNewWeek");
+    // The new week's board shows only for someone who is on the global list (the privacy settings the browser keeps).
+    await page.addInitScript(() => localStorage.setItem("me.privacy", JSON.stringify({ keptVisibility: "friends", dailyVisibility: "friends", showOnline: true, inGlobalLeaderboard: true, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true })));
+    await openSignedIn(page, "/games/leaderboard?tab=global");
+    await expect(page.getByRole("heading", { name: "هفته‌ی تازه شروع شد" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "بزن بریم" })).toBeVisible();
+    await keep(page, "EmptyBoardNewWeek");
+  });
+
+  test("EmptyBadges", async ({ page }) => {
+    await openAccountApp(page, "/me/badges");
+    await expect(page.getByRole("heading", { name: "اولین نشانت یه بازی فاصله داره" })).toBeVisible();
+    await expect(page.getByTestId("locked-badges").getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: "نشان‌ها" }).locator("xpath=..")).toContainText("۰ از ۴");
+    await expect(page.getByRole("link", { name: "اولین جورچین رو بزن" })).toBeVisible();
+    await keep(page, "EmptyBadges");
+  });
+
+  test("EmptyLobbyNoFriends", async ({ page }) => {
+    await board(page, "EmptyLobbyNoFriends");
+    await openSignedIn(page, "/games/lobby");
+    const card = page.getByTestId("empty-card");
+    await expect(card.getByRole("heading", { name: "هنوز دوستی توی یه بیت نداری" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "لینک بازی رو بفرست" })).toBeVisible();
+    await expect(card.getByRole("link", { name: "پیدا کردن دوست" })).toBeVisible();
+    await keep(page, "EmptyLobbyNoFriends");
+  });
+
+  test("EmptyGamesFriends", async ({ page }) => {
+    await board(page, "EmptyGamesFriends");
+    await openSignedIn(page, "/games");
+    const card = page.getByTestId("mosh-empty");
+    await expect(card.getByRole("heading", { name: "نوبت هیچ‌کس نیست" })).toBeVisible();
+    await keep(page, "EmptyGamesFriends");
+    await card.getByRole("link", { name: "مشاعره با یه دوست" }).click();
+    await expect(page).toHaveURL(/\/games\/lobby\?game=mosh/);
+    await expect(page.getByTestId("lobby")).toBeVisible();
+  });
+
+  test("EmptyChallengeGone", async ({ page }) => {
+    await board(page, "EmptyChallengeGone");
+    await openSignedIn(page, "/c/7KQ2");
+    await expect(page.getByRole("heading", { name: "این چالش تموم شده" })).toBeVisible();
+    await expect(page.getByTestId("challenge-failed")).toContainText("7KQ2");
+    await expect(page.getByRole("link", { name: "خودت یه چالش بساز" })).toBeVisible();
+    await keep(page, "EmptyChallengeGone");
+    await page.getByRole("link", { name: "برو به بازی‌ها" }).click();
+    await expect(page).toHaveURL(/\/games$/);
   });
 });

@@ -37,6 +37,7 @@ struct YebeytApp: App {
         #if DEBUG
         let options = LaunchOptions.fromProcess
         if options.fresh { LaunchOptions.resetSavedState() }
+        options.empty?.seedPrivacy()
         #endif
         NetworkMonitor.shared.start()
         ScreenRecorder.removeStaleFiles()
@@ -64,9 +65,11 @@ struct YebeytApp: App {
             fatalError("The bundled library data is unreadable: \(error)")  // a packaging bug, not a runtime condition
         }
         _library = State(initialValue: library)
+        let gameDeck: GameDeck
         do {
             let names = Dictionary(library.poets.map { ($0.slug, $0.name) }, uniquingKeysWith: { first, _ in first })
-            _deck = State(initialValue: try GameDeck(poetNames: names))
+            gameDeck = try GameDeck(poetNames: names)
+            _deck = State(initialValue: gameDeck)
         } catch {
             fatalError("The bundled game deck is unreadable: \(error)")  // a packaging bug, not a runtime condition
         }
@@ -86,6 +89,7 @@ struct YebeytApp: App {
         appModel.libraryStart = options.empty?.libraryStart ?? ""
         appModel.sectionStart = options.empty?.sectionStart ?? ""
         let stats = options.today.map { today in GameStats(now: { today.noon }) } ?? GameStats()
+        options.empty?.seed(stats: stats, deck: gameDeck)
         #else
         let appModel = AppModel()
         let stats = GameStats()

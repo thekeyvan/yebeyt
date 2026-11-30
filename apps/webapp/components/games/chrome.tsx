@@ -3,12 +3,14 @@
 import { motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 import { persianDigits } from "../../lib/persian";
+import { nameOf, type GameKind } from "../../lib/games/kinds";
 import { usePress } from "../../lib/motion";
-import { EmptyState, type EmptyAction } from "../empty/EmptyState";
+import { EmptyState, type EmptyAction, type EmptyChips } from "../empty/EmptyState";
 import { RoundButton } from "../library/chrome";
 import { BulbIcon, CloseIcon, TimerIcon } from "../ui/icons";
 import { Reaction } from "../ui/Reaction";
 import { useGame } from "./GameCover";
+import { GameIcon } from "./GameIcon";
 
 /**
  * The frame of a game's screen (the sticky header of Design/Chrome.swift, the content that scrolls under it, the bar at the bottom): the header and the bar
@@ -39,11 +41,26 @@ export function GameLoading({ children }: { children: ReactNode }) {
   return <GamePage header={<GameCloseButton />}>{children}</GamePage>;
 }
 
-/** What a game says when it can't start: the close button, the empty state and its way out. */
-export function GameEmpty({ title, message, action, link }: { title: string; message: string; action?: EmptyAction; link?: EmptyAction }) {
+/**
+ * What a game says when it can't start or has nothing to show: the close button (and, with `game`, its sticker and name as the board's header has them), the empty
+ * state and its way out.
+ */
+export function GameEmpty({ game, title, message, action, link, chips, picture, extra }: { game?: GameKind; title: string; message: string; action?: EmptyAction; link?: EmptyAction; chips?: EmptyChips; picture?: ReactNode; extra?: ReactNode }) {
+  const header = game ? (
+    <div className="flex items-center gap-3">
+      <GameCloseButton />
+      <div className="flex flex-1 items-center justify-center gap-2">
+        <GameIcon kind={game} size={34} />
+        <span className="font-title text-[22px] leading-[1.3] text-ink">{nameOf(game)}</span>
+      </div>
+      <span aria-hidden className="w-11" />
+    </div>
+  ) : (
+    <GameCloseButton />
+  );
   return (
-    <GamePage header={<GameCloseButton />}>
-      <EmptyState title={title} message={message} action={action} link={link} />
+    <GamePage header={header}>
+      <EmptyState title={title} message={message} action={action} link={link} chips={chips} picture={picture} extra={extra} />
     </GamePage>
   );
 }

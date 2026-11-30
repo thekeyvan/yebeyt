@@ -8,7 +8,7 @@ import { BackButton } from "./chrome";
 import { NotFoundState } from "../empty/NotFoundState";
 
 /** What a screen says when something it needs did not load, with «دوباره» (as the reader's error state). */
-export function LoadFailed({ title, onRetry }: { title: string; onRetry: () => void }) {
+export function NotLoaded({ title, onRetry }: { title: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-4 pt-24">
       <p className="font-title text-2xl">{title}</p>
@@ -27,7 +27,7 @@ export function WithLibrary({ children, inScreen }: { children: (data: LibraryDa
   const { value, failed, retry } = useLibraryData();
   if (value) return <>{children(value)}</>;
   const placeholder = failed ? (
-    <LoadFailed title="کتابخونه باز نشد" onRetry={retry} />
+    <NotLoaded title="کتابخونه باز نشد" onRetry={retry} />
   ) : (
     <div aria-busy className="h-[60dvh]" />
   );

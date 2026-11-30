@@ -1,22 +1,31 @@
 import SwiftUI
 
 /// PlayDaily: the couplet with its blank, three tries, the letter keyboard and «بچسبون!». The same puzzle for
-/// everyone on a Tehran day; every try is kept, so coming back later finds the same state.
+/// everyone on a Tehran day; every try is kept, so coming back later finds the same state: a puzzle solved earlier opens as
+/// `DailyDoneView`, one lost on the answer sheet.
 struct DailyScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(GameStats.self) private var stats
     @State private var session: DailySession
     @State private var sheetShown: Bool
+    /// The record of a puzzle that was already solved when the screen opened (what `DailyDoneView` shows); a puzzle solved
+    /// now keeps its answer sheet, so this is decided once.
+    @State private var solved: DailyRecord?
 
     init(puzzle: DailyPuzzle, day: TehranDay, stats: GameStats) {
         let session = DailySession(puzzle: puzzle, day: day, stats: stats)
         _session = State(initialValue: session)
         _sheetShown = State(initialValue: session.isOver)
+        _solved = State(initialValue: stats.daily(on: day).flatMap { $0.outcome == .solved ? $0 : nil })
     }
 
     var body: some View {
-        GeometryReader { screen in
-            page(DailyDensity(compact: CompactHeight.isCompact(screen.size.height)))
+        if let solved {
+            DailyDoneView(puzzle: session.puzzle, record: solved)
+        } else {
+            GeometryReader { screen in
+                page(DailyDensity(compact: CompactHeight.isCompact(screen.size.height)))
+            }
         }
     }
 

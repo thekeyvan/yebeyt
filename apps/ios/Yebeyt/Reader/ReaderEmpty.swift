@@ -69,7 +69,7 @@ struct ReaderMissing: View {
 
     var body: some View {
         EmptyState(
-            title: "این شعر پیدا نشد", message: "شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست.",
+            title: "این شعر پیدا نشد", message: NotFoundState.message,
             action: EmptyAction("برو به خونه") {
                 app.closeReader()
                 app.goHome()

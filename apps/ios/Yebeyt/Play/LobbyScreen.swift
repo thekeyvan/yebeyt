@@ -14,6 +14,7 @@ private struct LobbyBody: View {
     @Environment(AppModel.self) private var app
     @Environment(FriendGames.self) private var games
     @Environment(MessagesCenter.self) private var messages
+    @Environment(Session.self) private var session
     @State private var model: LobbyModel
     @State private var picking = false
     @State private var busy = false
@@ -135,19 +136,29 @@ private struct LobbyBody: View {
             }
             if model.game.challenge == nil, !model.hasNoFriends { linkBlock }
         }
-        .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
-        .background(RoundedRectangle(cornerRadius: 24).fill(Tokens.Colors.white).shadow(color: Tokens.Colors.ink.opacity(0.08), radius: 6, x: 0, y: 3))
+        .padding(model.hasNoFriends ? EdgeInsets() : EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
+        .background {
+            // With no friends the dashed card of the board stands on the paper itself.
+            if !model.hasNoFriends { RoundedRectangle(cornerRadius: 24).fill(Tokens.Colors.white).shadow(color: Tokens.Colors.ink.opacity(0.08), radius: 6, x: 0, y: 3) }
+        }
     }
 
-    /// No friend here yet: the link is the way in (a challenge's link comes after its round).
-    private var noFriends: some View {
-        let link = model.game.challenge == nil
-        return EmptyCard(
-            title: "هنوز دوستی توی یه بیت نداری",
-            message: link ? "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه." : "بعد از بازی، لینک چالش رو می‌تونی برای هر کی خواستی بفرستی.",
-            action: link ? EmptyAction("لینک بازی رو بفرست") { Task { if let payload = await prepareShare() { app.share = ReaderModel.Share(text: payload.text) } } } : nil,
-            link: EmptyAction("پیدا کردن دوست") { app.openPeople() }
-        )
+    /// No friend here yet: the link is the way in (a challenge's link comes after its round). Board `EmptyLobbyNoFriends`.
+    @ViewBuilder private var noFriends: some View {
+        if model.game.challenge == nil {
+            EmptyCard(
+                title: "هنوز دوستی توی یه بیت نداری", message: "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه.",
+                action: EmptyAction("لینک بازی رو بفرست", icon: ArtIcon.link) { Task { if let payload = await prepareShare() { app.share = ReaderModel.Share(text: payload.text) } } },
+                link: EmptyAction("پیدا کردن دوست") { app.openPeople() }
+            ) {
+                EmptyPictures.lobbyLink(initial: EmptyPictures.initial(of: session.user?.displayName ?? session.user?.username))
+            }
+        } else {
+            EmptyCard(
+                title: "هنوز دوستی توی یه بیت نداری", message: "بعد از بازی، لینک چالش رو می‌تونی برای هر کی خواستی بفرستی.",
+                link: EmptyAction("پیدا کردن دوست") { app.openPeople() }
+            )
+        }
     }
 
     private func personTile(_ person: PersonShort) -> some View {

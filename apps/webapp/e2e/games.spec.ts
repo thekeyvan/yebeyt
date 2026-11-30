@@ -93,10 +93,10 @@ test.describe("معمای امروز", () => {
     expect(saved.daily?.[daily.day]).toMatchObject({ tries: ["رلمگ", "نهاد"], outcome: "solved", points: 70 });
 
     await page.reload();
-    await expect(page.getByTestId("answer-sheet")).toBeVisible();
-    await expect(page.getByTestId("verdict")).toHaveText("درست چسبوندی!");
+    await expect(page.getByRole("heading", { name: "امروز رو حل کردی!" })).toBeVisible(); // a puzzle solved earlier opens as the done screen
+    await expect(page.getByTestId("empty-state")).toContainText("با ۲ فرصت. رشته‌ات شد ۱ روز");
 
-    await page.getByTestId("next").click();
+    await page.getByRole("button", { name: "بستن" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/games");
     await expect(page.getByTestId("daily-solved")).toContainText(daily.first);
     await expect(page.getByTestId("daily-open")).toHaveText("ببین");

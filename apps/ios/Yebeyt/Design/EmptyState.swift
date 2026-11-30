@@ -101,27 +101,40 @@ struct EmptyAction {
     }
 }
 
-/// The same inside a section of a screen: a dashed card.
-struct EmptyCard: View {
+/// The same inside a section of a screen: a dashed card, with a picture when the board has one.
+struct EmptyCard<Picture: View>: View {
     let title: String
     let message: String
     var action: EmptyAction?
     var link: EmptyAction?
+    @ViewBuilder var picture: Picture
+
+    private var pictured: Bool { Picture.self != EmptyView.self }
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(title).font(.title(20)).foregroundStyle(Tokens.Colors.ink).multilineTextAlignment(.center)
+            picture
+            Text(title).font(.title(pictured ? 22 : 20)).foregroundStyle(Tokens.Colors.ink).multilineTextAlignment(.center)
             Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center)
             EmptyButtons(action: action, link: link)
         }
         .padding(18)
         .frame(maxWidth: .infinity)
+        .background {
+            if pictured { RoundedRectangle(cornerRadius: Tokens.Sticker.Radius.card).fill(Tokens.Colors.white.opacity(0.7)) }
+        }
         .overlay {
             RoundedRectangle(cornerRadius: Tokens.Sticker.Radius.card)
                 .strokeBorder(Color(hex: 0xC9C5D3), style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("emptyCard")
+    }
+}
+
+extension EmptyCard where Picture == EmptyView {
+    init(title: String, message: String, action: EmptyAction? = nil, link: EmptyAction? = nil) {
+        self.init(title: title, message: message, action: action, link: link) { EmptyView() }
     }
 }
 

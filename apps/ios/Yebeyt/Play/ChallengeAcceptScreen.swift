@@ -22,6 +22,8 @@ struct ChallengeAcceptScreen: View {
         @Environment(Library.self) private var library
         @State private var accept: ChallengeAccept
         @State private var playing = false
+        /// «دوباره» loads the challenge again.
+        @State private var attempt = 0
 
         init(code: String, session: Session) {
             _accept = State(initialValue: ChallengeAccept(code: code, session: session))
@@ -42,18 +44,39 @@ struct ChallengeAcceptScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .dottedPaper()
-            .task { await accept.load() }
+            .task(id: attempt) { await accept.load() }
         }
 
-        private func failure(_ line: String) -> some View {
-            VStack(spacing: 14) {
-                HStack { GameCloseButton { app.closeGame() }; Spacer() }
-                Spacer()
-                Text(line).font(.ui(15)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center).accessibilityIdentifier("challengeFailed")
-                Button("دوباره") { Task { await accept.load() } }.font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
-                Spacer()
+        /// A challenge that did not open: over or never there (board `EmptyChallengeGone`), «اینترنت نیست», another refusal's line, or
+        /// ten couplets this phone can't play.
+        @ViewBuilder private func failure(_ line: String) -> some View {
+            if accept.isGone {
+                GameEmptyView(
+                    title: "این چالش تموم شده", message: "چالش‌ها یه هفته باز می‌مونن. شاید هم لینکش کامل نرسیده.",
+                    action: EmptyAction("خودت یه چالش بساز") { app.play(.jigsaw(.deck)) },
+                    link: EmptyAction("برو به بازی‌ها") {
+                        app.closeGame()
+                        app.select(.games)
+                    },
+                    picture: { EmptyPictures.challengeGone(code: accept.code) }
+                )
+            } else if accept.failedOffline {
+                GameEmptyView(
+                    title: "اینترنت نیست", message: OfflineState.line("چالش", comes: "نمیاد"),
+                    action: EmptyAction("دوباره", icon: ArtIcon.refresh) { attempt += 1 },
+                    picture: { EmptyPictures.offline() }
+                )
+            } else if line == PlayCopy.challengeNotOpened {
+                GameEmptyView(
+                    title: line, message: "بیت‌هاش توی این نسخه‌ی اپ نیست.",
+                    link: EmptyAction("برو به بازی‌ها") {
+                        app.closeGame()
+                        app.select(.games)
+                    }
+                )
+            } else {
+                GameEmptyView(title: "نرسید", message: line, action: EmptyAction("دوباره", icon: ArtIcon.refresh) { attempt += 1 })
             }
-            .padding(.horizontal, 18).padding(.top, 8)
         }
 
         @ViewBuilder private func play(_ challenge: Challenge, _ items: [GameCouplet]) -> some View {

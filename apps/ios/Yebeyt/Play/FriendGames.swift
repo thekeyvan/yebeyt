@@ -43,6 +43,9 @@ final class FriendGames {
 
     func game(_ id: String) -> FriendGame? { games[id] }
 
+    /// A game of mine is going or waiting for the other person (the بازی tab has something to show besides «نوبت هیچ‌کس نیست»).
+    var hasOpenGame: Bool { mineIDs.contains { games[$0].map { $0.status != .done } ?? false } }
+
     // MARK: Which game is most urgent
 
     /// The مشاعره game where it is my turn and the time runs out first; nil when no turn is mine.

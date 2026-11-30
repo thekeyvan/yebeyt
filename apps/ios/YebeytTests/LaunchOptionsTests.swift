@@ -226,6 +226,8 @@ struct LaunchOptionsTests {
             case .notFound: #expect(options.destinations(in: library) == [.book(-1)])
             case .poemOffline, .readerLoading: #expect(options.reader?.path == EmptyBoard.missingPoem && board.poetrySession != nil)
             case .offline: #expect(MessagesLaunchOptions(values).route == .inbox && AccountLaunchOptions(values).signedIn && board.serverOffline)
+            case .dailyDone, .dailyMissing, .gameFailed, .boardNoPoints, .boardNoFriends, .boardNewWeek, .badges, .lobbyNoFriends, .gamesFriends, .challengeGone:
+                break  // round B's boards are checked in EmptyStatesBTests
             }
         }
         #expect(LaunchOptions([:]).empty == nil)

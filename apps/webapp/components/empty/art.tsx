@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import { persianDigits } from "../../lib/persian";
+import { GameIcon } from "../games/GameIcon";
 
 /*
  * The pictures of the empty screens, drawn from the sticker pieces of design/canvas/emptyart.py (and the phone's Design/EmptyArt.swift): an empty slot
@@ -16,6 +18,12 @@ export const icons = {
   book: "M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13",
   refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4.5V11h-6.5",
   sparkle: "M12 3v5M12 16v5M3 12h5M16 12h5",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  clock: "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0zM12 7.5V12l3 2",
+  mute: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5",
+  medal: "M6.5 15a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0zM8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5",
+  users: "M5.5 8.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 7.8M18.5 14.4A6.5 6.5 0 0 1 21.5 20",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 } as const;
 
 /** A line icon: an SVG path drawn with a round stroke of `width` units (of 24). */
@@ -77,6 +85,15 @@ function Tile({ w, h, fill, r = 16, border = 4, up, children }: { w: number; h: 
 function Word({ text, fill = "#2F35F5", color = "#FFFFFF", size = 20, up }: { text: string; fill?: string; color?: string; size?: number; up?: boolean }) {
   return (
     <span className={`whitespace-nowrap rounded-xl border-4 border-white px-3 pb-[3px] font-poem ${up ? lifted : resting}`} style={{ background: fill, color, fontSize: size }}>
+      {text}
+    </span>
+  );
+}
+
+/** A small pill sticker («تا فردا», «۱۰۰ امتیاز»). */
+function Pill({ text, fill = "#FFB703", color = "#14112B", size = 13 }: { text: string; fill?: string; color?: string; size?: number }) {
+  return (
+    <span dir="auto" className={`whitespace-nowrap rounded-full border-[3px] border-white px-[11px] py-[3px] font-bold ${resting}`} style={{ background: fill, color, fontSize: size }}>
       {text}
     </span>
   );
@@ -154,5 +171,121 @@ export const OfflineArt = () => (
     <At x={40} y={132}><Slot w={90} h={40} r={12} /></At>
     <At x={170} y={132}><Slot w={90} h={40} r={12} /></At>
     <Sparkle x={232} y={30} color="#2F35F5" size={16} />
+  </Art>
+);
+
+/** Today's puzzle is solved: the green check with the points and «تا فردا». */
+export const DoneArt = ({ points }: { points: number }) => (
+  <Art>
+    <At x={100} y={30} rotate={-6}><Disc size={110} fill="#6CCB3A" border={7} up><Glyph path={icons.check} size={56} width={3.4} /></Disc></At>
+    <At x={196} y={120} rotate={6}><Pill text="تا فردا" fill="#14112B" color="#FFFFFF" size={14} /></At>
+    <At x={30} y={120} rotate={-8}><Pill text={`${persianDigits(points)} امتیاز`} size={14} /></At>
+    <Sparkle x={60} y={40} color="#FF3D8B" />
+    <Sparkle x={232} y={40} color="#2F35F5" />
+    <Sparkle x={150} y={160} size={14} />
+  </Art>
+);
+
+/** Today's puzzle didn't come: four empty places and the clock. */
+export const DailyMissingArt = () => (
+  <Art height={180}>
+    {[0, 1, 2, 3].map((n) => (
+      <At key={n} x={30 + 62 * n} y={70}><Slot w={52} h={52} r={12} /></At>
+    ))}
+    <At x={200} y={14} rotate={10}><Disc size={70} fill="#2F35F5" border={5} up><Glyph path={icons.clock} size={34} width={2.6} /></Disc></At>
+    <At x={56} y={140} rotate={-10}><Word text="د" fill="#FFB703" color="#14112B" /></At>
+    <Sparkle x={40} y={30} color="#FF3D8B" />
+  </Art>
+);
+
+/** A game that needs the internet: the muted disc beside an empty place. */
+export const MuteArt = () => (
+  <Art>
+    <At x={104} y={30} rotate={-6}><Disc size={100} fill="#14112B" border={6} up><Glyph path={icons.mute} size={46} /></Disc></At>
+    <At x={36} y={140} rotate={-6}><Word text="بخون برام" fill="#FFFFFF" color="#14112B" size={18} /></At>
+    <At x={196} y={136}><Slot w={70} h={38} r={12} /></At>
+    <Sparkle x={232} y={40} color="#FF3D8B" />
+  </Art>
+);
+
+/** The three places of the podium, empty; `week` puts the new week's sticker over them, else the medal. */
+export const BoardArt = ({ week }: { week?: boolean }) => (
+  <Art>
+    <At x={40} y={104}><Slot w={64} h={76} r={12} text="۲" /></At>
+    <At x={118} y={74}><Slot w={64} h={106} r={12} text="۱" /></At>
+    <At x={196} y={124}><Slot w={64} h={56} r={12} text="۳" /></At>
+    {week ? (
+      <>
+        <At x={110} y={16} rotate={-6}><Pill text="شنبه · هفته‌ی تازه" fill="#FF4D24" color="#FFFFFF" /></At>
+        <Sparkle x={50} y={40} />
+        <Sparkle x={250} y={80} color="#2F35F5" size={16} />
+      </>
+    ) : (
+      <>
+        <At x={126} y={6} rotate={10}><Disc size={62} fill="#FFB703" border={5} up><Glyph path={icons.medal} size={30} color="#14112B" /></Disc></At>
+        <Sparkle x={60} y={50} color="#2F35F5" />
+        <Sparkle x={236} y={70} color="#FF4D24" size={16} />
+      </>
+    )}
+  </Art>
+);
+
+/** My place in a picture: an amber disc with the first letter of my name, or the friends' icon. */
+function Me({ size, initial }: { size: number; initial?: string }) {
+  return (
+    <Disc size={size} fill="#FFB703" border={5} up>
+      {initial ? <span className="pt-1 font-title leading-none text-ink" style={{ fontSize: size / 2 - 4 }}>{initial}</span> : <Glyph path={icons.users} size={size * 0.45} color="#14112B" />}
+    </Disc>
+  );
+}
+
+/** The first letter of a name, for `FriendsArt` and `LobbyLinkArt`. */
+export const initialOf = (name: string | null | undefined): string | undefined => (name ? [...name][0] : undefined);
+
+/** Nobody here yet: me between two places for friends. */
+export const FriendsArt = ({ initial }: { initial?: string }) => (
+  <Art>
+    <At x={26} y={70}><Slot w={66} h={66} r={33} text="+" /></At>
+    <At x={208} y={70}><Slot w={66} h={66} r={33} text="+" /></At>
+    <At x={108} y={50}><Me size={84} initial={initial} /></At>
+    <At x={70} y={146} rotate={-3}><Pill text="دوستات اینجا میان" fill="#FFFFFF" color="#14112B" size={12} /></At>
+    <Sparkle x={200} y={26} color="#FF3D8B" />
+  </Art>
+);
+
+/** The lobby's card: me, the link of the game and two places for friends. */
+export const LobbyLinkArt = ({ initial }: { initial?: string }) => (
+  <Art height={126}>
+    <At x={40} y={30}><Slot w={60} h={60} r={30} text="+" /></At>
+    <At x={200} y={30}><Slot w={60} h={60} r={30} text="+" /></At>
+    <At x={114} y={14}><Me size={72} initial={initial} /></At>
+    <At x={112} y={92} rotate={-3}><Pill text="yebeyt.com/g/7KQ2" fill="#FFFFFF" color="#2F35F5" size={12} /></At>
+  </Art>
+);
+
+/** The games tab's card: the مشاعره sticker between two empty places. */
+export const GamesFriendsArt = () => (
+  <Art height={100}>
+    <At x={46} y={30}><Slot w={58} h={58} r={29} /></At>
+    <At x={196} y={30}><Slot w={58} h={58} r={29} /></At>
+    <At x={116} y={14} rotate={-6}><GameIcon kind="mosh" size={70} /></At>
+    <Sparkle x={250} y={20} />
+  </Art>
+);
+
+/** A challenge or game that is over or wrong: its code on a card, «تموم شد» over it. A game has no code to show: «؟». */
+export const ChallengeGoneArt = ({ code }: { code?: string }) => (
+  <Art height={190}>
+    <At x={60} y={50} rotate={-6}>
+      <Tile w={180} h={96} fill="#FFFFFF" r={20} border={5} up>
+        <span className="flex flex-col items-center gap-1">
+          <span className="text-xs text-[#8A8698]">{code ? "کد چالش" : "بازی"}</span>
+          <span dir="ltr" className="pt-[3px] font-title text-[30px] leading-none tracking-[2px] text-ink">{code ?? "؟"}</span>
+        </span>
+      </Tile>
+    </At>
+    <At x={180} y={26} rotate={10}><Pill text="تموم شد" fill="#FF4D24" color="#FFFFFF" /></At>
+    <At x={40} y={150}><Slot w={80} h={30} r={10} /></At>
+    <Sparkle x={250} y={140} />
   </Art>
 );

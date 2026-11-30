@@ -61,6 +61,11 @@ export class FriendGames extends Store<number> {
     return this.mineIDs.flatMap((id) => this.games.get(id) ?? []);
   }
 
+  /** A game of mine is going or waiting for the other person (the بازی tab has something to show besides «نوبت هیچ‌کس نیست»). */
+  get hasOpenGame(): boolean {
+    return this.mine.some((game) => game.status !== "done");
+  }
+
   /** The state of a مشاعره game as I see it; undefined when I am not signed in or the game is not known. */
   mosh(id: string): MoshState | undefined {
     const game = this.games.get(id);

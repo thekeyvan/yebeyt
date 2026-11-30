@@ -19,9 +19,10 @@ struct GameHost: View {
                     DailyScreen(puzzle: puzzle, day: stats.today, stats: stats)
                 } else {
                     GameEmptyView(
-                        title: "معمای امروز هنوز نرسیده", message: "یه لحظه دیگه دوباره سر بزن. رشته‌ات سر جاشه، امروز تا نصف‌شب وقت داری.",
-                        action: EmptyAction("دوباره") { picks += 1 },
-                        link: EmptyAction("تا اون موقع یه جورچین بزن") { app.play(.jigsaw(.deck)) }
+                        game: .daily, title: "معمای امروز هنوز نرسیده", message: "یه لحظه دیگه دوباره سر بزن. رشته‌ات سر جاشه، امروز تا نصف‌شب وقت داری.",
+                        action: EmptyAction("دوباره", icon: ArtIcon.refresh) { picks += 1 },
+                        link: EmptyAction("تا اون موقع یه جورچین بزن") { app.play(.jigsaw(.deck)) },
+                        picture: { EmptyPictures.dailyMissing() }
                     )
                 }
             case .jigsaw(let start):

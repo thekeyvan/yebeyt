@@ -84,6 +84,8 @@ final class ChallengeAccept {
 
     let code: String
     private(set) var phase = Phase.loading
+    /// The load failed on the connection or the server (`APIError.isOffline`), not on a refusal.
+    private(set) var failedOffline = false
     private let session: Session
 
     init(code: String, session: Session) {
@@ -98,13 +100,19 @@ final class ChallengeAccept {
     /// Without a username there is no account for a result: a name is asked at the end.
     var asksName: Bool { !(session.isSignedIn && session.user?.username != nil) }
 
+    /// The server has no such challenge (or it is over).
+    var isGone: Bool { phase == .failed(PlayCopy.challengeGone) }
+
     func load() async {
         phase = .loading
+        failedOffline = false
         do {
             phase = .ready(try await session.api.challenge(code: code))
         } catch let error as APIError {
+            failedOffline = error.isOffline
             phase = .failed(error.code == .notFound ? PlayCopy.challengeGone : error.persianMessage)
         } catch {
+            failedOffline = true
             phase = .failed(APIError.network.persianMessage)
         }
     }

@@ -17,11 +17,13 @@ import { useLoaded, useStore } from "../../lib/library/browser";
 import { persianDigits } from "../../lib/persian";
 import { CheckIcon, ShuffleIcon } from "../ui/icons";
 import { AnswerSheet } from "./AnswerSheet";
-import { BigButton, Bulb, GameCloseButton, GameEmpty, GameLoading, GamePage, RoundAction, ScoreSticker, TimerCapsule } from "./chrome";
+import { BigButton, Bulb, GameCloseButton, GameLoading, GamePage, RoundAction, ScoreSticker, TimerCapsule } from "./chrome";
+import { GameFailed } from "./GameFailed";
 import { useGame } from "./GameCover";
 import { JigsawCard } from "./JigsawCard";
 import { ProgressDots } from "./ProgressDots";
 import { GameEnd } from "../play/GameEnd";
+import { patienceMs } from "../reader/ReaderEmpty";
 import { useRound } from "../play/RoundContext";
 import { StickerSheet } from "./StickerSheet";
 import { WithDeck } from "./WithDeck";
@@ -35,8 +37,27 @@ export function JigsawScreen({ start }: { start: JigsawStart }) {
 
 /** «بازی با این بیت / غزل»: the poem's couplets come first, so the round waits for the poem; one that can't be loaded just leaves a round from the deck. */
 function Opening({ deck, start }: { deck: GameDeck; start: JigsawStart }) {
-  const { value } = useLoaded(() => loadOpening(start), start.kind === "deck" ? [] : undefined, jigsawURL(start));
-  return value ? <Round deck={deck} opening={value} /> : <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>;
+  const { value, retry } = useLoaded(() => loadOpening(start), start.kind === "deck" ? [] : undefined, jigsawURL(start));
+  const [slow, setSlow] = useState(false);
+  /** «دوباره» counts here: each count asks for the poem again and starts the ten seconds over. */
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    setSlow(false);
+    const timer = setTimeout(() => setSlow(true), patienceMs); // a round that waits for a poem must not spin for ever
+    return () => clearTimeout(timer);
+  }, [tries]);
+  if (value) return <Round deck={deck} opening={value} />;
+  return slow ? (
+    <GameFailed
+      kind="jigsaw"
+      retry={() => {
+        retry();
+        setTries((count) => count + 1);
+      }}
+    />
+  ) : (
+    <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>
+  );
 }
 
 /** «دوباره» makes a new round: a new `key` is a new attempt, which holds its own session. */
@@ -52,7 +73,7 @@ function Attempt({ deck, opening, again }: { deck: GameDeck; opening: GameCouple
     const round = JigsawRound.make(opening, deck, seed === undefined ? SeededGenerator.random() : new SeededGenerator(seed));
     return round && new JigsawSession(round, statsStore(), seed);
   });
-  return session ? <Play session={session} /> : <GameEmpty title="این بازی الان باز نشد" message="نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: again }} />;
+  return session ? <Play session={session} /> : <GameFailed kind="jigsaw" retry={again} />;
 }
 
 function Play({ session }: { session: JigsawSession }) {

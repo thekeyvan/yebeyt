@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { optionState } from "../../lib/games/optionState";
 import { subtitle } from "../../lib/games/quizCopy";
 import { nameOf } from "../../lib/games/kinds";
@@ -20,7 +20,7 @@ import { ListenCard } from "./ListenCard";
 import { ProgressDots } from "./ProgressDots";
 import { BookOption, HemistichOption, PoetOption, QuizCoupletCard } from "./QuizViews";
 import { GameEnd } from "../play/GameEnd";
-import { useListen, useRecitationFailed } from "./useListen";
+import { useListen } from "./useListen";
 
 /** «+۳۰ · ۷ ثانیه»; a wrong answer is not counted. */
 function detail(answer: QuizAnswer, round: QuizRound): string {
@@ -30,13 +30,12 @@ function detail(answer: QuizAnswer, round: QuizRound): string {
 }
 
 /** One question at a time with its options, «همینه!» to confirm, ۵۰:۵۰ (or «یه کلمه» in گوش کن), the clock of the game and the sheet after every answer. Nothing teaches while the clock runs: the meaning waits in the sheet. */
-export function QuizPlay({ session }: { session: QuizSession }) {
+export function QuizPlay({ session, onRecitationFailed }: { session: QuizSession; onRecitationFailed: () => void }) {
   useStore(session);
   const game = useGame();
   const { round } = session;
   const listening = round.kind === "listen";
-  const [failed, setFailed] = useState(false);
-  const listen = useListen(session, () => setFailed(true));
+  const listen = useListen(session, onRecitationFailed);
 
   // The clock runs from the first second of a game that has one; it waits while the page is hidden and while the question «از بازی بری بیرون؟» is open.
   const timed = round.clock.kind !== "none";
@@ -55,8 +54,6 @@ export function QuizPlay({ session }: { session: QuizSession }) {
   }, [session, game.asking]);
   const asks = session.asksBeforeLeaving;
   useEffect(() => game.setAsks(asks), [game.setAsks, asks]);
-
-  useRecitationFailed(failed);
 
   if (session.finished) return <GameEnd summary={quizSummary(round)} />;
   const answer = round.lastAnswer;
