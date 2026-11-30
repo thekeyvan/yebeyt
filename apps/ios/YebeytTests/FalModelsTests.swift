@@ -148,7 +148,8 @@ struct FalGhazalTests {
         let poems = (1...5).map { poem($0) }
         #expect(FalGhazal.pick(from: poems, fixed: 3)?.path == "/hafez/ghazal/sh3")
         #expect(FalGhazal.pick(from: poems, fixed: 99) == nil)
-        #expect(poems.contains { $0.path == FalGhazal.pick(from: poems, fixed: nil)?.path })
+        let drawn = FalGhazal.pick(from: poems, fixed: nil)
+        #expect(drawn.map { picked in poems.contains { $0.path == picked.path } } == true)
         #expect(FalGhazal.pick(from: [], fixed: nil) == nil)
     }
 

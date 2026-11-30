@@ -63,10 +63,10 @@ struct FalResultScreen: View {
         .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
         .background(RoundedRectangle(cornerRadius: 26).fill(Tokens.Colors.white).shadow(color: Tokens.Colors.ink.opacity(0.10), radius: 7, y: 4))
         .overlay(alignment: .topTrailing) {
-            ZStack(alignment: .topTrailing) {
-                NabatSticker(height: 58).rotationEffect(.degrees(-12)).offset(x: 150, y: -30)
-                ArtPill(text: result.tag, fill: Tokens.Colors.magenta, color: .white, size: 12).rotationEffect(.degrees(-6)).offset(x: 16, y: -14)
-            }
+            NabatSticker(height: 58).rotationEffect(.degrees(-12)).padding(.trailing, 150).offset(y: -30)
+        }
+        .overlay(alignment: .topTrailing) {
+            ArtPill(text: result.tag, fill: Tokens.Colors.magenta, color: .white, size: 12).rotationEffect(.degrees(-6)).padding(.trailing, 16).offset(y: -14)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("بیتِ فالت، \(result.first.m1)، \(result.first.m2)")
