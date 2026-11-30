@@ -94,9 +94,11 @@ final class FalPairUITests: XCTestCase {
         any(app, "falPairRing").press(forDuration: 4)
         XCTAssertTrue(any(app, "falResult").waitForExistence(timeout: 10))
         app.buttons["falClose"].tap()
+        XCTAssertTrue(app.buttons["fal"].waitForExistence(timeout: 10))
         app.buttons["fal"].tap()
+        XCTAssertTrue(app.buttons["falHistory"].waitForExistence(timeout: 10))
         app.buttons["falHistory"].tap()
-        XCTAssertTrue(app.buttons["falRow"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["falRow"].waitForExistence(timeout: 10), "the pair fal is in the history")
     }
 
     @MainActor func testTheInvitationCardJoinsAndOpensThePair() {
