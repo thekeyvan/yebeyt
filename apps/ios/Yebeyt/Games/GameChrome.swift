@@ -18,9 +18,10 @@ struct GameCloseButton: View {
         // The app knows whether a round has started (the reader asks before starting another game) and whether the clock waits.
         .onChange(of: asking, initial: true) { _, now in app.gameAsksBeforeLeaving = now }
         .onChange(of: confirming) { _, now in app.leaveQuestionOpen = now }
+        // Only a button that set a flag takes it back: the loading screen's button leaves after the round's own has come.
         .onDisappear {
-            app.gameAsksBeforeLeaving = false
-            app.leaveQuestionOpen = false
+            if asking { app.gameAsksBeforeLeaving = false }
+            if confirming { app.leaveQuestionOpen = false }
         }
         .sheet(isPresented: $confirming) {
             ConfirmSheet(
