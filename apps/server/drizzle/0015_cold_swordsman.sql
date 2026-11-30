@@ -17,3 +17,6 @@ CREATE INDEX "follows_followee" ON "follows" USING btree ("followee_id");--> sta
 -- Data: what was hidden stays hidden (the likes and reposts followed `kept_visibility` until now). Accounts stay private (the column default); only the built-in «یه بیت» becomes public so a new person can follow it.
 UPDATE "privacy_settings" SET "reactions_visibility" = "kept_visibility";--> statement-breakpoint
 UPDATE "users" SET "visibility" = 'public' WHERE "is_house";
+--> statement-breakpoint
+-- Data: the built-in «یه بیت» shows its likes and daily results to everyone (its page is public, so a new person sees something); its divan stays as the default. The older columns are these columns: `kept_visibility` and `daily_visibility` are the audiences.
+INSERT INTO "privacy_settings" ("user_id", "kept_visibility", "daily_visibility", "reactions_visibility", "show_online", "in_global_leaderboard", "messages_from", "game_invites_from", "allow_reposts") SELECT "id", 'friends', 'everyone', 'everyone', true, false, 'friends', 'all', true FROM "users" WHERE "is_house" ON CONFLICT ("user_id") DO UPDATE SET "reactions_visibility" = 'everyone', "daily_visibility" = 'everyone';
