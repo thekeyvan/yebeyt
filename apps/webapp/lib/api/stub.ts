@@ -1,7 +1,7 @@
 import { problem } from "../account/usernameRules";
 import type { Call } from "./bff";
 import { friendsAnswer, World, type Me } from "./stubFriends";
-import { playStubHeader } from "../play/debug";
+import { falOpenedHeader, playStubHeader } from "../play/debug";
 import { messagesAnswer, MessagesWorld } from "./stubMessages";
 import { playAnswer, PlayWorld } from "./stubPlay";
 
@@ -101,13 +101,19 @@ export function playStubAnswer({ method, path, credential, body, headers }: Call
 }
 
 /** Answers `call` as the server would, for an account that signed in with the debug sign-in. */
-function stubAnswer({ method, path, credential, body }: Call): Response {
+function stubAnswer({ method, path, credential, body, headers }: Call): Response {
   const url = new URL(path, "http://stub");
   const given = body ? (JSON.parse(body) as Record<string, any>) : {};
   const account = accountOf(specOf(credential ?? ""));
   const route = `${method} ${url.pathname}`;
   const { searchParams } = url;
   if (deleted.has(account.spec.id)) return error(401, "unauthorized");
+  // The page's fake socket opened a فال دونفره: the game has its ghazal and the chat has the message, as the server writes them.
+  const [openedGame, openedWith, openedPath] = headers?.[falOpenedHeader]?.split("|") ?? [];
+  if (openedGame && openedWith && openedPath) {
+    account.play.opened.set(openedGame, openedPath);
+    account.messages.addFalResult(openedGame, openedWith, openedPath);
+  }
   if (account.spec.syncFails && url.pathname === "/v1/me/divan") return error(503, "unavailable");
 
   switch (route) {

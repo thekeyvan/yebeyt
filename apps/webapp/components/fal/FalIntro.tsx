@@ -24,9 +24,9 @@ async function draw(): Promise<string | undefined> {
 
 /**
  * `FalIntro` and `FalOpening` (Fal/FalIntroScreen.swift): night, the closed divan, the old words to Hafez and the ring. Holding the ring for two seconds opens the
- * divan (the scene turns its pages while it fills); letting go early drains it and the intro comes back. «با یه دوست فال بگیر» belongs to a later slice and is not here.
+ * divan (the scene turns its pages while it fills); letting go early drains it and the intro comes back. «با یه دوست فال بگیر» under the ring goes on to `FalFriend`.
  */
-export function FalIntro({ onHistory, onOpened }: { onHistory: () => void; onOpened: (path: string) => void }) {
+export function FalIntro({ onHistory, onFriend, onOpened }: { onHistory: () => void; onFriend: () => void; onOpened: (path: string) => void }) {
   const reduce = useReducedMotion();
   const { hold, handlers, finish, reset } = useHold(() => {
     void draw().then((path) => (path ? onOpened(path) : reset()));
@@ -90,7 +90,14 @@ export function FalIntro({ onHistory, onOpened }: { onHistory: () => void; onOpe
         <button type="button" onClick={finish} className="sr-only focus:not-sr-only focus:rounded-full focus:bg-white/14 focus:px-4 focus:py-2 focus:text-sm focus:font-bold">
           باز کن
         </button>
-        {opening && <p className="text-xs text-white/60">زودتر ول کنی، از اول شروع می‌شه.</p>}
+        {opening ? (
+          <p className="text-xs text-white/60">زودتر ول کنی، از اول شروع می‌شه.</p>
+        ) : (
+          <button type="button" data-testid="fal-with-friend" onClick={onFriend} className="inline-flex h-10 items-center gap-2 rounded-full bg-white/14 px-4 text-sm font-bold">
+            <Glyph path={icons.users} size={18} width={2.2} />
+            با یه دوست فال بگیر
+          </button>
+        )}
       </div>
     </div>
   );

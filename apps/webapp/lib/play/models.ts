@@ -10,12 +10,14 @@ export type MoshMove = Schemas["MoshMove"];
 export type DuelResult = Schemas["DuelRoundResult"];
 /** The three kinds of question in رودررو: مصراع دوم, حدس شاعر, از کدوم کتاب؟ */
 export type DuelKind = DuelResult["type"];
-/** The games this page plays with a friend. The server also has `fal` (the فال دونفره), which `GET /v1/me/games` leaves out unless asked and the page does not read yet. */
-export type GameKind = "mosh" | "duel";
+/** The games this page plays with a friend. The فال دونفره is one too, but `GET /v1/me/games` leaves it out unless asked, and the page never asks: it is not a game of the بازی tab. */
+export type GameKind = "mosh" | "duel" | "fal";
+/** The two games the lobby makes (and the بازی tab lists): everything but the فال دونفره. */
+export type LobbyKind = Exclude<GameKind, "fal">;
 export type GameStatus = Schemas["GameSummary"]["status"];
 export type EndReason = NonNullable<Schemas["GameSummary"]["endReason"]>;
 /** `Game` (and `GameSummary`, which has no moves or rounds: they are empty here). */
-export type FriendGame = Omit<Schemas["GameSummary"], "turn" | "kind" | "falPath"> & { kind: GameKind; turn: NonNullable<Schemas["GameSummary"]["turn"]> | null; moves: MoshMove[]; rounds: DuelResult[] };
+export type FriendGame = Omit<Schemas["GameSummary"], "turn" | "kind" | "falPath"> & { kind: GameKind; turn: NonNullable<Schemas["GameSummary"]["turn"]> | null; moves: MoshMove[]; rounds: DuelResult[]; /** A فال دونفره that was opened: the ghazal both were given. */ falPath?: string | null };
 export type GameCreated = Omit<Schemas["GameCreated"], "game"> & { game: FriendGame };
 export type GameScore = { username: string; score: number };
 

@@ -62,6 +62,8 @@ export const playCopy = {
         return "یکی دیگه زودتر اومده توی این بازی";
       case "not_found":
         return "این بازی پیدا نشد";
+      case "not_friends":
+        return "فقط با دوستات می‌شه فال گرفت";
       case "forbidden":
       case "username_required":
         return "برای بازی با دوستات یه نام کاربری لازمه";
@@ -130,6 +132,14 @@ export const playCopy = {
   // رودررو
 
   answerNotSent: "جوابت نرسید؛ دوباره بزن",
+
+  // فال دونفره
+
+  holdNotSent: "نرسید؛ دوباره نگه دار",
+  falShare: (url: string): string => `بیا با هم فال حافظ بگیریم · ${url}`,
+  /** «فال تو و سارا» */
+  falTitle: (name: string): string => `فال تو و ${name}`,
+  falWith: (name: string): string => `فال با ${name}`,
   duelWaiting: (name: string): string => `منتظر ${name}…`,
   duelLeft: (name: string): string => `${name} رفت`,
   duelRound: (winner: string | null, me: string, otherName: string): string => (winner === null ? "این دور کسی نبرد" : winner === me ? "این دور رو بردی" : `${otherName} این دور رو برد`),

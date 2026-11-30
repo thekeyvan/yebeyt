@@ -43,7 +43,7 @@ type ChatApi = Pick<Api, "messages" | "sendMessage" | "markRead" | "deleteMessag
 
 const time = (message: Pick<Message, "createdAt">): number => Date.parse(message.createdAt);
 
-/** Whether the list draws this message: of the lines that are not texts or couplets, a couplet added to the shared divan, a game that ended, an invitation and a challenge's result. */
+/** Whether the list draws this message: of the lines that are not texts or couplets, a couplet added to the shared divan, a game that ended, an invitation, a challenge's result, and the فال دونفره's invitation and result. */
 export function isShown(message: Message): boolean {
   const event = payloadOf(message)?.event;
   switch (message.kind) {
@@ -55,7 +55,7 @@ export function isShown(message: Message): boolean {
     case "game":
       return event === "game_invite" || event === "challenge_result";
     case "fal":
-      return false; // the card for it comes with the fal pair on the web
+      return event === "fal" || event === "fal_invite";
   }
 }
 

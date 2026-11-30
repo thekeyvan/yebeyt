@@ -58,7 +58,8 @@ function startingChats(): Map<string, Message[]> {
       text("k1", "kian_k", "این رباعی رو ببین", at(1, 21, 0), true),
     ]),
     chat("mahsa.m", [text("h2", "mahsa.m", "فردا معما رو با هم حل کنیم؟", at(1, 18, 30), true), text("h1", "mahsa.m", "مهسا تو رو به جورچین بیت چالش کشید · yebeyt.com/c/7KQ2", at(1, 18, 0))]),
-    chat("aryan", [line("a1", "aryan", "game", { event: "game_invite", kind: "duel", gameId: "g2", code: "DUEL" }, recent(35))]),
+    // Aryan's older message is his invitation to a فال دونفره (`fal2` of the play stub).
+    chat("aryan", [line("a1", "aryan", "game", { event: "game_invite", kind: "duel", gameId: "g2", code: "DUEL" }, recent(35)), line("a2", "aryan", "fal", { event: "fal_invite", gameId: "fal2", code: "F4L2" }, at(1, 9, 0))]),
     chat("bardia", [{ ...text("b1", "bardia", "", at(3, 12, 0)), kind: "couplet", text: null, key: "/hafez/ghazal/sh8#4" }]),
   ]);
 }
@@ -104,6 +105,13 @@ export class MessagesWorld {
   nextId(prefix: string): string {
     this.count += 1;
     return `${prefix}-${this.count}`;
+  }
+
+  /** The message the server writes into the chat when a فال دونفره opens: kind `fal`, no sender, once. */
+  addFalResult(gameId: string, username: string, path: string): void {
+    const messages = this.chats.get(username) ?? [];
+    if (messages.some((one) => one.id === `fal-${gameId}`)) return;
+    this.chats.set(username, [line(`fal-${gameId}`, username, "fal", { event: "fal", gameId, path }, new Date().toISOString()), ...messages]);
   }
 
   totalUnread(): number {

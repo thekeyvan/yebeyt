@@ -17,8 +17,8 @@ export type SharedDivanPage = Schemas["SharedDivanPage"];
 export type SharedDivanItem = Schemas["SharedDivanItem"];
 export type SharedDivanItemPage = Schemas["SharedDivanItemPage"];
 
-/** What a system or game message carries: `{ event, … }` (`divan_add` has the couplet `key`; `game_invite` the `gameId`, `kind` and `code`; `game_ended` the `kind` and `by`, the winner's user id; `challenge_result` the `score`). */
-export type MessagePayload = { event: string; key?: string; kind?: string; gameId?: string; code?: string; game?: string; score?: number; seconds?: number; reason?: string; by?: string };
+/** What a system or game message carries: `{ event, … }` (`divan_add` has the couplet `key`; `game_invite` the `gameId`, `kind` and `code`; `game_ended` the `kind` and `by`, the winner's user id; `challenge_result` the `score`; a `fal` message has the result's `gameId` and `path`, `fal_invite` the `gameId` and `code`). */
+export type MessagePayload = { event: string; key?: string; kind?: string; gameId?: string; code?: string; game?: string; score?: number; seconds?: number; reason?: string; by?: string; path?: string };
 
 /** The `payload` of a message as the page reads it, or undefined when it has none. */
 export const payloadOf = (message: Pick<Message, "payload">): MessagePayload | undefined => (typeof message.payload?.event === "string" ? (message.payload as MessagePayload) : undefined);
@@ -31,8 +31,8 @@ export type Author = "all" | "me" | "them";
 /** The name shown: the display name, else the username. */
 export const chatName = (person: Pick<ChatPerson, "username" | "displayName">): string => (person.displayName?.trim() ? person.displayName : person.username);
 
-/** Counts toward «نخونده», as on the server: anything the other person sent (text, couplet, game), not deleted; system lines have no sender and never count. */
-export const countsAsUnread = (message: Pick<Message, "fromMe" | "deleted" | "kind">): boolean => !message.fromMe && !message.deleted && message.kind !== "system";
+/** Counts toward «نخونده», as on the server: anything the other person sent (text, couplet, game), not deleted; system lines have no sender and never count, nor do the فال دونفره's (its invitation and its result). */
+export const countsAsUnread = (message: Pick<Message, "fromMe" | "deleted" | "kind">): boolean => !message.fromMe && !message.deleted && message.kind !== "system" && message.kind !== "fal";
 
 /** A kind this app does not know is read as a system line, which hides itself when it has no event it knows. */
-export const known = (message: Message): Message => (["text", "couplet", "system", "game"].includes(message.kind) ? message : { ...message, kind: "system" });
+export const known = (message: Message): Message => (["text", "couplet", "system", "game", "fal"].includes(message.kind) ? message : { ...message, kind: "system" });

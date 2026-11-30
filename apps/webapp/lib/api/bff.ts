@@ -1,6 +1,6 @@
 import { clearSession, isSecure, readSession, writeSession, type Tokens } from "./cookies";
 import { devPagesEnabled } from "../dev";
-import { playStubHeader } from "../play/debug";
+import { falOpenedHeader, playStubHeader } from "../play/debug";
 import { isSameOrigin } from "./csrf";
 import { secondsLeft } from "./jwt";
 import { upstreamRoute } from "./proxy";
@@ -178,7 +178,9 @@ export function createBff(send: Upstream) {
         }
       };
       if (route.auth === false) return await asGuest();
-      const run = await withSession(request, (access) => send({ ...call, credential: access }));
+      // In a debug build the page tells the debug server what its fake socket did (`lib/play/debug.ts`).
+      const opened = devPagesEnabled() ? request.headers.get(falOpenedHeader) : null;
+      const run = await withSession(request, (access) => send({ ...call, credential: access, ...(opened ? { headers: { [falOpenedHeader]: opened } } : {}) }));
       if (run.kind === "answer" && request.method === "DELETE" && route.path === "/v1/me" && run.response.ok) {
         const { access, refresh: refreshToken } = readSession(request);
         revoke(access, refreshToken, run.tokens?.accessToken, run.tokens?.refreshToken);

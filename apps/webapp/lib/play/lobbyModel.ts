@@ -4,7 +4,7 @@ import { nameOf as gameName } from "../games/kinds";
 import { Store } from "../reader/store";
 import { playCopy } from "./copy";
 import type { FriendGames } from "./friendGames";
-import type { ChallengeGame, FriendGame, GameCreated, GameKind } from "./models";
+import type { ChallengeGame, FriendGame, GameCreated, LobbyKind } from "./models";
 
 /** The four games of the lobby, in the board's order. جورچین and حدس شاعر are challenges: the player plays the ten couplets first and the challenge goes to the friends afterwards (Play/LobbyModel.swift). */
 export type LobbyGame = "mosh" | "duel" | "jigsaw" | "poet";
@@ -25,7 +25,7 @@ export type LobbyStart = { game?: LobbyGame; friend?: PersonShort };
 /** What «بساز و دعوت کن» does. */
 export type Plan =
   /** A game that waits for the friend: made on the server with the invitations. */
-  | { kind: "friendGame"; game: GameKind; turnSeconds?: number; invite: string[] }
+  | { kind: "friendGame"; game: LobbyKind; turnSeconds?: number; invite: string[] }
   /** A challenge: the player plays the round first, then it goes to these friends. */
   | { kind: "challenge"; game: ChallengeGame; invite: string[] };
 

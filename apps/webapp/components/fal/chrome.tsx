@@ -24,11 +24,11 @@ export function FalRoundButton({ label, onClick, dark, testId, children }: { lab
 }
 
 /** The header of every fal screen: the round close button first (at the right), the title with its line under it, and the round button at the left (past fals, share) or nothing. */
-export function FalBar({ title, subtitle, dark, trailing }: { title: string; subtitle?: string; dark?: boolean; trailing?: ReactNode }) {
+export function FalBar({ title, subtitle, dark, trailing, onClose }: { title: string; subtitle?: string; dark?: boolean; trailing?: ReactNode; onClose?: () => void }) {
   const { requestClose } = useGame();
   return (
     <div className="flex items-center gap-2.5 px-5 pt-[calc(env(safe-area-inset-top)+8px)]">
-      <FalRoundButton label="بستن" dark={dark} testId="fal-close" onClick={requestClose}>
+      <FalRoundButton label="بستن" dark={dark} testId="fal-close" onClick={onClose ?? requestClose}>
         <CloseIcon size={18} lineWidth={2.6} />
       </FalRoundButton>
       <div className={`min-w-0 flex-1 text-center ${dark ? "text-white" : "text-ink"}`}>

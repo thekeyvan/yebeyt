@@ -4,7 +4,7 @@ import { gameOf } from "./models";
 /** A question of رودررو: the first hemistich (the second too, except for مصراع دوم), the poet's name when the options don't tell it, and four or three options. `deadlineMs` is the time left in the round at the moment it was sent. */
 export type DuelQuestion = { gameId: string; round: number; rounds: number; kind: DuelKind; m1: string; m2?: string; poet?: string; options: string[]; deadlineMs: number };
 
-/** The events of games and challenges (`game.*`, `duel.*`, `challenge.result`) (Play/LiveGameEvents.swift). */
+/** The events of games and challenges (`game.*`, `duel.*`, `fal.*`, `challenge.result`) (Play/LiveGameEvents.swift). */
 export type GameEvent =
   | { type: "game.started"; game: FriendGame }
   | { type: "game.move"; gameId: string; move: MoshMove; scores: GameScore[] }
@@ -13,7 +13,13 @@ export type GameEvent =
   | { type: "duel.question"; question: DuelQuestion }
   | { type: "duel.answered"; gameId: string; round: number; username: string }
   | { type: "duel.round"; gameId: string; round: number; winner: string | null; rightOption: number; scores: GameScore[] }
-  | { type: "challenge.result"; code: string; game: ChallengeGame; result: ChallengeLiveResult };
+  | { type: "challenge.result"; code: string; game: ChallengeGame; result: ChallengeLiveResult }
+  /** The other player of a فال دونفره put a finger down or lifted it. */
+  | { type: "fal.hold"; gameId: string; username: string; holding: boolean }
+  /** Somebody let go while both were holding: both start again. */
+  | { type: "fal.reset"; gameId: string }
+  /** Both held for two seconds: the ghazal. */
+  | { type: "fal.opened"; gameId: string; path: string };
 
 type Frame = Record<string, unknown>;
 
@@ -35,7 +41,7 @@ const scoresOf = (value: unknown): GameScore[] | undefined => (isList(value) && 
 
 /** A game as the server writes it, or undefined when it is not one. */
 export function decodeGame(value: unknown): FriendGame | undefined {
-  if (!isObject(value) || !isText(value.id) || !["mosh", "duel"].includes(String(value.kind)) || !isInt(value.turnSeconds) || !["waiting", "active", "done"].includes(String(value.status))) return undefined;
+  if (!isObject(value) || !isText(value.id) || !["mosh", "duel", "fal"].includes(String(value.kind)) || !isInt(value.turnSeconds) || !["waiting", "active", "done"].includes(String(value.status))) return undefined;
   if (!isText(value.code) || !isText(value.createdAt) || !isList(value.players) || !value.players.every(isPlayer)) return undefined;
   const moves = value.moves ?? [];
   const rounds = value.rounds ?? [];
@@ -87,10 +93,19 @@ export function decodeGameEvent(type: string, frame: Frame): GameEvent | undefin
       if (!isText(frame.code) || !isText(frame.game) || !["jigsaw", "poet"].includes(frame.game) || !isObject(result) || !isText(result.name) || username === undefined || !isInt(result.score) || !isInt(result.seconds)) return undefined;
       return { type, code: frame.code, game: frame.game as ChallengeGame, result: { name: result.name, username, score: result.score, seconds: result.seconds } };
     }
+    case "fal.hold":
+      return isText(gameId) && isText(frame.user) && typeof frame.holding === "boolean" ? { type, gameId, username: frame.user, holding: frame.holding } : undefined;
+    case "fal.reset":
+      return isText(gameId) ? { type, gameId } : undefined;
+    case "fal.opened":
+      return isText(gameId) && isText(frame.path) ? { type, gameId, path: frame.path } : undefined;
     default:
       return undefined;
   }
 }
+
+/** The frame a finger going down or lifting is sent as: `{"type":"fal.hold","gameId":…,"holding":true}`. */
+export const falHoldFrame = (gameId: string, holding: boolean): string => JSON.stringify({ type: "fal.hold", gameId, holding });
 
 /** The frame a player's answer is sent as: `{"type":"duel.answer","gameId":…,"round":…,"option":…}`. */
 export const duelAnswerFrame = (gameId: string, round: number, option: number): string => JSON.stringify({ type: "duel.answer", gameId, round, option });

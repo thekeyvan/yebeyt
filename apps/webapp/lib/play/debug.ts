@@ -10,3 +10,15 @@ export function playStubHeaders(): Record<string, string> {
     return {};
   }
 }
+
+/** The header that tells the debug server a فال دونفره was opened by the page's fake socket (`gameId|username|path`, kept in `sessionStorage.beytFalOpened`): the server then has the game's ghazal and the `fal` message in that chat, as the real one writes them. */
+export const falOpenedHeader = "x-beyt-fal-opened";
+
+export function falOpenedHeaders(): Record<string, string> {
+  try {
+    const opened = devPagesEnabled() ? sessionStorage.getItem("beytFalOpened") : null;
+    return opened ? { [falOpenedHeader]: opened } : {};
+  } catch {
+    return {};
+  }
+}

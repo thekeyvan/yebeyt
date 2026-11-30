@@ -19,6 +19,10 @@ export function inboxPreview(last: ConversationLast): string {
     if (last.event === "game_invite") body = last.fromMe ? "به بازی دعوتش کردی" : "دعوتت کرد به بازی";
     else if (last.event === "challenge_result") body = last.fromMe ? "توی چالش بازی کردی" : "توی چالشت بازی کرد";
     else return "";
+  } else if (last.kind === "fal") {
+    if (last.event === "fal_invite") body = last.fromMe ? "به فال دونفره دعوتش کردی" : "دعوتت کرد به فال دونفره";
+    else if (last.event === "fal") return "فال دونفره"; // no sender: the same line for both
+    else return "";
   } else if (last.event === "divan_add") body = last.fromMe ? "یه بیت به دیوان مشترک اضافه کردی" : "یه بیت به دیوان مشترک اضافه کرد";
   else if (last.event === "game_ended") body = "بازی تموم شد";
   else return "";

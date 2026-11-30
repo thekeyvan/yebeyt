@@ -5,11 +5,11 @@ test.beforeEach(async ({}, info) => {
   test.skip(!info.project.name.startsWith("chromium"), "one browser");
 });
 
-test("the intro has the words, the ring and no button for a friend; closing goes back to explore", async ({ page }) => {
+test("the intro has the words, the ring and the button for a friend; closing goes back to explore", async ({ page }) => {
   await openFal(page);
   await expect(page.getByTestId("fal-wish")).toContainText("ای حافظ شیرازی، تو محرم هر رازی.");
   await expect(page.getByTestId("fal-ring")).toBeVisible();
-  await expect(page.getByText("با یه دوست فال بگیر")).toHaveCount(0);
+  await expect(page.getByTestId("fal-with-friend")).toHaveText("با یه دوست فال بگیر");
   await page.getByTestId("fal-close").click();
   await expect(page).toHaveURL((url) => url.pathname === "/explore");
 });

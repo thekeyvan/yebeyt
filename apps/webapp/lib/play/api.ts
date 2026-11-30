@@ -1,6 +1,6 @@
 import type { Call } from "../account/api";
 import type { components } from "../api/schema";
-import { gameOf, type Challenge, type ChallengeCreated, type ChallengeGame, type FriendGame, type GameCreated, type GameKind } from "./models";
+import { gameOf, type Challenge, type ChallengeCreated, type ChallengeGame, type FriendGame, type GameCreated, type LobbyKind } from "./models";
 
 type Schemas = components["schemas"];
 
@@ -10,8 +10,13 @@ const at = (id: string): string => encodeURIComponent(id);
 export function playApi(call: Call) {
   return {
     /** Makes a game that waits for a second player and sends the invitations. مشاعره needs `turnSeconds` (30, 120 or 86400); رودررو leaves it out. */
-    async createGame(kind: GameKind, turnSeconds: number | undefined, invite: readonly string[]): Promise<GameCreated> {
+    async createGame(kind: LobbyKind, turnSeconds: number | undefined, invite: readonly string[]): Promise<GameCreated> {
       const made = await call<Schemas["GameCreated"]>("POST", "/v1/games", { body: { kind, ...(turnSeconds === undefined ? {} : { turnSeconds }), invite } });
+      return { ...made, game: gameOf(made.game) };
+    },
+    /** Makes a فال دونفره: with `friend` it is for that friend, who gets the invitation in the chat; without one it waits for whoever opens its link. */
+    async createFalGame(friend?: string): Promise<GameCreated> {
+      const made = await call<Schemas["GameCreated"]>("POST", "/v1/games", { body: { kind: "fal", ...(friend === undefined ? {} : { with: friend }) } });
       return { ...made, game: gameOf(made.game) };
     },
     /** Takes the free seat of a waiting game, by its id (always by id from an invitation, never by an old code). */

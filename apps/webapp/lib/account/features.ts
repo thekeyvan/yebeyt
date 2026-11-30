@@ -7,6 +7,7 @@ export const accountFeatures = {
   leaderboard: "دیدن رده‌بندی",
   games: "مشاعره با دوستات",
   follow: "دنبال کردن آدم‌ها و دیدن تازه‌هاشون",
+  fal: "فال گرفتن با دوستت",
 } as const;
 
 export type AccountFeature = keyof typeof accountFeatures;

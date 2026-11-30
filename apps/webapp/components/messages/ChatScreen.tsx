@@ -8,6 +8,7 @@ import { isUsername } from "../../lib/api/proxy";
 import { useStore } from "../../lib/library/browser";
 import { messageCopy } from "../../lib/messages/copy";
 import { chatName, type ChatPerson } from "../../lib/messages/models";
+import { falPairURL } from "../../lib/fal/routes";
 import { lobbyURL } from "../../lib/play/routes";
 import type { ChatModel, Entry } from "../../lib/messages/chat";
 import { bouncy, rowArrival, useVariant } from "../../lib/motion";
@@ -23,6 +24,7 @@ import { toast } from "../ui/Toast";
 import { DayLabel } from "./Bubbles";
 import { ChatHeader } from "./ChatHeader";
 import { CoupletMessage, DivanLine, PendingMessage, TextMessage } from "./ChatMessages";
+import { FalCard } from "./FalCard";
 import { GameCard } from "./GameCard";
 import { Composer } from "./Composer";
 import { NewMessageAnnouncer } from "./NewMessageAnnouncer";
@@ -76,10 +78,11 @@ function Row({ entry, chat, services, hold }: { entry: Entry; chat: ChatModel; s
   if (message.kind === "text" || (message.kind === "couplet" && message.deleted)) return <TextMessage message={message} other={other} seen={seen} hold={() => hold.holdMessage(message)} />;
   if (message.kind === "couplet") return <CoupletMessage message={message} other={other} seen={seen} hold={() => hold.holdMessage(message)} />;
   if (message.kind === "system" && message.payload?.event === "divan_add") return <DivanLine message={message} other={other} />;
+  if (message.kind === "fal") return <FalCard message={message} other={other} />;
   return <GameCard message={message} other={other} myId={myId} />;
 }
 
-/** A chat with no message yet (board `EmptyChatNew`, Messages/ChatScreen.swift `newChat`): the friend, and the ways to start. The demo friend can't play, so only the couplet. «فال دونفره» comes with the fal. */
+/** A chat with no message yet (board `EmptyChatNew`, Messages/ChatScreen.swift `newChat`): the friend, and the ways to start. The demo friend can't play, so only the couplet. */
 function NewChat({ other, pick }: { other: ChatPerson; pick: () => void }) {
   const router = useRouter();
   return (
@@ -92,6 +95,11 @@ function NewChat({ other, pick }: { other: ChatPerson; pick: () => void }) {
         {other.canPlay !== false && (
           <Starter testId="start-mosh" title="مشاعره رو شروع کن" detail={`تو اول، ${chatName(other)} تا فردا وقت داره`} onClick={() => router.push(lobbyURL({ game: "mosh", friend: other.username }))}>
             <GameIcon kind="mosh" size={42} />
+          </Starter>
+        )}
+        {other.canPlay !== false && (
+          <Starter testId="start-fal" title="فال دونفره بگیرید" detail="یه نیت، یه غزل برای هر دو" onClick={() => router.push(falPairURL({ friend: other.username }))}>
+            <Disc fill="#FFB703"><Glyph path={icons.sparkle} size={20} color="#14112B" width={3} /></Disc>
           </Starter>
         )}
       </div>

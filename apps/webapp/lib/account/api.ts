@@ -4,7 +4,7 @@ import { feedbackLog } from "../feedback/log";
 import { friendsApi } from "../friends/api";
 import { messagesApi } from "../messages/api";
 import { playApi } from "../play/api";
-import { playStubHeaders } from "../play/debug";
+import { falOpenedHeaders, playStubHeaders } from "../play/debug";
 import { fromWire, toWire, type DivanItem } from "../reader/divan";
 
 export type User = components["schemas"]["User"];
@@ -100,7 +100,7 @@ export function createApi(onSignedOut: () => void = () => {}, send: Fetch = with
       response = await send(`/api${path}${query}`, {
         method,
         credentials: "same-origin",
-        headers: { ...playStubHeaders(), ...(options.body === undefined ? {} : { "content-type": "application/json" }) },
+        headers: { ...playStubHeaders(), ...falOpenedHeaders(), ...(options.body === undefined ? {} : { "content-type": "application/json" }) },
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
     } catch {

@@ -139,7 +139,7 @@ describe("the gate (Account/AccountModel.swift)", () => {
 
   it("has the lead's titles", async () => {
     const { accountFeatures } = await import("../lib/account/features");
-    expect(Object.values(accountFeatures)).toEqual(["پسند و بازنشر", "پیام دادن به دوستات", "دعوت دوستات", "همگام کردن دیوان و امتیازهات", "دیدن رده‌بندی", "مشاعره با دوستات", "دنبال کردن آدم‌ها و دیدن تازه‌هاشون"]);
+    expect(Object.values(accountFeatures)).toEqual(["پسند و بازنشر", "پیام دادن به دوستات", "دعوت دوستات", "همگام کردن دیوان و امتیازهات", "دیدن رده‌بندی", "مشاعره با دوستات", "دنبال کردن آدم‌ها و دیدن تازه‌هاشون", "فال گرفتن با دوستت"]);
   });
 });
 

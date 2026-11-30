@@ -513,7 +513,7 @@ test.describe("the empty states, round C", () => {
     await expect(page.getByRole("heading", { name: "اولین پیام رو تو بده" })).toBeVisible();
     await expect(page.getByTestId("start-couplet")).toBeVisible();
     await expect(page.getByTestId("start-mosh")).toBeVisible();
-    await expect(page.getByText("فال دونفره بگیرید")).toHaveCount(0); // it comes with the fal
+    await expect(page.getByTestId("start-fal")).toBeVisible();
     await keep(page, "EmptyChatNew");
   });
 

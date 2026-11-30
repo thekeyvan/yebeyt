@@ -11,6 +11,9 @@ export const duelId = "d1";
 /** The duel Aryan invited me to in the chat. */
 export const aryanDuelId = "g2";
 export const challengeCode = "7KQ2";
+/** The فال دونفره with Sara that is on, and the invitation Aryan sent in the chat (it waits until I join). A فال دونفره made here is `new-fal`. */
+export const falId = "fal1";
+export const falInviteId = "fal2";
 
 const face = (skin: string, background: string) => ({ face: skin, eyes: "round", hair: "dark", mouth: "smile", accessory: "none", background });
 const myFace = face("sand", "sun");
@@ -27,6 +30,10 @@ export class PlayWorld {
   readonly played: { move: Move; at: number }[] = [];
   readonly made = new Map<string, string>();
   resigned = false;
+  /** The فال دونفره games made here (`new-fal`): with whom (empty for a link), and whether somebody joined. */
+  readonly fals = new Map<string, { other: string; started: boolean }>();
+  /** The فال دونفره that was opened (told by the page's fake socket): its ghazal. */
+  readonly opened = new Map<string, string>();
 }
 
 const aryanFace = face("sand", "mint");
@@ -70,6 +77,33 @@ function mosh(world: PlayWorld, id: string, resigned = world.resigned) {
   };
 }
 
+const personOf = (username: string) => (username === "aryan" ? { username, displayName: "آرین", avatar: aryanFace } : { username: "sara.ghazal", displayName: "سارا", avatar: saraFace });
+
+/** A فال دونفره as the server tells it: waiting with me alone, or on with the other player; `falPath` once it opened. */
+function fal(world: PlayWorld, id: string) {
+  const other = id === falId ? "sara.ghazal" : id === falInviteId ? "aryan" : (world.fals.get(id)?.other ?? "");
+  const on = id === falId || world.fals.get(id)?.started === true;
+  const mine = { username: "niloofar", displayName: null, avatar: myFace, seat: 0, score: 0 };
+  return {
+    id,
+    kind: "fal",
+    turnSeconds: 2,
+    status: world.opened.has(id) ? "done" : on ? "active" : "waiting",
+    code: "F4L1",
+    createdAt: iso(0),
+    endedAt: null,
+    winner: null,
+    endReason: world.opened.has(id) ? "finished" : null,
+    players: on ? [mine, { ...personOf(other), seat: 1, score: 0 }] : [mine],
+    turn: null,
+    moves: [],
+    rounds: [],
+    falPath: world.opened.get(id) ?? null,
+  };
+}
+
+const isFal = (world: PlayWorld, id: string): boolean => id === falId || id === falInviteId || world.fals.has(id);
+
 const waiting = (id: string, kind: string) => ({ id, kind, turnSeconds: kind === "duel" ? 8 : 86_400, status: "waiting", code: "M4R9", createdAt: iso(0), endedAt: null, winner: null, endReason: null, players: players(0), turn: null, moves: [], rounds: [] });
 
 const duel = (id = duelId) => ({ id, kind: "duel", turnSeconds: 8, status: "active", code: "D4EL", createdAt: "2026-11-24T09:00:00.000Z", endedAt: null, winner: null, endReason: null, players: id === duelId ? players(2, 1) : players(0, 0, true), turn: null, moves: [], rounds: [] });
@@ -98,6 +132,12 @@ export function playAnswer({ method, pathname, given, hasToken, world }: Call): 
       return json(200, { items: [mosh(world, moshId)] });
     case "POST /v1/games": {
       const kind = String(given.kind ?? "mosh");
+      if (kind === "fal") {
+        // A friend of the stub joins at once (the real server waits for them); a link game waits.
+        const other = typeof given.with === "string" ? given.with : "";
+        world.fals.set("new-fal", { other, started: other !== "" });
+        return json(201, { game: fal(world, "new-fal"), invited: other ? [other] : [], skipped: [] });
+      }
       const id = `new-${kind}`;
       world.made.set(id, kind);
       return json(201, { game: waiting(id, kind), invited: given.invite ?? [], skipped: [] });
@@ -116,6 +156,7 @@ export function playAnswer({ method, pathname, given, hasToken, world }: Call): 
   if (parts[1] !== "games" || parts.length < 3) return undefined;
   const id = parts[2]!;
   if (method === "GET" && parts.length === 3) {
+    if (isFal(world, id)) return json(200, fal(world, id));
     if (id === duelId || id === aryanDuelId) return json(200, duel(id));
     const kind = world.made.get(id);
     if (kind) return json(200, waiting(id, kind));
@@ -124,6 +165,12 @@ export function playAnswer({ method, pathname, given, hasToken, world }: Call): 
   if (method !== "POST" || parts.length !== 4) return undefined;
   switch (parts[3]) {
     case "join":
+      if (isFal(world, id)) {
+        const known = world.fals.get(id);
+        if (known) known.started = true;
+        else if (id === falInviteId) world.fals.set(id, { other: "aryan", started: true });
+        return json(200, fal(world, id));
+      }
       return json(200, id === duelId || id === aryanDuelId ? duel(id) : mosh(world, id, false));
     case "moves":
       world.played.push({ move: { n: 0, username: "niloofar", key: String(given.key ?? "/hafez/ghazal/sh1#0"), m1: String(given.m1 ?? ""), m2: String(given.m2 ?? ""), createdAt: iso(0) }, at: Date.now() });

@@ -3,10 +3,11 @@ import { ApiError, type Api } from "../account/api";
 import type { LiveEvent } from "../messages/liveEvents";
 import { playCopy } from "./copy";
 import { DuelState } from "./duelState";
-import { duelAnswerFrame } from "./liveGameEvents";
+import { FalPairHold } from "../fal/pairHold";
+import { duelAnswerFrame, falHoldFrame } from "./liveGameEvents";
 import { MoshState } from "./moshState";
 import type { MoshCandidate } from "./moshSuggestions";
-import { otherThan, playerOf, type FriendGame, type GameCreated, type GameKind, type GameScore } from "./models";
+import { otherThan, playerOf, type FriendGame, type GameCreated, type GameScore, type LobbyKind } from "./models";
 
 /** Why a game could not be opened: no way to the server (try again), or the server has no such game for me (gone, or ended). */
 export type GameLoadFailure = "offline" | "gone";
@@ -14,7 +15,7 @@ export type GameLoadFailure = "offline" | "gone";
 /** The server could not be reached (status 0, the door's 502) or was busy (503): the game may well be there. */
 export const loadFailureOf = (error: unknown): GameLoadFailure => (error instanceof ApiError && [0, 502, 503].includes(error.status) ? "offline" : "gone");
 
-type GamesApi = Pick<Api, "createGame" | "joinGame" | "game" | "myGames" | "playMove" | "resign">;
+type GamesApi = Pick<Api, "createGame" | "createFalGame" | "joinGame" | "game" | "myGames" | "playMove" | "resign">;
 
 type Options = {
   api: GamesApi;
@@ -35,6 +36,8 @@ export class FriendGames extends Store<number> {
   mineAsked = false;
   mineLoaded = false;
   private readonly duels = new Map<string, DuelState>();
+  /** The two rings of each فال دونفره that is open on this page. */
+  private readonly fals = new Map<string, FalPairHold>();
   /** Why a game that is not known could not be read (a game already known keeps showing when a later read fails). */
   private readonly loadFailures = new Map<string, GameLoadFailure>();
   /** Sends a text over the live socket; false when it is not open. */
@@ -132,7 +135,7 @@ export class FriendGames extends Store<number> {
   // Playing
 
   /** Makes a game and sends the invitations. Throws what the server said. */
-  async create(kind: GameKind, turnSeconds: number | undefined, invite: readonly string[]): Promise<GameCreated> {
+  async create(kind: LobbyKind, turnSeconds: number | undefined, invite: readonly string[]): Promise<GameCreated> {
     const made = await this.options.api.createGame(kind, turnSeconds, invite);
     this.store(made.game);
     this.changed();
@@ -177,6 +180,42 @@ export class FriendGames extends Store<number> {
       if ((error as { code?: string }).code === "game_not_active") await this.load(id);
       return playCopy.moveError(error);
     }
+  }
+
+  // فال دونفره
+
+  /** Makes a فال دونفره for a friend, or for a link (no friend). Throws what the server said. */
+  async createFal(friend?: string): Promise<FriendGame> {
+    const made = await this.options.api.createFalGame(friend);
+    this.store(made.game);
+    this.changed();
+    return made.game;
+  }
+
+  fal(id: string): FalPairHold {
+    return this.fals.get(id) ?? FalPairHold.idle;
+  }
+
+  /** My finger went down or lifted: the ring follows at once and the other player is told. A press that could not be sent (the socket is not open) is taken back. */
+  holdFal(id: string, holding: boolean): void {
+    const step = holding ? this.fal(id).press(this.now()) : this.fal(id).release(this.now());
+    if (!step.send) return;
+    this.fals.set(id, step.state);
+    this.changed();
+    if (this.sendLive?.(falHoldFrame(id, holding)) || !holding) return;
+    const again = this.fal(id);
+    if (!again.fingerDown) return;
+    this.fals.set(id, again.release(this.now()).state); // the press did not leave the page: the ring goes back and the finger can try again
+    this.changed();
+    this.toast?.(playCopy.holdNotSent);
+  }
+
+  /** A frame of the animation: the rings move on. */
+  advanceFal(id: string): void {
+    const state = this.fals.get(id);
+    if (!state?.isActive) return;
+    this.fals.set(id, state.advance(this.now()));
+    this.changed();
   }
 
   // رودررو
@@ -251,6 +290,20 @@ export class FriendGames extends Store<number> {
       case "duel.round":
         this.applyToDuel(event, event.gameId);
         break;
+      case "fal.hold":
+        if (event.username === this.me) return;
+        this.fals.set(event.gameId, this.fal(event.gameId).theirHold(event.holding, this.now()));
+        break;
+      case "fal.reset":
+        this.fals.set(event.gameId, this.fal(event.gameId).reset(this.now()));
+        break;
+      case "fal.opened": {
+        this.touched.set(event.gameId, this.nextTick());
+        const game = this.games.get(event.gameId);
+        if (game) this.games.set(event.gameId, { ...game, status: "done", falPath: event.path });
+        this.fals.set(event.gameId, this.fal(event.gameId).open(event.path));
+        break;
+      }
       case "challenge.result":
         if (event.result.username === null) this.toast?.(playCopy.liveResult(event.result));
         return;
@@ -261,6 +314,7 @@ export class FriendGames extends Store<number> {
   }
 
   private applyToDuel(event: Parameters<DuelState["apply"]>[0], id: string): void {
+    if (this.games.get(id)?.kind === "fal") return;
     this.duel(id)?.apply(event, this.now());
   }
 
@@ -274,7 +328,9 @@ export class FriendGames extends Store<number> {
     const old = this.games.get(game.id);
     this.games.set(game.id, { ...game, moves: game.moves.length === 0 && old ? old.moves : game.moves, rounds: game.rounds.length === 0 && old ? old.rounds : game.rounds });
     const me = this.me;
-    if (me && playerOf(game, me) && !this.mineIDs.includes(game.id)) this.mineIDs.unshift(game.id);
+    // A فال دونفره is not one of the games of the بازی tab (the server leaves it out of that list too).
+    if (game.kind !== "fal" && me && playerOf(game, me) && !this.mineIDs.includes(game.id)) this.mineIDs.unshift(game.id);
+    if (game.kind === "fal" && game.falPath) this.fals.set(game.id, this.fal(game.id).open(game.falPath));
   }
 
   private nextTick(): number {
@@ -291,6 +347,7 @@ export class FriendGames extends Store<number> {
     this.games.clear();
     this.mineIDs = [];
     this.duels.clear();
+    this.fals.clear();
     this.mineAsked = false;
     this.mineLoaded = false;
     this.changed();
