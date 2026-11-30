@@ -1,5 +1,10 @@
 .next/
 next-env.d.ts
 tsconfig.tsbuildinfo
-# Copied from assets/fonts by packages/tokens/copy-fonts.mjs
+# Made by scripts/make-fonts.mjs (woff2 subsets of assets/fonts)
 public/fonts/
+# Copied from the iOS app by scripts/copy-data.mjs
+data/
+# Playwright
+test-results/
+playwright-report/

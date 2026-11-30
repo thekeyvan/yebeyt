@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { FontPreloads } from "../../components/site/FontPreloads";
 import { SITE_URL } from "../../lib/config";
 import "../tokens.css";
 import "../globals.css";
+import "../site.css";
+import "../home.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -16,6 +19,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fa" dir="rtl">
+      <head>
+        <FontPreloads />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -81,6 +81,7 @@ describe("security headers", () => {
     const byKey = Object.fromEntries(securityHeaders.map((h) => [h.key, h.value]));
     expect(byKey["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
     expect(byKey["Content-Security-Policy"]).toContain("default-src 'self'");
+    expect(byKey["Content-Security-Policy"]).toContain("form-action 'self' https://app.yebeyt.com;");
     expect(byKey["X-Content-Type-Options"]).toBe("nosniff");
     expect(byKey["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
     expect(byKey["Strict-Transport-Security"]).toMatch(/^max-age=\d+/);

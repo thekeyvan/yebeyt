@@ -1,0 +1,908 @@
+/* The home page (SiteHome and SiteHomeM boards). */
+.s-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-block: 56px;
+}
+
+.s-section-narrow {
+  padding-inline: clamp(16px, 20vw, 280px);
+}
+
+.s-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.s-head > div {
+  flex: 1;
+}
+
+.s-head h2,
+.s-download h2,
+.s-falband h2 {
+  font-size: 40px;
+  line-height: 1.2;
+}
+
+.s-head p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+}
+
+.s-head a {
+  color: var(--color-lapis);
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* Hero */
+.s-hero {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding-block: 30px 40px;
+}
+
+.s-hero-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.s-kicker {
+  background: var(--color-white);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--shadow-badge);
+}
+
+.s-hero h1 {
+  font-size: clamp(60px, 6.1vw, 88px);
+  line-height: 1.05;
+}
+
+.s-hero h1 span {
+  color: var(--color-lapis);
+}
+
+.s-lead {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.9;
+  color: var(--color-muted);
+  max-width: 520px;
+}
+
+.s-stage {
+  container-type: inline-size;
+  position: relative;
+  width: min(600px, 46vw);
+  aspect-ratio: 600 / 640;
+  flex-shrink: 0;
+}
+
+.s-stage > * {
+  position: absolute;
+}
+
+.s-stage .s-phone {
+  --w: 39cqw;
+}
+
+.s-stage .s-stage-main {
+  --w: 44.2cqw;
+  left: 25%;
+  top: 1.5%;
+  z-index: 2;
+}
+
+.s-stage-right {
+  left: 55%;
+  top: 11%;
+  transform: rotate(8deg);
+}
+
+.s-stage-left {
+  left: 0;
+  top: 14%;
+  transform: rotate(-8deg);
+}
+
+.s-stage .s-gameicon {
+  width: 14cqw;
+  height: 14cqw;
+  z-index: 3;
+}
+
+.s-stage-icon1 {
+  left: 3%;
+  top: 87%;
+  transform: rotate(-12deg);
+}
+
+.s-stage-icon2 {
+  left: 85%;
+  top: 84%;
+  transform: rotate(10deg);
+}
+
+.s-sparkle {
+  width: 4cqw;
+  height: 4cqw;
+  z-index: 3;
+}
+
+.s-sp1 {
+  left: 13%;
+  top: 6%;
+}
+
+.s-sp2 {
+  left: 93%;
+  top: 47%;
+}
+
+.s-sp3 {
+  left: 6%;
+  top: 62%;
+}
+
+/* Today's couplet */
+.s-today {
+  padding-block: 20px 40px;
+  padding-inline: clamp(16px, 20vw, 280px);
+}
+
+.s-today-card {
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.s-today-date {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.s-today-poem {
+  margin: 0;
+  font-family: var(--font-poem), serif;
+  font-size: clamp(26px, 2.6vw, 38px);
+  line-height: 1.9;
+}
+
+.s-today-poet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.s-today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.s-act {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 14px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+}
+
+.s-act::-webkit-details-marker {
+  display: none;
+}
+
+.s-act-lapis {
+  background: var(--color-lapis-tint);
+  color: var(--color-lapis);
+}
+
+.s-act-fire {
+  background: var(--color-fire-tint);
+  color: #c4350f;
+}
+
+.s-act-ink {
+  background: #f3f1f6;
+  color: var(--color-ink);
+}
+
+.s-meaning[open] {
+  flex-basis: 100%;
+  order: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.s-meaning p {
+  margin: 0;
+  max-width: 640px;
+  line-height: 1.9;
+  color: var(--color-muted);
+}
+
+.s-meaning small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* The four cards */
+.s-features {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.s-feature {
+  position: relative;
+  height: 540px;
+  border-radius: 32px;
+  border: 6px solid var(--color-white);
+  box-shadow: 0 6px 20px rgba(20, 17, 43, 0.14);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--color-white);
+}
+
+.s-feature-lapis {
+  background: var(--color-lapis);
+}
+
+.s-feature-fire {
+  background: var(--color-fire);
+}
+
+.s-feature-amber {
+  background: var(--color-amber);
+  color: var(--color-ink);
+}
+
+.s-feature-magenta {
+  background: var(--color-magenta);
+}
+
+.s-feature-fire p,
+.s-feature-fire .s-feature-link,
+.s-feature-magenta p,
+.s-feature-magenta .s-feature-link {
+  /* White on these two colours is under 4.5:1 for small text. */
+  color: var(--color-ink);
+  opacity: 1;
+}
+
+.s-feature h3 {
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.s-feature p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+  opacity: 0.92;
+}
+
+.s-feature-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.s-feature-phone {
+  --w: 200px;
+  position: absolute;
+  bottom: -190px;
+  left: 50%;
+  margin-left: -106px;
+  transform: rotate(4deg);
+}
+
+.s-feature:nth-child(even) .s-feature-phone {
+  transform: rotate(-4deg);
+}
+
+/* Poets */
+.s-poets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.s-poets a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.s-poets .s-face {
+  width: clamp(80px, 8.7vw, 112px);
+  height: clamp(80px, 8.7vw, 112px);
+  border-width: 5px;
+  font-size: 40px;
+}
+
+.s-poets span:last-child {
+  font-family: var(--font-title), sans-serif;
+  font-size: 22px;
+}
+
+/* The fal */
+.s-falband {
+  margin-inline: clamp(16px, 8.33vw, 120px);
+  border-radius: 40px;
+  background-color: #1c20b8;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+  color: var(--color-white);
+  padding: 56px 64px;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  border: 6px solid var(--color-white);
+  box-shadow: 0 10px 30px rgba(20, 17, 43, 0.2);
+}
+
+.s-falband-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.s-falband h2 {
+  font-size: clamp(48px, 4.4vw, 64px);
+  line-height: 1.1;
+}
+
+.s-falband p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.9;
+  max-width: 520px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.s-fal-btn {
+  background: var(--color-amber);
+  color: var(--color-ink);
+  border: 4px solid var(--color-white);
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  padding: 10px 24px 6px;
+}
+
+.s-falband-art {
+  flex-shrink: 0;
+  width: 320px;
+  display: flex;
+  justify-content: center;
+}
+
+.s-book {
+  position: relative;
+  width: 200px;
+  height: 250px;
+  border-radius: 14px;
+  background: var(--color-lapis);
+  border: 5px solid var(--color-white);
+  box-shadow: 0 10px 24px rgba(20, 17, 43, 0.3);
+  transform: rotate(-6deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s-book b {
+  background: var(--color-white);
+  color: var(--color-lapis);
+  border-radius: 14px;
+  padding: 10px 22px 4px;
+  font-family: var(--font-title), sans-serif;
+  font-size: 32px;
+  font-weight: 400;
+  transform: rotate(-4deg);
+}
+
+.s-book i {
+  position: absolute;
+  bottom: -12px;
+  inset-inline-start: 22px;
+  width: 16px;
+  height: 36px;
+  background: var(--color-magenta);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+}
+
+/* The most-read ghazals */
+.s-top {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.s-top a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.s-top b {
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--color-lapis);
+  min-width: 44px;
+  padding-top: 4px;
+}
+
+.s-top span {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-poem), serif;
+  font-size: 21px;
+}
+
+.s-top svg {
+  color: #6b6781;
+  flex-shrink: 0;
+}
+
+/* The games */
+.s-games {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+}
+
+.s-game {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.s-game-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-grow: 1;
+}
+
+.s-game-text b {
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.s-game-text span {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.s-game-play {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-lapis);
+}
+
+.s-game-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.s-game-dark {
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-white);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  justify-content: center;
+}
+
+.s-game-dark b {
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.s-game-dark p {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Download */
+.s-download {
+  padding-block: 8px 0;
+}
+
+.s-download-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-white);
+  border-radius: 40px;
+  box-shadow: 0 3px 12px rgba(20, 17, 43, 0.08);
+  padding: 48px 56px;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.s-download-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.s-download h2 {
+  font-size: 52px;
+  line-height: 1.1;
+}
+
+.s-download p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.9;
+  color: var(--color-muted);
+  max-width: 520px;
+}
+
+.s-download-phone {
+  --w: 195px;
+  align-self: flex-end;
+  margin-bottom: -200px;
+  transform: rotate(-6deg);
+}
+
+/* English home */
+.s-en-home {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding-block: 56px;
+  max-width: 760px;
+}
+
+.s-en-home h1 {
+  font-size: clamp(44px, 7vw, 72px);
+  line-height: 1.1;
+}
+
+@media (max-width: 1023px) {
+  .s-features {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .s-games {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .s-falband {
+    padding: 40px;
+    gap: 24px;
+  }
+
+  .s-falband-art {
+    width: 220px;
+  }
+
+  .s-download-card {
+    padding: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  .s-section {
+    padding-block: 28px;
+    gap: 18px;
+  }
+
+  .s-section-narrow {
+    padding-inline: 16px;
+  }
+
+  .s-head h2,
+  .s-download h2,
+  .s-falband h2 {
+    font-size: 30px;
+  }
+
+  .s-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: 18px 6px;
+  }
+
+  .s-hero-text {
+    gap: 14px;
+  }
+
+  .s-kicker {
+    display: none;
+  }
+
+  .s-hero h1 {
+    font-size: 52px;
+  }
+
+  .s-lead {
+    font-size: 16px;
+  }
+
+  .s-stage {
+    width: min(100%, 390px);
+    margin-inline: auto;
+    aspect-ratio: 390 / 420;
+  }
+
+  .s-stage .s-phone {
+    --w: 35cqw;
+  }
+
+  .s-stage .s-stage-main {
+    --w: 46cqw;
+    left: 27%;
+    top: 2%;
+  }
+
+  .s-stage-left {
+    left: 3%;
+    top: 16%;
+    transform: rotate(-6deg);
+  }
+
+  .s-stage-right {
+    left: 63%;
+    top: 16%;
+    transform: rotate(6deg);
+  }
+
+  .s-stage .s-gameicon {
+    width: 15cqw;
+    height: 15cqw;
+  }
+
+  .s-stage-icon1 {
+    left: 3.5%;
+    top: 81%;
+  }
+
+  .s-stage-icon2,
+  .s-sp3 {
+    display: none;
+  }
+
+  .s-today {
+    padding-block: 8px 20px;
+    padding-inline: 16px;
+  }
+
+  .s-today-card {
+    padding: 22px;
+    gap: 14px;
+  }
+
+  .s-today-poem {
+    font-size: 23px;
+  }
+
+  .s-features {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .s-feature {
+    height: auto;
+    min-height: 150px;
+    border-width: 5px;
+    border-radius: 26px;
+    padding: 18px;
+    gap: 6px;
+  }
+
+  .s-feature h3 {
+    font-size: 28px;
+  }
+
+  .s-feature p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .s-feature-link {
+    margin-top: auto;
+    font-size: 13px;
+  }
+
+  .s-feature-phone {
+    display: none;
+  }
+
+  .s-poets {
+    justify-content: flex-start;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .s-poets li {
+    flex: 0 0 78px;
+  }
+
+  .s-poets .s-face {
+    width: 74px;
+    height: 74px;
+    border-width: 4px;
+    font-size: 30px;
+  }
+
+  .s-poets span:last-child {
+    font-size: 17px;
+  }
+
+  .s-falband {
+    margin-inline: 16px;
+    border-radius: 30px;
+    border-width: 5px;
+    padding: 24px 20px;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .s-falband-art {
+    width: auto;
+  }
+
+  .s-book {
+    width: 120px;
+    height: 150px;
+  }
+
+  .s-book b {
+    font-size: 20px;
+    padding: 6px 12px 2px;
+  }
+
+  .s-falband p {
+    font-size: 15px;
+  }
+
+  .s-fal-btn {
+    justify-content: center;
+  }
+
+  .s-top {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .s-top li:nth-child(n + 6) {
+    display: none;
+  }
+
+  .s-top a {
+    border-radius: 18px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .s-top b {
+    font-size: 17px;
+    min-width: 34px;
+  }
+
+  .s-top span {
+    font-size: 17px;
+  }
+
+  .s-games {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .s-game:nth-child(n + 6),
+  .s-game-dark {
+    display: none;
+  }
+
+  .s-game {
+    flex-direction: row;
+    text-align: start;
+    padding: 14px;
+  }
+
+  .s-game .s-gameicon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .s-game-text b {
+    font-size: 20px;
+  }
+
+  .s-game-play {
+    display: none;
+  }
+
+  .s-download-card {
+    padding: 24px 20px;
+    border-radius: 30px;
+  }
+
+  .s-download-qr,
+  .s-download-phone {
+    display: none;
+  }
+
+  .s-download p {
+    font-size: 15px;
+  }
+
+  .s-en-home {
+    padding-block: 28px;
+  }
+}

@@ -1,8 +1,12 @@
-import { HomePage } from "../../components/HomePage";
+import { HomePage } from "../../components/home/HomePage";
+import { SEO_DESCRIPTION, SEO_TITLE } from "../../lib/home/copy";
 import { docMetadata } from "../../lib/site";
 
-export const metadata = docMetadata("fa", "", "یه بیت · هر بیت، یه بازی", "هر روز یه بیت برای تو، بازی با شعر، و مشاعره با دوستات.");
+/** Today's couplet changes at Tehran midnight; an hour is the longest the page can be late. */
+export const revalidate = 3600;
+
+export const metadata = docMetadata("fa", "", SEO_TITLE, SEO_DESCRIPTION);
 
 export default function Home() {
-  return <HomePage lang="fa" />;
+  return <HomePage />;
 }

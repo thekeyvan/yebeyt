@@ -10,10 +10,12 @@ FROM base AS build
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm install --frozen-lockfile --filter "@yebeyt/web..."
 COPY apps/web apps/web
-# The build copies the fonts named in tokens.json from assets/fonts into public/fonts (packages/tokens/copy-fonts.mjs).
+# The build cuts the fonts named in tokens.json (assets/fonts) into woff2 subsets in public/fonts (scripts/make-fonts.mjs), and copies
+# the bundled poetry data the home page reads from the iOS app (scripts/copy-data.mjs) into apps/web/data.
 COPY packages/tokens packages/tokens
 COPY packages/avatar packages/avatar
 COPY assets/fonts assets/fonts
+COPY apps/ios/Yebeyt/Resources/Data apps/ios/Yebeyt/Resources/Data
 RUN pnpm --filter @yebeyt/web build
 
 FROM node:24-slim

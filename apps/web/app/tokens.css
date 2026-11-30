@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: "yebeyt-title";
-  src: url("/fonts/Lalezar-Regular.ttf") format("truetype");
+  src: url("/fonts/Lalezar-Regular.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
   size-adjust: 100%;
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "yebeyt-ui";
-  src: url("/fonts/Vazirmatn.ttf") format("truetype");
+  src: url("/fonts/Vazirmatn.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
   size-adjust: 100%;
@@ -18,7 +18,7 @@
 
 @font-face {
   font-family: "yebeyt-poem";
-  src: url("/fonts/Parastoo-Bold.ttf") format("truetype");
+  src: url("/fonts/Parastoo-Bold.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
   size-adjust: 84%;
@@ -26,7 +26,7 @@
 
 @font-face {
   font-family: "yebeyt-poem-regular";
-  src: url("/fonts/Parastoo.ttf") format("truetype");
+  src: url("/fonts/Parastoo.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
   size-adjust: 84%;

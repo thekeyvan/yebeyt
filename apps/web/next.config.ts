@@ -16,7 +16,7 @@ export const securityHeaders = [
       "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
-      "form-action 'self'",
+      "form-action 'self' https://app.yebeyt.com",
       "frame-ancestors 'none'",
     ].join("; "),
   },
@@ -29,6 +29,8 @@ const config: NextConfig = {
   output: "standalone",
   // The workspace root, so the standalone build traces files of the packages next to the app.
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
+  // The home page reads the bundled poetry data (apps/web/data, copied by scripts/copy-data.mjs) with fs at run time, so the standalone output must carry it.
+  outputFileTracingIncludes: { "/": ["./data/*.json"] },
   poweredByHeader: false,
   // The face is drawn by a TypeScript package of the workspace, which Next compiles with the app.
   transpilePackages: ["@yebeyt/avatar"],

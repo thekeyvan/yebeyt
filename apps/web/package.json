@@ -2,24 +2,33 @@
   "name": "@yebeyt/web",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "predev": "node ../../packages/tokens/copy-fonts.mjs public/fonts",
+    "predev": "node scripts/make-fonts.mjs && node scripts/copy-data.mjs",
     "dev": "next dev",
-    "prebuild": "node ../../packages/tokens/copy-fonts.mjs public/fonts",
+    "prebuild": "node scripts/make-fonts.mjs && node scripts/copy-data.mjs",
     "build": "next build",
     "start": "next start",
+    "pretest": "node scripts/copy-data.mjs",
     "test": "vitest run",
-    "typecheck": "next typegen && tsc --noEmit"
+    "pretypecheck": "node scripts/copy-data.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@yebeyt/avatar": "workspace:*",
     "next": "^16.4.6",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "subset-font": "^2.9.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "typescript": "~5.9.0",

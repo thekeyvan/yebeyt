@@ -15,17 +15,17 @@ import { docPath } from "../lib/site";
 
 const persian = /[\u0600-\u06FF]/;
 const html = (page: () => ReactElement) => renderToStaticMarkup(page());
-const h1 = (markup: string) => /<h1>([^<]*)<\/h1>/.exec(markup)?.[1] ?? "";
+const h1 = (markup: string) => (/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(markup)?.[1] ?? "").replace(/<[^>]*>/g, "");
 const footerOf = (markup: string) => /<footer[\s\S]*<\/footer>/.exec(markup)?.[0] ?? "";
 
 const fa = [
-  { path: "/", page: FaHome, meta: faHomeMeta, h1: "یه بیت" },
+  { path: "/", page: FaHome, meta: faHomeMeta, h1: "هر بیت،یه بازی." },
   { path: "/privacy", page: FaPrivacy, meta: faPrivacyMeta, h1: "حریم خصوصی" },
   { path: "/terms", page: FaTerms, meta: faTermsMeta, h1: "شرایط استفاده" },
   { path: "/support", page: FaSupport, meta: faSupportMeta, h1: "پشتیبانی" },
 ];
 const en = [
-  { path: "/en", page: EnHome, meta: enHomeMeta, h1: "yebeyt" },
+  { path: "/en", page: EnHome, meta: enHomeMeta, h1: "Every couplet, a game." },
   { path: "/en/privacy", page: EnPrivacy, meta: enPrivacyMeta, h1: "Privacy Policy" },
   { path: "/en/terms", page: EnTerms, meta: enTermsMeta, h1: "Terms of Use" },
   { path: "/en/support", page: EnSupport, meta: enSupportMeta, h1: "Support" },
@@ -64,9 +64,9 @@ describe("Persian pages", () => {
   it.each(fa)("$path links the switch to the English page and the footer to Persian pages", ({ path, page }) => {
     const markup = html(page);
     const target = path === "/" ? "/en" : `/en${path}`;
-    expect(markup).toContain(`<a class="lang" href="${target}" lang="en">English</a>`);
+    expect(markup).toContain(`<a href="${target}" lang="en">English</a>`);
     for (const href of ["/privacy", "/terms", "/support"]) expect(markup).toContain(`<a href="${href}">`);
-    expect(footerOf(markup)).not.toContain('href="/en/');
+    expect(footerOf(markup).replace(/<a href="[^"]*" lang="en">English<\/a>/, "")).not.toContain('href="/en');
   });
 });
 
@@ -75,25 +75,24 @@ describe("English pages", () => {
     const markup = html(page);
     expect(h1(markup)).toBe(heading);
     expect(persian.test(h1(markup))).toBe(false);
-    expect(footerOf(markup)).not.toMatch(persian);
+    expect(footerOf(markup).replace(/<a href="[^"]*" lang="fa">[^<]*<\/a>/, "")).not.toMatch(persian);
     expect(markup).not.toContain('id="en"');
   });
 
   it.each(en)("$path links the switch to the Persian page and the footer to English pages", ({ path, page }) => {
     const markup = html(page);
     const target = path === "/en" ? "/" : path.slice(3);
-    expect(markup).toContain(`<a class="lang" href="${target}" lang="fa">فارسی</a>`);
+    expect(markup).toContain(`<a href="${target}" lang="fa">فارسی</a>`);
     for (const href of ["/en/privacy", "/en/terms", "/en/support"]) expect(markup).toContain(`<a href="${href}">`);
     expect(markup).toContain('href="mailto:hello@yebeyt.com"');
     expect(markup).toContain('href="https://ganjoor.net"');
-    expect(markup).toContain('href="https://github.com/thekeyvan/yebeyt"');
-    expect(footerOf(markup)).not.toMatch(/href="\/(privacy|terms|support)"/);
+    expect(footerOf(markup).replace(/<a href="[^"]*" lang="fa">[^<]*<\/a>/, "")).not.toMatch(/href="\/(privacy|terms|support)"/);
   });
 
-  it("the English home has the store button and the brand links to /en", () => {
+  it("the English home opens the web app, and the logo links to /en", () => {
     const markup = html(EnHome);
-    expect(markup).toContain("Download on the App Store");
-    expect(markup).toContain('class="brand" href="/en"');
+    expect(markup).toMatch(/href="https:\/\/app\.yebeyt\.com"><svg[^]*<\/svg>Play on the web<\/a>/);
+    expect(markup).toContain('class="s-logo" href="/en"');
   });
 
   it("the English terms link to the English privacy policy", () => {
