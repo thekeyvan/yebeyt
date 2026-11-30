@@ -242,4 +242,26 @@ struct ReaderModelTests {
         #expect(engine.seeks.isEmpty, "a seek here would send the audio back to the start of the couplet it is in")
         #expect(engine.isPlaying)
     }
+
+    // MARK: The fal's whole-ghazal view
+
+    @Test func theFalsListenRouteStartsTheRecitationAtTheFalCouplet() async throws {
+        let engines = FakeEngines()
+        let model = try await loaded(ReaderRoute(path: "/hafez/ghazal/sh3", mode: .scroll, highlight: 1, listen: true), engines: engines)
+        try await settle { engines.last != nil }
+        let engine = try #require(engines.last)
+        engine.events.ready()
+        try await settle { engine.isPlaying }
+        #expect(engine.seeks == [15.486])
+        #expect(model.highlight == 1)
+    }
+
+    @Test func theWholeGhazalOfTheFalPlaysNothingByItselfAndPlaysFromTheFalCouplet() async throws {
+        let engines = FakeEngines()
+        let model = try await loaded(ReaderRoute(path: "/hafez/ghazal/sh3", mode: .scroll, highlight: 2), engines: engines)
+        #expect(engines.made.isEmpty)
+        model.topIndex = 0  // the list is at the top, the play still starts at the fal's couplet
+        let engine = try await play(model, engines)
+        #expect(engine.seeks == [29.886])
+    }
 }

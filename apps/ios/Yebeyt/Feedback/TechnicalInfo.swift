@@ -43,6 +43,7 @@ enum ScreenName: String, Sendable, CaseIterable {
     case mosh = "مشاعره"
     case duel = "بازی رودررو"
     case challenge = "چالش"
+    case fal = "فال حافظ"
 
     init(_ tab: Tab) {
         switch tab {
@@ -90,6 +91,7 @@ enum ScreenName: String, Sendable, CaseIterable {
         case .mosh: self = .mosh
         case .duel: self = .duel
         case .challenge: self = .challenge
+        case .fal: self = .fal
         case .challengeRound(let game, _): self = game == .jigsaw ? .jigsaw : .poetGame
         case .quiz(let start):
             switch start {

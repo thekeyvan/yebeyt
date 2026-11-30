@@ -90,6 +90,8 @@ final class AppModel {
     var dailyMissing = false
     /// `-beytJigsawFails 1`: the جورچین round can't be made.
     var jigsawFails = false
+    /// `-beytFalPoem <n>`: the fal always draws this ghazal.
+    var falPoem: Int?
     #endif
 
     init(

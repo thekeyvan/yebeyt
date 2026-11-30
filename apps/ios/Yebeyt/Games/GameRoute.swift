@@ -20,6 +20,14 @@ enum QuizStart: Equatable, Sendable {
     }
 }
 
+/// Where the fal opens: the intro, the list of past fals, or a fal's result or its card to share.
+enum FalStart: Equatable, Hashable, Sendable {
+    case intro
+    case history
+    case result(String)
+    case share(String)
+}
+
 /// A game open in front of the tabs.
 enum GameRoute: Equatable, Identifiable, Sendable {
     case daily
@@ -35,6 +43,8 @@ enum GameRoute: Equatable, Identifiable, Sendable {
     case challenge(String)
     /// جورچین or حدس شاعر played first for a challenge that goes to these friends afterwards.
     case challengeRound(ChallengeGame, invite: [String])
+    /// «فال حافظ», over the tabs like a game.
+    case fal(FalStart)
 
     var id: String {
         switch self {
@@ -47,6 +57,7 @@ enum GameRoute: Equatable, Identifiable, Sendable {
         case .duel(let id): "duel \(id)"
         case .challenge(let code): "challenge \(code)"
         case .challengeRound(let game, let invite): "challengeRound \(game) \(invite)"
+        case .fal(let start): "fal \(start)"
         }
     }
 }

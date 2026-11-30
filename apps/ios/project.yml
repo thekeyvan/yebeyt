@@ -75,6 +75,7 @@ targets:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSPhotoLibraryAddUsageDescription: برای ذخیره‌ی کارت فالت توی عکس‌هات
         YebeytAPIURL: https://api.yebeyt.com
         GIDClientID: 461381422799-sfbege1fi9tirookg2rp7utukvdtathq.apps.googleusercontent.com
         CFBundleURLTypes:

@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// «فال حافظ»: «باز کن» opens a random Hafez ghazal in the whole-poem view (the fal has no flow of its own yet).
+/// «فال حافظ»: «باز کن» opens the fal's intro over the tabs (`FalHost`).
 struct FalCard: View {
     @Environment(AppModel.self) private var app
-    @Environment(Library.self) private var library
 
     var body: some View {
-        Button { Task { await open() } } label: {
+        Button { app.play(.fal(.intro)) } label: {
             HStack(spacing: 14) {
                 LineIcon(shape: BookIcon(), size: 26, lineWidth: 2, fill: nil)
                     .foregroundStyle(Tokens.Colors.ink)
@@ -34,11 +33,5 @@ struct FalCard: View {
         .accessibilityLabel("فال حافظ، باز کن")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("fal")
-    }
-
-    private func open() async {
-        guard let hafez = library.book(path: "/hafez"), let index = try? await library.index(of: hafez),
-              let ghazal = index.poems(in: hafez.mainSection.id).randomElement() else { return }
-        app.openReader(ReaderRoute(path: ghazal.path, mode: .scroll))
     }
 }

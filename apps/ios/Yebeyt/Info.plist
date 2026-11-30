@@ -42,6 +42,8 @@
 		<string>tg</string>
 		<string>whatsapp</string>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>برای ذخیره‌ی کارت فالت توی عکس‌هات</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Lalezar-Regular.ttf</string>

@@ -28,6 +28,8 @@ struct YebeytApp: App {
     @State private var messages: MessagesCenter
     @State private var friendGames: FriendGames
     @State private var resolver: CoupletResolver
+    @State private var falHistory: FalHistory
+    private let falReadings: FalReadings
     #if DEBUG
     private let showsStickers: Bool
     private let feedbackOpen: FeedbackLaunchOptions.Open?
@@ -77,11 +79,12 @@ struct YebeytApp: App {
         showsStickers = options.route == .stickers
         let screens = options.destinations(in: library)
         let appModel = AppModel(
-            tab: options.tab ?? (options.route?.isMe == true ? .me : options.route.map(\.isGames) == true ? .games : screens.isEmpty ? .home : .explore),
+            tab: options.tab ?? (options.route?.isMe == true ? .me : options.route.map(\.isGames) == true ? .games : screens.isEmpty && options.route?.isFal != true ? .home : .explore),
             unreadCount: options.unread ?? 0, reader: options.reader, homePath: options.homePath, explorePath: screens, gamesPath: options.gamesPath,
             mePath: options.mePath, game: options.game
         )
         appModel.autoplay = options.autoplay
+        appModel.falPoem = options.falPoem
         appModel.dailyMissing = options.dailyMissing
         appModel.jigsawFails = options.jigsawFails
         appModel.leaderboardStart = options.board
@@ -90,11 +93,20 @@ struct YebeytApp: App {
         appModel.sectionStart = options.empty?.sectionStart ?? ""
         appModel.divanStart = options.empty?.divanStart ?? ""
         let stats = options.today.map { today in GameStats(now: { today.noon }) } ?? GameStats()
+        let falHistory = FalHistory()
+        if let count = options.seedFals { falHistory.seed(count: count, paths: LaunchOptions.sampleFalPaths, today: stats.today) }
         options.empty?.seed(stats: stats, deck: gameDeck)
         #else
         let appModel = AppModel()
         let stats = GameStats()
+        let falHistory = FalHistory()
         #endif
+        _falHistory = State(initialValue: falHistory)
+        do {
+            falReadings = try FalReadings(bundle: .main)
+        } catch {
+            fatalError("The bundled fal readings are unreadable: \(error)")  // a packaging bug, not a runtime condition
+        }
         _model = State(initialValue: appModel)
         _gameStats = State(initialValue: stats)
         let accounts = AccountSetup(stats: stats)
@@ -175,6 +187,8 @@ struct YebeytApp: App {
                 .environment(messages)
                 .environment(friendGames)
                 .environment(resolver)
+                .environment(falHistory)
+                .environment(\.falReadings, falReadings)
                 .environment(accounts.session)
                 .environment(accounts.account)
                 .environment(accounts.pictures)

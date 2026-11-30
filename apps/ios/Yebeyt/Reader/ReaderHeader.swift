@@ -42,12 +42,12 @@ struct ReaderHeader: View {
 
     private var title: some View {
         VStack(spacing: 0) {
-            Text(model.content?.title ?? " ")
+            Text(model.highlight == nil ? model.content?.title ?? " " : "کل غزل")
                 .font(.title(20))
                 .lineLimit(1)
                 .foregroundStyle(theme.foreground)
                 .accessibilityIdentifier("readerTitle")
-            Text(model.content?.subtitle ?? " ")
+            Text(subtitle)
                 .font(.ui(12))
                 .lineLimit(1)
                 .foregroundStyle(theme.secondary)
@@ -56,6 +56,12 @@ struct ReaderHeader: View {
                 .accessibilityAddTraits(openPoet == nil ? [] : .isButton)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// The fal's whole-ghazal view says which ghazal and that it is the fal's: «حافظ · غزل ۲۵۵ · فال تو».
+    private var subtitle: String {
+        guard model.highlight != nil, let content = model.content else { return model.content?.subtitle ?? " " }
+        return "\(content.poet) · \(content.title) · فال تو"
     }
 
     /// Where the title and the subtitle will be, while the poem comes.

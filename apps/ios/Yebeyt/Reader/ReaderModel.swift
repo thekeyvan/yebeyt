@@ -60,6 +60,9 @@ final class ReaderModel {
         textSheetOpen = route.textSheet
     }
 
+    /// The fal's couplet, when the reader was opened from the fal.
+    var highlight: Int? { route.highlight }
+
     var couplets: [Couplet] { content?.poem.couplets ?? [] }
     var path: String { route.path }
 
@@ -89,6 +92,7 @@ final class ReaderModel {
             self.player = player
             phase = .loaded
             await player.prefetch()
+            if route.listen, let start = route.highlight, player.isAvailable { player.toggle(startingAt: start) }
         } catch {
             phase = PoetryError.isMissing(error) ? .missing : .failed
         }
@@ -126,7 +130,7 @@ final class ReaderModel {
     /// The play button: starts the recitation at the couplet being shown (the page, or the top of the list), or
     /// pauses and resumes it.
     func togglePlayback() {
-        player?.toggle(startingAt: actionIndex)
+        player?.toggle(startingAt: highlight ?? actionIndex)
     }
 
     /// Couplet mode at a couplet, from the whole-poem list or the lifted couplet's menu.

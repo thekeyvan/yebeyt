@@ -21,6 +21,9 @@ import Foundation
 /// `EmptyGameFailed`, `EmptyBoardNoPoints`, `EmptyBoardNoFriends`, `EmptyBoardNewWeek`, `EmptyBadges`, `EmptyLobbyNoFriends`,
 /// `EmptyGamesFriends`, `EmptyChallengeGone`, and for friends, messages and me `EmptyPeopleNone`, `EmptyRequests`, `EmptyFriends`, `EmptyInbox`, `EmptyInboxGuest`,
 /// `EmptyChatNew`, `EmptySharedDivan`, `EmptyPickerSheet`, `EmptyDivan`, `EmptyDivanNone`, `EmptyDivanOffline`, `EmptyProfileGuest`, `EmptyInviteNoName`) forces the condition of that board's empty screen with the fake backends (see `EmptyBoard`). `-beytRoute search:` opens the search with nothing typed.
+/// The fal: `-beytRoute fal|fal-result|fal-ghazal|fal-share|fal-history` open «فال حافظ» (the intro, a result, the whole ghazal
+/// with the fal couplet marked, the card to share, the past fals) over the کاوش tab; `-beytFalPoem <n>` makes it always draw
+/// that ghazal (255 for the routes that show one), and `-beytSeedFals <n>` first keeps n past fals on different days.
 /// Values that don't parse are ignored.
 struct LaunchOptions {
     enum Route: Equatable {
@@ -55,6 +58,11 @@ struct LaunchOptions {
         case person(String)
         case leaderboard
         case friends
+        case fal
+        case falResult
+        case falGhazal
+        case falShare
+        case falHistory
 
         init?(_ text: String) {
             let (name, value) = text.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
@@ -84,6 +92,11 @@ struct LaunchOptions {
             case ("people", let text): self = .people(text ?? "")
             case ("leaderboard", nil): self = .leaderboard
             case ("friends", nil): self = .friends
+            case ("fal", nil): self = .fal
+            case ("fal-result", nil): self = .falResult
+            case ("fal-ghazal", nil): self = .falGhazal
+            case ("fal-share", nil): self = .falShare
+            case ("fal-history", nil): self = .falHistory
             case ("person", let username?) where !username.isEmpty: self = .person(username)
             case ("poem", let path?) where Self.isPath(path): self = .poem(path)
             case ("book", let path?) where Self.isPath(path): self = .book(path)
@@ -101,6 +114,14 @@ struct LaunchOptions {
         var isMe: Bool {
             switch self {
             case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends: true
+            default: false
+            }
+        }
+
+        /// The route opens the fal over the کاوش tab.
+        var isFal: Bool {
+            switch self {
+            case .fal, .falResult, .falGhazal, .falShare, .falHistory: true
             default: false
             }
         }
@@ -123,6 +144,10 @@ struct LaunchOptions {
     private let meaning: String?
     private let hold: Int?
     private let play: Int?
+    /// `-beytFalPoem <n>`: the ghazal the fal draws.
+    private(set) var falPoem: Int?
+    /// `-beytSeedFals <n>`: past fals to keep first.
+    private(set) var seedFals: Int?
     /// `-beytBoard league|friends|global`: the tab of رده‌بندی that opens first.
     private(set) var board: LeaderboardModel.Tab
     /// `-beytStub 1`: گوش کن plays canned recitations instead of asking Ganjoor.
@@ -154,6 +179,8 @@ struct LaunchOptions {
         meaning = (values["beytMeaning"] as? String) ?? (values["beytMeaning"] as? Int).map(String.init)
         hold = number("beytHold")
         play = number("beytPlay")
+        falPoem = number("beytFalPoem")
+        seedFals = number("beytSeedFals")
         board = switch values["beytBoard"] as? String {
         case "friends": .friends
         case "global": .global
@@ -168,9 +195,12 @@ struct LaunchOptions {
         empty = EmptyBoard(values)
     }
 
+    /// The ghazals `-beytSeedFals` makes its past fals of, newest first.
+    static let sampleFalPaths = [255, 184, 4, 104, 7, 90, 301, 12].map { "/hafez/ghazal/sh\($0)" }
+
     @MainActor static let savedStateKeys = [
         ReaderMarks.defaultsKey, ReaderMarks.divanKey, ReadingProgress.defaultsKey, Follows.defaultsKey, HomeModel.defaultsKey, GameStats.defaultsKey, GameStats.ownerKey, GameStats.claimedKey,
-        PrivacyStore.defaultsKey, PrivacyStore.unsentKey, AvatarStore.defaultsKey, AvatarStore.unsentKey, Achievements.defaultsKey,
+        FalHistory.defaultsKey, PrivacyStore.defaultsKey, PrivacyStore.unsentKey, AvatarStore.defaultsKey, AvatarStore.unsentKey, Achievements.defaultsKey,
         FeedbackSettings.shakeKey,
     ]
 
@@ -192,6 +222,7 @@ struct LaunchOptions {
         case .section(let path): return library.section(path: path).map { [.library, .book($0.book.id), .section(book: $0.book.id, section: $0.section.id)] } ?? []
         case .stickers, .poem, .gamesCatalog, .daily, .jigsaw, .jigsawResult, .jigsawWrong, .roundEnd, .poetGame, .second, .bookGame, .match, .listen, nil: return []
         case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends, .people, .person, .leaderboard: return []
+        case .fal, .falResult, .falGhazal, .falShare, .falHistory: return []
         }
     }
 
@@ -242,9 +273,16 @@ struct LaunchOptions {
         case .bookGame: .quiz(.book)
         case .match: .match
         case .listen: .quiz(.listen)
+        case .fal: .fal(.intro)
+        case .falResult, .falGhazal: .fal(.result(falPath))
+        case .falShare: .fal(.share(falPath))
+        case .falHistory: .fal(.history)
         default: nil
         }
     }
+
+    /// The ghazal the fal routes show: `-beytFalPoem`, else 255.
+    var falPath: String { "/hafez/ghazal/sh\(falPoem ?? 255)" }
 
     /// What the game plays by itself before it is shown.
     var autoplay: GameAutoplay {
@@ -262,6 +300,7 @@ struct LaunchOptions {
 
     /// The reader to open at launch, when the route is a poem.
     var reader: ReaderRoute? {
+        if route == .falGhazal { return ReaderRoute(path: falPath, couplet: 0, mode: .scroll, highlight: 0) }
         guard case .poem(let path) = route else { return nil }
         return ReaderRoute(path: path, couplet: couplet ?? 0, mode: mode ?? .couplet, textSheet: sheet == "text", meaning: meaning == "1", hold: hold)
     }

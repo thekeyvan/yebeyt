@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Paper with dots on a grid, like the sheet behind a sticker. A dot sits in the middle of each grid cell.
 struct DottedPaper: View {
+    var paper = Tokens.Colors.paper
+    var dot = Tokens.Colors.dot
+
     var body: some View {
         Canvas { context, size in
             let grid = Tokens.Sticker.Dots.grid
@@ -13,9 +16,9 @@ struct DottedPaper: View {
                     dots.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
                 }
             }
-            context.fill(dots, with: .color(Tokens.Colors.dot))
+            context.fill(dots, with: .color(dot))
         }
-        .background(Tokens.Colors.paper)
+        .background(paper)
         .accessibilityHidden(true)
     }
 }

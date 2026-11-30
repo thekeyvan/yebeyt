@@ -46,16 +46,27 @@ struct WholePoemView: View {
                 )
             }
         }
-        .overlay(alignment: .bottom) { bar.padding(.bottom, 24) }
+        .overlay(alignment: .bottom) {
+            if model.highlight == nil { bar.padding(.bottom, 24) } else if let player = model.player, player.isAvailable {
+                FalListenBar(player: player, count: model.couplets.count) { model.togglePlayback() }.padding(.horizontal, 16).padding(.bottom, 26)
+            }
+        }
     }
 
     private func row(_ index: Int, settings: TextSettings) -> some View {
         let active = model.player?.activeCouplet == index && model.player?.state != .idle
-        return CoupletText(couplet: model.couplets[index], settings: settings, size: settings.listSize, factor: settings.listFactor, color: settings.theme.foreground)
+        let fal = model.highlight == index
+        return falMarked(fal) {
+            VStack(spacing: 0) {
+                if fal { Text("بیتِ فالت").font(.ui(11, weight: .bold)).foregroundStyle(Tokens.Colors.fire).padding(.top, 2) }
+                CoupletText(couplet: model.couplets[index], settings: settings, size: settings.listSize, factor: settings.listFactor, color: fal ? Tokens.Colors.ink : settings.theme.foreground)
+            }
+        }
             .accessibilityIdentifier("couplet-\(index)")
             .onAppear { if index == model.couplets.count - 1 { model.markReachedEnd() } }
             .padding(.horizontal, 10)
-            .background(RoundedRectangle(cornerRadius: 14).fill(active ? Tokens.Colors.lapis.opacity(0.12) : .clear))
+            .background(RoundedRectangle(cornerRadius: 14).fill(fal ? FalPalette.amberTint : active ? Tokens.Colors.lapis.opacity(0.12) : .clear))
+            .overlay { if fal { RoundedRectangle(cornerRadius: 14).strokeBorder(Tokens.Colors.amber, lineWidth: 2) } }
             .padding(.horizontal, -10)
             .contentShape(Rectangle())
             .onTapGesture { model.openCouplet(index) }
@@ -67,6 +78,11 @@ struct WholePoemView: View {
                     Color.clear.preference(key: RowFramesKey.self, value: [CoupletPaging.Row(index: index, minY: frame.minY, maxY: frame.maxY)])
                 }
             }
+    }
+
+    /// The fal's couplet is one thing for VoiceOver, with its label: «بیتِ فالت، …».
+    @ViewBuilder private func falMarked(_ marked: Bool, @ViewBuilder _ content: () -> some View) -> some View {
+        if marked { content().accessibilityElement(children: .combine) } else { content() }
     }
 
     /// Lapis then fire: the two small squares between couplets.

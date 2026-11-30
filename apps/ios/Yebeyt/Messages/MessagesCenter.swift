@@ -186,9 +186,18 @@ final class MessagesCenter {
     /// Sends a text to a person without leaving the screen: finds or makes the chat, then sends. A chat that is open
     /// gets the message from the live event. Returns the line to show when it could not be sent.
     func sendText(_ text: String, to username: String) async -> String? {
+        await send(.text(text), to: username)
+    }
+
+    /// The same for a couplet (the fal's card), by its key.
+    func sendCouplet(key: String, to username: String) async -> String? {
+        await send(.couplet(key: key, note: nil), to: username)
+    }
+
+    private func send(_ content: OutgoingMessage.Content, to username: String) async -> String? {
         do {
             let conversation = try await session.authorized { try await self.session.api.openConversation(username: username, token: $0) }
-            let outgoing = OutgoingMessage(clientId: UUID().uuidString.lowercased(), content: .text(text))
+            let outgoing = OutgoingMessage(clientId: UUID().uuidString.lowercased(), content: content)
             _ = try await session.authorized { try await self.session.api.sendMessage(outgoing, conversation: conversation.id, token: $0) }
             return nil
         } catch let error as APIError {

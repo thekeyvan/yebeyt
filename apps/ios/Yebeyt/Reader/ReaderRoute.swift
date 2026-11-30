@@ -14,6 +14,10 @@ struct ReaderRoute: Equatable, Identifiable, Sendable {
     var textSheet = false
     var meaning = false
     var hold: Int?
+    /// The fal's couplet: marked «بیتِ فالت» in the whole-poem list, and the recitation starts from it.
+    var highlight: Int?
+    /// The recitation starts by itself, from `highlight` (the fal's «بشنو»).
+    var listen = false
 
     var id: String { path }
 }
