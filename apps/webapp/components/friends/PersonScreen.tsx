@@ -18,11 +18,11 @@ import { WithServices } from "../me/WithServices";
 import { Screen } from "../shell/Screen";
 import { Button } from "../ui/Button";
 import { toast } from "../ui/Toast";
-import { Busy, Note } from "./chrome";
+import { Busy } from "./chrome";
 import { PersonMenu } from "./PersonMenu";
 import { useFriendAsk } from "./useFriendAsk";
 import { NotFoundState } from "../empty/NotFoundState";
-import { OfflineState, offlineLine } from "../empty/OfflineState";
+import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
 /**
  * Another person's page: Profile without the private parts (Friends/PersonScreen.swift). Face, name, @username, «<n> دوست», the league, then the button of the
@@ -70,9 +70,9 @@ function Person({ services, username }: { services: Services; username: string }
       }
     >
       {missing ? (
-        <NotFoundState back="/" title="این آدم پیدا نشد" titleTestId="person-not-found" />
+        <NotFoundState back="/people" title="این آدم پیدا نشد" titleTestId="person-not-found" />
       ) : phase.kind === "failed" ? (
-        <OfflineState message={offlineLine("این صفحه", "باز نمی‌شه")} retry={() => void model.load()} />
+        <LoadFailed phase={phase} offlineMessage={offlineLine("این صفحه", "باز نمی‌شه")} retry={() => void model.load()} />
       ) : phase.kind === "loading" && status !== "guest" ? (
         <Busy />
       ) : (

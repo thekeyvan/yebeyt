@@ -39,8 +39,8 @@ private struct PersonScreenBody: View {
                 case .notFound:
                     NotFoundState(title: "این آدم پیدا نشد").padding(.top, 24)
                         .accessibilityIdentifier("personNotFound")
-                case .failed:
-                    OfflineState(message: OfflineState.line("این صفحه", comes: "باز نمی‌شه")) { retries += 1 }
+                case .failed(let message):
+                    LoadFailed(offline: model.failedOffline, message: message, offlineMessage: OfflineState.line("این صفحه", comes: "باز نمی‌شه")) { retries += 1 }
                 case .loaded:
                     if let profile = model.profile { page(profile) }
                 }

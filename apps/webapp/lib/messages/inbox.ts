@@ -1,4 +1,5 @@
-import { messageOf, type Api } from "../account/api";
+import type { Api } from "../account/api";
+import { failedPhase } from "../friends/failure";
 import { loaded, loading, type Phase } from "../friends/models";
 import { contains, normalize } from "../library/normalize";
 import { Store } from "../reader/store";
@@ -55,7 +56,7 @@ export class InboxModel extends Store<State> {
       if (this.snapshot().phase.kind !== "loaded" || older.length === 0) this.nextCursor = page.nextCursor ?? undefined;
       this.update({ rows: [...page.items, ...older], phase: loaded, hasMore: this.nextCursor !== undefined });
     } catch (error) {
-      if (this.snapshot().rows.length === 0) this.update({ phase: { kind: "failed", message: messageOf(error) } });
+      if (this.snapshot().rows.length === 0) this.update({ phase: failedPhase(error) });
     }
   }
 

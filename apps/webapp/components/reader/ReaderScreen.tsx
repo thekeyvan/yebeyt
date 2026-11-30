@@ -9,7 +9,7 @@ import { useTextSettings } from "../../lib/reader/browser";
 import { keyStep } from "../../lib/reader/paging";
 import { routeURL, type ReaderRoute } from "../../lib/reader/route";
 import { useStartGame } from "../games/useStartGame";
-import { ReaderLoadingShape, ReaderOffline } from "./ReaderEmpty";
+import { ReaderLoadingShape, ReaderMissing, ReaderOffline } from "./ReaderEmpty";
 import { CoupletMode } from "./CoupletMode";
 import { HoldMenu } from "./HoldMenu";
 import { PlayerBar } from "./PlayerBar";
@@ -105,6 +105,7 @@ export function ReaderScreen({ route, modal }: { route: ReaderRoute; modal: bool
         <div className="relative min-h-0 flex-1">
           {reader.phase === "loading" && <ReaderLoadingShape theme={theme} dark={settings.theme === "dark"} retry={reader.retry} />}
           {reader.phase === "failed" && <ReaderOffline theme={theme} retry={reader.retry} />}
+          {reader.phase === "missing" && <ReaderMissing theme={theme} close={close} />}
           {loaded && reader.mode === "couplet" && <CoupletMode reader={reader} settings={settings} />}
           {loaded && reader.mode === "scroll" && <WholePoem reader={reader} settings={settings} />}
           {loaded && reader.mode === "couplet" && <ProgressRail index={reader.index} count={reader.couplets.length} secondary={theme.secondary} track={theme.track} />}

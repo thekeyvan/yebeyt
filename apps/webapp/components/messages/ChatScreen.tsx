@@ -28,7 +28,7 @@ import { NewMessageAnnouncer } from "./NewMessageAnnouncer";
 import { CoupletPickerSheet } from "./CoupletPickerSheet";
 import { useChatScroll } from "./useChatScroll";
 import { useMessageActions } from "./useMessageActions";
-import { OfflineState, offlineLine } from "../empty/OfflineState";
+import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
 /** The chat with one person, by their username (Messages/ChatScreen.swift). A guest gets the gate; a person who takes no messages from me says so. */
 export function ChatScreen({ username }: { username: string }) {
@@ -148,7 +148,7 @@ function ChatView({ chat, services }: { chat: ChatModel; services: Services }) {
         data-testid="chat-list"
         className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-[18px] pt-1.5 pb-2"
       >
-        {phase.kind === "failed" && entries.length === 0 && <OfflineState message={offlineLine("این گفتگو", "باز نمی‌شه")} retry={() => void chat.load()} />}
+        {phase.kind === "failed" && entries.length === 0 && <LoadFailed phase={phase} offlineMessage={offlineLine("این گفتگو", "باز نمی‌شه")} retry={() => void chat.load()} />}
         {phase.kind === "failed" && entries.length > 0 && (
           <div className="flex flex-col items-center gap-2 pt-10">
             <Note>{phase.message}</Note>

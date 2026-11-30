@@ -1,4 +1,5 @@
 import { ApiError, messageOf, type Api } from "../account/api";
+import { failedPhase } from "./failure";
 import { Store } from "../reader/store";
 import type { FriendsCenter } from "./center";
 import { friendToast, requires, resultOf, type FriendAction } from "./friendship";
@@ -45,7 +46,7 @@ export class PersonModel extends Store<State> {
       this.update({ profile: await this.api.profile(this.username), phase: loaded });
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) this.update({ phase: { kind: "notFound" } });
-      else if (!this.snapshot().profile) this.update({ phase: { kind: "failed", message: messageOf(error) } });
+      else if (!this.snapshot().profile) this.update({ phase: failedPhase(error) });
     }
   }
 

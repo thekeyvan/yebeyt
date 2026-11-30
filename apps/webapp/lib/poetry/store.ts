@@ -12,6 +12,9 @@ export class PoetryError extends Error {
   }
 }
 
+/** The poem, book or poet is not there (a bad link, or Ganjoor's 404), as opposed to a failure that trying again may mend. */
+export const isMissing = (error: unknown): boolean => error instanceof PoetryError && error.kind === "notFound";
+
 /** The files `tools/ganjoor/build.py` wrote: the browser fetches them from /data, the server reads them from disk. */
 export type BundledSource = {
   poets(): Promise<PoetsFile>;

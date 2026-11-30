@@ -41,8 +41,8 @@ private struct FriendsScreenBody: View {
         switch model.phase {
         case .loading:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
-        case .failed:
-            OfflineState(message: OfflineState.line("دوستات")) { retries += 1 }
+        case .failed(let message):
+            LoadFailed(offline: model.failedOffline, message: message, offlineMessage: OfflineState.line("دوستات")) { retries += 1 }
         case .loaded where blocked.visible(model.people).isEmpty:
             Text("هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.")
                 .font(.ui(14)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center)

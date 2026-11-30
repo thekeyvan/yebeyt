@@ -303,7 +303,7 @@ test.describe("the empty states, round A", () => {
 
   test("EmptyPoemOffline", async ({ page }) => {
     await page.goto("/poem/saadi/divan/ghazal/sh12");
-    await expect(page.getByRole("heading", { name: "این شعر هنوز روی گوشیت نیست" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "این شعر هنوز اینجا نیست" })).toBeVisible();
     await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
     for (const book of ["دیوان حافظ", "رباعیات خیام", "دوبیتی‌های باباطاهر"]) await expect(page.getByRole("link", { name: book })).toBeVisible();
     await keep(page, "EmptyPoemOffline");

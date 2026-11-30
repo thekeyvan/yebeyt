@@ -60,8 +60,8 @@ private struct LeaderboardScreenBody: View {
         switch model.phase(of: model.tab) {
         case .loading:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-        case .failed:
-            OfflineState(message: OfflineState.line("رده‌بندی", comes: "نمیاد")) { retries += 1 }
+        case .failed(let message):
+            LoadFailed(offline: model.offlineTabs.contains(model.tab), message: message, offlineMessage: OfflineState.line("رده‌بندی", comes: "نمیاد")) { retries += 1 }
                 .accessibilityIdentifier("boardFailed")
         case .loaded:
             switch model.tab {

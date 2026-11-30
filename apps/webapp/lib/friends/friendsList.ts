@@ -1,4 +1,5 @@
-import { messageOf, type Api } from "../account/api";
+import type { Api } from "../account/api";
+import { failedPhase } from "./failure";
 import { Store } from "../reader/store";
 import type { BlockedPeople } from "./blockedPeople";
 import { loaded, loading, type FoundPerson, type Phase, type PersonShort } from "./models";
@@ -61,7 +62,7 @@ export class FriendsListModel extends Store<State> {
       this.set({ people: [...this.snapshot().people, ...asFriends(page.items.filter((person) => !known.has(person.username)))], phase: loaded });
       this.nextCursor = page.nextCursor ?? undefined;
     } catch (error) {
-      if (cursor === undefined) this.set({ ...this.snapshot(), phase: { kind: "failed", message: messageOf(error) } });
+      if (cursor === undefined) this.set({ ...this.snapshot(), phase: failedPhase(error) });
     }
   }
 }

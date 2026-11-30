@@ -10,10 +10,10 @@ import { ScreenHeader, SearchBox } from "../library/chrome";
 import { NothingFound } from "../library/rows";
 import { Screen } from "../shell/Screen";
 import { WithServices } from "../me/WithServices";
-import { Busy, Note } from "./chrome";
+import { Busy } from "./chrome";
 import { PeopleCard, PersonRow } from "./PersonRow";
 import { useFriendAsk } from "./useFriendAsk";
-import { OfflineState, offlineLine } from "../empty/OfflineState";
+import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
 /** «پیدا کردن دوست»: a field for a username and the people found, each with the button of its friendship (Friends/PeopleScreen.swift). `initial` is what the field starts with (`?q=`). */
 export function PeopleScreen({ initial }: { initial: string }) {
@@ -59,7 +59,7 @@ function People({ services, initial }: { services: Services; initial: string }) 
           placeholder="نام کاربری…"
         />
         {phase.kind === "failed" ? (
-          <OfflineState message={offlineLine("جستجوی دوست", "نمی‌شه")} retry={() => search(latest.current)} />
+          <LoadFailed phase={phase} offlineMessage={offlineLine("جستجوی دوست", "نمی‌شه")} retry={() => search(latest.current)} />
         ) : phase.kind === "loading" && visible.length === 0 ? (
           <Busy />
         ) : phase.kind === "loaded" && visible.length === 0 ? (

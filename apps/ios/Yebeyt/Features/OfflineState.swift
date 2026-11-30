@@ -28,3 +28,28 @@ struct OfflineState: View {
         .accessibilityIdentifier("offlineState")
     }
 }
+
+/// A failed load of a screen that needs the server: «اینترنت نیست» (`OfflineState`) when the connection or the server failed
+/// (`APIError.isOffline`), else the refusal's own line («فقط با دوستات می‌شه دیوان مشترک داشت») with «دوباره».
+struct LoadFailed: View {
+    let offline: Bool
+    /// The line of the refusal, as the model has it.
+    let message: String
+    /// What the offline screen says for this screen.
+    let offlineMessage: String
+    let retry: () -> Void
+
+    var body: some View {
+        if offline {
+            OfflineState(message: offlineMessage, retry: retry)
+        } else {
+            VStack(spacing: 10) {
+                Text(message).font(.ui(14)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center)
+                Button("دوباره", action: retry).font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
+            .accessibilityIdentifier("loadFailed")
+        }
+    }
+}

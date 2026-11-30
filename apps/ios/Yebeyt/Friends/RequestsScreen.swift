@@ -39,8 +39,8 @@ struct RequestsScreen: View {
         switch requests.phase {
         case .loading:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
-        case .failed:
-            OfflineState(message: OfflineState.line("درخواست‌های دوستی")) { retries += 1 }
+        case .failed(let message):
+            LoadFailed(offline: requests.failedOffline, message: message, offlineMessage: OfflineState.line("درخواست‌های دوستی")) { retries += 1 }
         case .loaded:
             if requests.incoming.isEmpty, requests.outgoing.isEmpty {
                 Text(FriendCopy.noRequests).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)

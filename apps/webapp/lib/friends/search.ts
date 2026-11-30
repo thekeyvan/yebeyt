@@ -1,4 +1,4 @@
-import { messageOf } from "../account/api";
+import { failedPhase } from "./failure";
 import { Store } from "../reader/store";
 import type { FriendsCenter } from "./center";
 import { friendToast, requires, resultOf, type FriendAction } from "./friendship";
@@ -50,7 +50,7 @@ export class PeopleSearchModel extends Store<State> {
           const found = await this.api.searchUsers(query);
           if (run === this.run) this.update({ people: found, phase: { kind: "loaded" } });
         } catch (error) {
-          if (run === this.run) this.update({ people: [], phase: { kind: "failed", message: messageOf(error) } });
+          if (run === this.run) this.update({ people: [], phase: failedPhase(error) });
         }
         done();
       }, this.debounce);

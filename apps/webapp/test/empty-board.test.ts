@@ -56,3 +56,32 @@ describe("the library's «شاید منظورت … بود؟»", () => {
     expect(library.suggestion("زززز")).toBeUndefined();
   });
 });
+
+describe("what counts as «اینترنت نیست»", () => {
+  it("is the connection and the server, not an answer to the request", async () => {
+    const { ApiError, isOffline } = await import("../lib/account/api");
+    expect(isOffline(new ApiError(0))).toBe(true);
+    expect(isOffline(new ApiError(500))).toBe(true);
+    expect(isOffline(new ApiError(503, "busy"))).toBe(true);
+    expect(isOffline(new ApiError(403, "forbidden"))).toBe(false);
+    expect(isOffline(new ApiError(404, "not_found"))).toBe(false);
+    expect(isOffline(new ApiError(429, "rate_limited"))).toBe(false);
+    expect(isOffline(new Error("x"))).toBe(false);
+  });
+
+  it("is carried by the failed phase, and a refusal keeps its own line", async () => {
+    const { ApiError } = await import("../lib/account/api");
+    const { failedPhase } = await import("../lib/friends/failure");
+    expect(failedPhase(new ApiError(0))).toEqual({ kind: "failed", message: new ApiError(0).persianMessage, offline: true });
+    expect(failedPhase(new ApiError(403, "forbidden"), "فقط با دوستات می‌شه دیوان مشترک داشت")).toEqual({ kind: "failed", message: "فقط با دوستات می‌شه دیوان مشترک داشت", offline: false });
+  });
+});
+
+describe("a poem that is not there", () => {
+  it("is missing for a bad path or a 404, not for no internet or a busy server", async () => {
+    const { PoetryError, isMissing } = await import("../lib/poetry/store");
+    expect(isMissing(new PoetryError("notFound", "/hafez/nothing/sh9"))).toBe(true);
+    expect(isMissing(new PoetryError("badStatus", "/hafez/ghete/sh1", 503))).toBe(false);
+    expect(isMissing(new TypeError("Failed to fetch"))).toBe(false);
+  });
+});

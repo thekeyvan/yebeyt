@@ -13,6 +13,8 @@ final class FriendRequestsModel {
     private(set) var incoming: [FriendRequest] = []
     private(set) var outgoing: [FriendRequest] = []
     private(set) var phase = Phase.loading
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     private(set) var incomingCount = 0 {
         didSet { if incomingCount != oldValue { onCountChange?(incomingCount) } }
     }
@@ -45,7 +47,10 @@ final class FriendRequestsModel {
             incomingCount = received.count
             phase = .loaded
         } catch {
-            if phase != .loaded { phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse)) }
+            if phase != .loaded {
+                failedOffline = (error as? APIError)?.isOffline ?? false
+                phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse))
+            }
         }
     }
 

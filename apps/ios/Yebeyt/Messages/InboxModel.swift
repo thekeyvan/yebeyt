@@ -14,6 +14,8 @@ final class InboxModel {
 
     private(set) var rows: [ConversationItem] = []
     private(set) var phase = Phase.loading
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     private(set) var isLoadingMore = false
     var query = ""
     /// The inbox is showing: a reconnect reads it again.
@@ -46,7 +48,10 @@ final class InboxModel {
             rows = page.items + older
             phase = .loaded
         } catch let error as APIError {
-            if rows.isEmpty { phase = .failed(error.persianMessage) }
+            if rows.isEmpty {
+                failedOffline = error.isOffline
+                phase = .failed(error.persianMessage)
+            }
         } catch {}
     }
 

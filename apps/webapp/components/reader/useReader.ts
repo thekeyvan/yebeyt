@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "../ui/Toast";
 import { poetryStore } from "../../lib/poetry/browser";
 import type { Poem } from "../../lib/poetry/models";
+import { isMissing } from "../../lib/poetry/store";
 import { clamp } from "../../lib/reader/paging";
 import { audioEngine } from "../../lib/reader/audio";
 import { RecitationPlayer } from "../../lib/reader/player";
@@ -17,7 +18,7 @@ export type ReaderContent = { poem: Poem; poet: string; title: string; subtitle:
  * hold menu and the recitation. The views only draw it and call its methods.
  */
 export function useReader(initial: ReaderRoute) {
-  const [phase, setPhase] = useState<"loading" | "failed" | "loaded">("loading");
+  const [phase, setPhase] = useState<"loading" | "failed" | "missing" | "loaded">("loading");
   const [attempt, setAttempt] = useState(0);
   const [content, setContent] = useState<ReaderContent>();
   const [player, setPlayer] = useState<RecitationPlayer>();
@@ -68,8 +69,8 @@ export function useReader(initial: ReaderRoute) {
         setPlayer(made);
         setPhase("loaded");
         void made.prefetch();
-      } catch {
-        if (current) setPhase("failed");
+      } catch (error) {
+        if (current) setPhase(isMissing(error) ? "missing" : "failed");
       }
     })();
     return () => {

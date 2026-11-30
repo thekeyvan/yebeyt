@@ -47,6 +47,30 @@ struct ReaderModelTests {
         #expect(model.index == 8)
     }
 
+    @Test func theReaderSaysMissingForA404AndABadPathAndFailedForNoInternet() async throws {
+        let store = try makeStore()
+        let url = "https://raw.githubusercontent.com/ganjoor/ganjoor-data/\(store.sha)/poets/hafez/ghete/sh1.json"
+
+        StubURLProtocol.reset([url: (404, Data())])
+        let gone = ReaderModel(route: ReaderRoute(path: "/hafez/ghete/sh1"))
+        await gone.load(using: store)
+        #expect(gone.phase == .missing)
+
+        let badPath = ReaderModel(route: ReaderRoute(path: "/hafez/../x"))
+        await badPath.load(using: store)
+        #expect(badPath.phase == .missing)
+
+        StubURLProtocol.reset()
+        let offline = ReaderModel(route: ReaderRoute(path: "/hafez/ghete/sh1"))
+        await offline.load(using: store)
+        #expect(offline.phase == .failed)
+
+        StubURLProtocol.reset([url: (503, Data())])
+        let busy = ReaderModel(route: ReaderRoute(path: "/hafez/ghete/sh1"))
+        await busy.load(using: store)
+        #expect(busy.phase == .failed)
+    }
+
     @Test func aFailedLoadIsFailedAndCanBeRetried() async throws {
         StubURLProtocol.reset()
         let model = ReaderModel(route: ReaderRoute(path: "/hafez/ghete/sh1"))

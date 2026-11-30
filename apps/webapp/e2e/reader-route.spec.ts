@@ -152,12 +152,12 @@ test.describe("a poem that is not bundled", () => {
     await expect(page.getByTestId("reader-subtitle")).toHaveText("حافظ · قطعات");
   });
 
-  test("says «این شعر هنوز روی گوشیت نیست» when it cannot load, and «دوباره» tries again", async ({ page }) => {
+  test("says «این شعر هنوز اینجا نیست» when it cannot load, and «دوباره» tries again", async ({ page }) => {
     await stubNetwork(page);
     let fail = true;
     await page.route(raw("/hafez/ghete/sh1.json"), (route) => (fail ? route.fulfill({ status: 503, body: "" }) : route.fulfill({ contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: poemFile([{ Right: "الف", Left: "ب" }, { Right: "پ", Left: "ت" }]) })));
     await page.goto("/poem/hafez/ghete/sh1");
-    await expect(page.getByRole("alert").filter({ hasText: "این شعر هنوز روی گوشیت نیست" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "این شعر هنوز اینجا نیست" })).toBeVisible();
     fail = false;
     await page.getByRole("button", { name: "دوباره" }).click();
     await expect(page.getByTestId("reader-title")).toHaveText("قطعه ۱");
@@ -175,15 +175,30 @@ test.describe("a poem that is not bundled", () => {
     });
     for (const path of ["/poem/hafez/%252e%252e/%252e%252e/attacker/repo/main/x", "/poem/hafez/..%5C..%5C..%5Cattacker%5Crepo%5Cmain%5Cx"]) {
       await page.goto(path);
-      await expect(page.getByRole("alert").filter({ hasText: "این شعر هنوز روی گوشیت نیست" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "این شعر پیدا نشد" })).toBeVisible();
     }
     expect(asked.filter((url) => url.includes("raw.githubusercontent.com"))).toEqual([]);
   });
 
-  test("a poem that does not exist says so too", async ({ page }) => {
+  test("a poem that does not exist (Ganjoor says 404) says «این شعر پیدا نشد», with «برو به خونه» and «برگرد», and not that the internet is needed", async ({ page }) => {
     await stubNetwork(page);
+    await page.route(raw("/hafez/nothing/sh9.json"), (route) => route.fulfill({ status: 404, body: "" }));
     await page.goto("/poem/hafez/nothing/sh9");
-    await expect(page.getByRole("alert").filter({ hasText: "این شعر هنوز روی گوشیت نیست" })).toBeVisible();
+    const missing = page.getByTestId("poem-missing");
+    await expect(missing.getByRole("heading", { name: "این شعر پیدا نشد" })).toBeVisible();
+    await expect(page.getByTestId("poem-offline")).toHaveCount(0);
+    await expect(missing.getByRole("link", { name: "برو به خونه" })).toBeVisible();
+    await expect(missing.getByRole("button", { name: "برگرد" })).toBeVisible();
+  });
+
+  test("a poem that did not come (no internet, or a busy Ganjoor) says «این شعر هنوز اینجا نیست», not that it is missing", async ({ page }) => {
+    await stubNetwork(page);
+    await page.goto("/poem/hafez/nothing/sh9"); // the network is refused
+    await expect(page.getByTestId("poem-offline").getByRole("heading", { name: "این شعر هنوز اینجا نیست" })).toBeVisible();
+    await expect(page.getByTestId("poem-missing")).toHaveCount(0);
+    await page.route(raw("/hafez/ghete/sh1.json"), (route) => route.fulfill({ status: 503, body: "" }));
+    await page.goto("/poem/hafez/ghete/sh1");
+    await expect(page.getByTestId("poem-offline")).toBeVisible();
   });
 });
 

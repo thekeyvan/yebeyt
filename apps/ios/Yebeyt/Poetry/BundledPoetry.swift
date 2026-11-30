@@ -7,6 +7,11 @@ enum PoetryError: Error, Equatable {
     case notFound(String)
     /// Ganjoor's server answered with this HTTP status.
     case badStatus(Int)
+
+    /// The poem, book or poet is not there (a bad link, or Ganjoor's 404), as opposed to a failure that trying again may mend.
+    static func isMissing(_ error: Error) -> Bool {
+        if case .notFound = error as? PoetryError { true } else { false }
+    }
 }
 
 /// poets.json: the poets and where the data comes from.

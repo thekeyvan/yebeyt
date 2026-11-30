@@ -16,6 +16,8 @@ final class PeopleSearchModel {
     var people: [FoundPerson] = []
     var pending: Set<String> = []
     private(set) var phase = Phase.idle
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     let session: Session
     @ObservationIgnored private let debounce: Duration
     /// Told what changed, so the requests row and the badge follow.
@@ -64,6 +66,7 @@ final class PeopleSearchModel {
             } catch {
                 guard !Task.isCancelled else { return }
                 people = []
+                failedOffline = (error as? APIError)?.isOffline ?? false
                 phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse))
             }
         }
@@ -104,6 +107,8 @@ final class FriendsListModel {
 
     private(set) var people: [FoundPerson] = []
     private(set) var phase = Phase.loading
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     let session: Session
     @ObservationIgnored private var nextCursor: String?
     @ObservationIgnored private var isLoadingMore = false
@@ -153,7 +158,10 @@ final class FriendsListModel {
             nextCursor = page.nextCursor
             phase = .loaded
         } catch {
-            if cursor == nil { phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse)) }
+            if cursor == nil {
+                failedOffline = (error as? APIError)?.isOffline ?? false
+                phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse))
+            }
         }
     }
 }

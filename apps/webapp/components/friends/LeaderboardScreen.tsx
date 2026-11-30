@@ -18,7 +18,7 @@ import { Segmented } from "../ui/Segmented";
 import { BoardCard } from "./BoardCard";
 import { Busy, Note } from "./chrome";
 import { LeagueCard } from "./LeagueCard";
-import { OfflineState, offlineLine } from "../empty/OfflineState";
+import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
 const order = boardTabs.map((tab) => tab.value);
 const link = "text-center text-sm font-bold text-lapis";
@@ -76,7 +76,7 @@ function Board({ services, model, state, now }: BoardProps) {
   const phase = model.phaseOf(state.tab);
   const inGlobal = (useStore(services.privacy) ?? services.privacy.settings).inGlobalLeaderboard;
   if (phase.kind === "loading") return <Busy />;
-  if (phase.kind === "failed") return <div data-testid="board-failed"><OfflineState message={offlineLine("رده‌بندی", "نمیاد")} retry={() => void model.load(true)} /></div>;
+  if (phase.kind === "failed") return <div data-testid="board-failed"><LoadFailed phase={phase} offlineMessage={offlineLine("رده‌بندی", "نمیاد")} retry={() => void model.load(true)} /></div>;
 
   if (state.tab === "league" && state.league) {
     return (

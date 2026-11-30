@@ -18,7 +18,7 @@ import { GamesIcon } from "../ui/icons";
 import { useEndOfList } from "../friends/useEndOfList";
 import { InboxRow } from "./InboxRow";
 import { NewChatSheet } from "./NewChatSheet";
-import { OfflineState } from "../empty/OfflineState";
+import { LoadFailed } from "../empty/OfflineState";
 
 /** پیام‌ها: the chats, newest first, with a search over them (Messages/InboxScreen.swift). A guest gets the gate. */
 export function InboxScreen() {
@@ -81,7 +81,7 @@ function Inbox({ services }: { services: Services }) {
         ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
-          <OfflineState message="پیام‌ها بدون اینترنت نمیان. وصل که بشی، خودش دوباره می‌گیره." retry={() => void inbox.load()} />
+          <LoadFailed phase={phase} offlineMessage="پیام‌ها بدون اینترنت نمیان. وصل که بشی، خودش دوباره می‌گیره." retry={() => void inbox.load()} />
         ) : rows.length === 0 ? (
           <Note testId="no-chats">هنوز گفتگویی نداری.</Note>
         ) : shown.length === 0 ? (

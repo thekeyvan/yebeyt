@@ -59,7 +59,7 @@ describe("the shared divan", () => {
     expect(requests.some((request) => request.method === "POST" && request.path === "/v1/shared-divans")).toBe(true);
     const refused = make((request) => (request.method === "POST" ? refuse(403, "forbidden") : ok({ items: [], nextCursor: null })));
     await refused.model.load();
-    expect(refused.model.snapshot().phase).toEqual({ kind: "failed", message: "فقط با دوستات می‌شه دیوان مشترک داشت" });
+    expect(refused.model.snapshot().phase).toEqual({ kind: "failed", message: "فقط با دوستات می‌شه دیوان مشترک داشت", offline: false });
   });
 
   it("the chips filter by who added and by poet, and a poet needs no new request", async () => {

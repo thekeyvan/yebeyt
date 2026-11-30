@@ -17,7 +17,7 @@ import { Busy, Note } from "./chrome";
 import { FriendButton } from "./FriendControl";
 import { PeopleCard, PersonIdentity } from "./PersonRow";
 import { useFriendAsk } from "./useFriendAsk";
-import { OfflineState, offlineLine } from "../empty/OfflineState";
+import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
 /**
  * «درخواست‌های دوستی»: the requests I got, each with «قبول» and «رد», and under them «فرستادی»: the ones I sent, each with «لغو». Accepting moves the person to my
@@ -62,7 +62,7 @@ function Requests({ services }: { services: Services }) {
         ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
-          <OfflineState message={offlineLine("درخواست‌های دوستی")} retry={() => void requests.load()} />
+          <LoadFailed phase={phase} offlineMessage={offlineLine("درخواست‌های دوستی")} retry={() => void requests.load()} />
         ) : (
           <>
             {incoming.length === 0 && outgoing.length === 0 && (

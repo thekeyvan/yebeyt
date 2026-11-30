@@ -5,7 +5,8 @@ import Observation
 /// the sheets and the recitation. The views only draw it and call its methods.
 @MainActor @Observable
 final class ReaderModel {
-    enum Phase { case loading, failed, loaded }
+    /// `missing`: the poem is not there at all; `failed`: it did not come (no internet, a busy server) and may come on another try.
+    enum Phase { case loading, failed, missing, loaded }
 
     struct Content {
         var poem: Poem
@@ -89,7 +90,7 @@ final class ReaderModel {
             phase = .loaded
             await player.prefetch()
         } catch {
-            phase = .failed
+            phase = PoetryError.isMissing(error) ? .missing : .failed
         }
     }
 

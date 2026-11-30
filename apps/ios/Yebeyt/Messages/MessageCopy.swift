@@ -14,7 +14,6 @@ enum MessageCopy {
     static let reported = "گزارشت رسید"
     static let seen = "دیده شد"
     static let newMessage = "پیام تازه"
-    static let divanOpenFailed = "دیوان مشترک باز نشد"
 
     /// «سارا یه بیت به دیوان مشترک اضافه کرد»
     static func divanAdded(by name: String) -> String { "\(name) یه بیت به دیوان مشترک اضافه کرد" }

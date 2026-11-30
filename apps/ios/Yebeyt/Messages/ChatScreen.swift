@@ -218,10 +218,10 @@ private struct ChatContent: View {
         .padding(.top, 40)
     }
 
-    /// A chat that did not come at all says «اینترنت نیست»; one that has messages and could not be read again says it in a line.
+    /// A chat that did not come at all says «اینترنت نیست» when the connection failed (else the refusal's line); one that has messages and could not be read again says it in a line.
     @ViewBuilder private func failure(_ reason: String, nothingYet: Bool) -> some View {
         if nothingYet {
-            OfflineState(message: OfflineState.line("این گفتگو", comes: "باز نمی‌شه")) { retries += 1 }
+            LoadFailed(offline: chat.failedOffline, message: reason, offlineMessage: OfflineState.line("این گفتگو", comes: "باز نمی‌شه")) { retries += 1 }
         } else {
             VStack(spacing: 8) {
                 Text(reason).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)

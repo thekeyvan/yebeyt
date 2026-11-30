@@ -26,6 +26,8 @@ final class LeaderboardModel {
     private(set) var friends: FriendsStandings?
     private(set) var global: GlobalStandings?
     private(set) var phases: [Tab: Phase] = [:]
+    /// The tabs whose load failed on the connection or the server (`APIError.isOffline`): «اینترنت نیست»; another refusal keeps its line.
+    private(set) var offlineTabs: Set<Tab> = []
     @ObservationIgnored private let session: Session
     @ObservationIgnored private var globalCursor: String?
     @ObservationIgnored private var isLoadingMore = false
@@ -55,7 +57,10 @@ final class LeaderboardModel {
             }
             phases[tab] = .loaded
         } catch {
-            if phases[tab] != .loaded { phases[tab] = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse)) }
+            if phases[tab] != .loaded {
+                if (error as? APIError)?.isOffline == true { offlineTabs.insert(tab) } else { offlineTabs.remove(tab) }
+                phases[tab] = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse))
+            }
         }
     }
 

@@ -379,4 +379,6 @@ test("a person who is not there says so", async ({ page }) => {
   await openSignedIn(page, "/u/nobody");
   await expect(page.getByTestId("person-not-found")).toHaveText("این آدم پیدا نشد");
   await expectRightToLeftAndFits(page);
+  await page.getByRole("link", { name: "برگرد" }).click();
+  await expect(page).toHaveURL(/\/people$/);
 });

@@ -40,7 +40,7 @@ describe("paging", () => {
   it("a failed first load shows its reason, and an empty chat is loaded", async () => {
     const r = rig(() => "offline");
     await r.model.load();
-    expect(r.model.snapshot().phase).toEqual({ kind: "failed", message: "اینترنت نیست؛ یه بار دیگه امتحان کن." });
+    expect(r.model.snapshot().phase).toEqual({ kind: "failed", message: "اینترنت نیست؛ یه بار دیگه امتحان کن.", offline: true });
     r.respond(() => ok(page([])));
     await r.model.load();
     expect(r.model.snapshot().phase.kind).toBe("loaded");

@@ -39,7 +39,7 @@ describe("the inbox", () => {
   it("a failed first load is failed, and an empty inbox is loaded", async () => {
     const { model, respond } = inbox(() => "offline");
     await model.load();
-    expect(model.snapshot().phase).toEqual({ kind: "failed", message: "اینترنت نیست؛ یه بار دیگه امتحان کن." });
+    expect(model.snapshot().phase).toEqual({ kind: "failed", message: "اینترنت نیست؛ یه بار دیگه امتحان کن.", offline: true });
     respond(() => ok({ items: [], nextCursor: null }));
     await model.load();
     expect(model.snapshot().phase.kind).toBe("loaded");

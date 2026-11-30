@@ -74,7 +74,7 @@ struct PeopleSearchSection: View {
         case .loading where blocked.visible(model.people).isEmpty:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
         case .failed(let message):
-            if opens {
+            if opens, model.failedOffline {
                 OfflineState(message: OfflineState.line("جستجوی دوست", comes: "نمی‌شه")) { model.queryChanged(text) }
             } else {
                 Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).frame(maxWidth: .infinity).padding(.top, 24)

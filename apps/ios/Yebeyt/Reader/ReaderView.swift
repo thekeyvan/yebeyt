@@ -99,6 +99,8 @@ struct ReaderView: View {
                 ReaderLoadingShape(theme: theme) { attempts += 1 }
             case .failed:
                 ReaderOffline(theme: theme) { attempts += 1 }
+            case .missing:
+                ReaderMissing(theme: theme, close: close)
             case .loaded:
                 content
             }

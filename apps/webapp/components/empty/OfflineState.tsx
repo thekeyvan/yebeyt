@@ -31,3 +31,19 @@ export function OfflineState({ message, retry }: { message: string; retry: () =>
     </div>
   );
 }
+
+/**
+ * A failed load of a screen that needs the server: «اینترنت نیست» when the connection or the server failed (`phase.offline`), else the refusal's own line
+ * («فقط با دوستات می‌شه دیوان مشترک داشت») with «دوباره».
+ */
+export function LoadFailed({ phase, offlineMessage, retry }: { phase: { message: string; offline: boolean }; offlineMessage: string; retry: () => void }) {
+  if (phase.offline) return <OfflineState message={offlineMessage} retry={retry} />;
+  return (
+    <div data-testid="load-failed" className="flex flex-col items-center gap-2.5 pt-10">
+      <p className="text-center text-sm text-muted">{phase.message}</p>
+      <button type="button" onClick={retry} className="text-sm font-bold text-lapis">
+        دوباره
+      </button>
+    </div>
+  );
+}

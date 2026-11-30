@@ -52,6 +52,8 @@ final class ChatModel {
     private var sendIDs: [String: String] = [:]
     private(set) var otherReadMessageId: String?
     private(set) var phase = Phase.loading
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     private(set) var isLoadingOlder = false
     /// The server refused sends with `messages_closed`: the composer is replaced by a line.
     private(set) var isClosed = false
@@ -124,7 +126,10 @@ final class ChatModel {
             phase = .loaded
             markRead()
         } catch let error as APIError {
-            if messages.isEmpty { phase = .failed(error.persianMessage) }
+            if messages.isEmpty {
+                failedOffline = error.isOffline
+                phase = .failed(error.persianMessage)
+            }
         } catch {
             if messages.isEmpty { phase = .failed(APIError.badResponse.persianMessage) }  // never a spinner for ever
         }

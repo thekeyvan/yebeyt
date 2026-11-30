@@ -51,6 +51,16 @@ enum APIError: Error, Equatable, Sendable {
         if case .server(_, let code, _) = self { code } else { nil }
     }
 
+    /// The failure is the connection or the server, not an answer to this request: no internet, a busy server or a 5xx. A screen says «اینترنت نیست»
+    /// (`OfflineState`) for these only; any other refusal keeps its own line.
+    var isOffline: Bool {
+        switch self {
+        case .network, .busy: true
+        case .server(let status, _, _): status >= 500
+        case .badResponse: false
+        }
+    }
+
     /// The server refused the access or refresh token.
     var isUnauthorized: Bool {
         if case .server(let status, _, _) = self { status == 401 } else { false }

@@ -63,8 +63,8 @@ struct InboxScreen: View {
         switch inbox.phase {
         case .loading:
             Spacer()
-        case .failed:
-            OfflineState(message: "پیام‌ها بدون اینترنت نمیان. وصل که بشی، خودش دوباره می‌گیره.") { retries += 1 }
+        case .failed(let reason):
+            LoadFailed(offline: inbox.failedOffline, message: reason, offlineMessage: "پیام‌ها بدون اینترنت نمیان. وصل که بشی، خودش دوباره می‌گیره.") { retries += 1 }
                 .frame(maxHeight: .infinity, alignment: .top)
         case .loaded:
             if inbox.rows.isEmpty {

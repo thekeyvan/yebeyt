@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { useLibraryData, type LibraryData } from "../../lib/library/browser";
 import { Screen } from "../shell/Screen";
-import { EmptyState } from "../empty/EmptyState";
 import { Button } from "../ui/Button";
 import { BackButton } from "./chrome";
 import { NotFoundState } from "../empty/NotFoundState";

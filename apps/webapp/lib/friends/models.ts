@@ -23,7 +23,8 @@ export type ReactionCounts = Schemas["ReactionCounts"];
 export type ReportRequest = Schemas["ReportRequest"];
 
 /** Where a screen's first load stands. */
-export type Phase = { kind: "loading" | "loaded" } | { kind: "failed"; message: string };
+/** `offline`: the connection or the server failed (`isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its `message`. */
+export type Phase = { kind: "loading" | "loaded" } | { kind: "failed"; message: string; offline: boolean };
 
 export const loading: Phase = { kind: "loading" };
 export const loaded: Phase = { kind: "loaded" };

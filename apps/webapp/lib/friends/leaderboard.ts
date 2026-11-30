@@ -1,4 +1,5 @@
-import { messageOf, type Api } from "../account/api";
+import type { Api } from "../account/api";
+import { failedPhase } from "./failure";
 import { Store } from "../reader/store";
 import type { FriendsStandings, GlobalStandings, LeagueStandings, Phase } from "./models";
 
@@ -51,7 +52,7 @@ export class LeaderboardModel extends Store<State> {
       }
       this.setPhase(tab, { kind: "loaded" });
     } catch (error) {
-      if (this.snapshot().phases[tab]?.kind !== "loaded") this.setPhase(tab, { kind: "failed", message: messageOf(error) });
+      if (this.snapshot().phases[tab]?.kind !== "loaded") this.setPhase(tab, failedPhase(error));
     }
   }
 

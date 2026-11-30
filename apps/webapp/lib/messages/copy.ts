@@ -17,7 +17,6 @@ export const messageCopy = {
   reported: "گزارشت رسید",
   seen: "دیده شد",
   newMessage: "پیام تازه",
-  divanOpenFailed: "دیوان مشترک باز نشد",
   divanAddedByMe: "تو یه بیت به دیوان مشترک اضافه کردی",
 } as const;
 

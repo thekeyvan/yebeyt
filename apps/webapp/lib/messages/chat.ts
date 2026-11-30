@@ -1,4 +1,5 @@
-import { ApiError, messageOf, type Api } from "../account/api";
+import { ApiError, type Api } from "../account/api";
+import { failedPhase } from "../friends/failure";
 import { dayNumber } from "../library/date";
 import { loaded, loading, type Phase } from "../friends/models";
 import { Store } from "../reader/store";
@@ -128,7 +129,7 @@ export class ChatModel extends Store<State> {
       this.update({ otherReadMessageId: page.otherReadMessageId ?? this.snapshot().otherReadMessageId, phase: loaded, hasOlder: this.nextBefore !== undefined });
       this.markRead();
     } catch (error) {
-      if (this.snapshot().messages.length === 0) this.update({ phase: { kind: "failed", message: messageOf(error) } });
+      if (this.snapshot().messages.length === 0) this.update({ phase: failedPhase(error) });
     }
   }
 

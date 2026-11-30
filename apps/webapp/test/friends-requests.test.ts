@@ -183,7 +183,7 @@ describe("another person's page (PersonFriendshipTests)", () => {
     server.respond(() => "offline");
     const other = new PersonModel("sara", server.api);
     await other.load();
-    expect(other.snapshot().phase).toEqual({ kind: "failed", message: new ApiError(0).persianMessage });
+    expect(other.snapshot().phase).toEqual({ kind: "failed", message: new ApiError(0).persianMessage, offline: true });
   });
 
   it("a report is sent with its reason and a trimmed note of at most 500 characters, and says «گزارشت رسید»", async () => {
@@ -286,7 +286,7 @@ describe("the people search (SearchFriendshipTests)", () => {
     const model = new PeopleSearchModel(server.api, undefined, 1);
     model.queryChanged("sara");
     await model.settle();
-    expect(model.snapshot()).toMatchObject({ people: [], phase: { kind: "failed", message: new ApiError(0).persianMessage } });
+    expect(model.snapshot()).toMatchObject({ people: [], phase: { kind: "failed", message: new ApiError(0).persianMessage, offline: true } });
   });
 });
 
@@ -319,7 +319,7 @@ describe("the requests (FriendRequestsModelTests)", () => {
     const server = fakeServer(() => "offline");
     const requests = new FriendRequestsModel(server.api);
     await requests.load();
-    expect(requests.snapshot().phase).toEqual({ kind: "failed", message: new ApiError(0).persianMessage });
+    expect(requests.snapshot().phase).toEqual({ kind: "failed", message: new ApiError(0).persianMessage, offline: true });
     server.respond(() => ok(page([])));
     await requests.load();
     expect(requests.snapshot()).toMatchObject({ phase: { kind: "loaded" }, incoming: [], outgoing: [], incomingCount: 0 });

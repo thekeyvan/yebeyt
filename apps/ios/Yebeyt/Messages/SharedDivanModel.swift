@@ -30,6 +30,8 @@ final class SharedDivanModel {
     private(set) var counts: SharedDivanCounts?
     private(set) var filter = Filter.all
     private(set) var phase = Phase.loading
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     private(set) var isLoadingMore = false
     /// The poets of the couplets seen so far, the most frequent first; the poet chips.
     private(set) var poetSlugs: [String] = []
@@ -93,7 +95,10 @@ final class SharedDivanModel {
             try await readItems(of: divan.id, reset: true)
             phase = .loaded
         } catch let error as APIError {
-            if items.isEmpty { phase = .failed(MessageCopy.toast(for: error, sharedDivan: true)) }
+            if items.isEmpty {
+                failedOffline = error.isOffline
+                phase = .failed(MessageCopy.toast(for: error, sharedDivan: true))
+            }
         } catch {}
     }
 

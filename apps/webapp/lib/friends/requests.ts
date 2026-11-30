@@ -1,4 +1,4 @@
-import { messageOf } from "../account/api";
+import { failedPhase } from "./failure";
 import { Store } from "../reader/store";
 import type { FriendRequestDirection } from "./api";
 import { friendToast, type FriendAction } from "./friendship";
@@ -45,7 +45,7 @@ export class FriendRequestsModel extends Store<State> {
       const sent = await this.all("outgoing");
       this.update({ incoming: received, outgoing: sent, incomingCount: received.length, phase: loaded });
     } catch (error) {
-      if (phase.kind !== "loaded") this.update({ phase: { kind: "failed", message: messageOf(error) } });
+      if (phase.kind !== "loaded") this.update({ phase: failedPhase(error) });
     }
   }
 

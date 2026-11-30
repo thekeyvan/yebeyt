@@ -124,7 +124,7 @@ describe("the boards' model (LeaderboardModelTests)", () => {
     const model = new LeaderboardModel(server.api);
     expect(model.phaseOf("friends")).toEqual({ kind: "loading" });
     await model.load();
-    expect(model.phaseOf("league")).toEqual({ kind: "failed", message: new ApiError(0).persianMessage });
+    expect(model.phaseOf("league")).toEqual({ kind: "failed", message: new ApiError(0).persianMessage, offline: true });
     server.respond(answers);
     await model.load();
     expect(model.phaseOf("league")).toEqual({ kind: "loaded" });

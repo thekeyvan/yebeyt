@@ -1,4 +1,5 @@
 import { ApiError, type Api } from "../account/api";
+import { failedPhase } from "../friends/failure";
 import { loaded, loading, type Phase } from "../friends/models";
 import { persianDigits } from "../persian";
 import { Store } from "../reader/store";
@@ -80,7 +81,7 @@ export class SharedDivanModel extends Store<State> {
       await this.readItems(divan.id, undefined, true);
       this.update({ phase: loaded });
     } catch (error) {
-      if (this.snapshot().items.length === 0) this.update({ phase: { kind: "failed", message: messageToast(error, true) } });
+      if (this.snapshot().items.length === 0) this.update({ phase: failedPhase(error, messageToast(error, true)) });
     }
   }
 

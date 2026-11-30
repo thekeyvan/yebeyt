@@ -69,6 +69,12 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The failure is the connection or the server, not an answer to this request: no internet (status 0), a busy server or a 5xx. A screen says «اینترنت نیست» (`OfflineState`)
+ * for these only; any other refusal keeps its own line.
+ */
+export const isOffline = (error: unknown): boolean => error instanceof ApiError && (error.status === 0 || error.status >= 500);
+
 /** The line to show for anything thrown by a call. Its code is noted for a bug report (`feedbackLog`: codes only, never the message). */
 export function messageOf(error: unknown): string {
   if (!(error instanceof ApiError)) return new ApiError(500).persianMessage;

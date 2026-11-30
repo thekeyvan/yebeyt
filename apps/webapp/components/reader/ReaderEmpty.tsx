@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLibraryData, useLoaded } from "../../lib/library/browser";
 import { bookHref } from "../../lib/library/routes";
+import { poetryStore } from "../../lib/poetry/browser";
 import { EmptyState } from "../empty/EmptyState";
-import { Glyph, PoemFailedArt, icons } from "../empty/art";
+import { Glyph, NotFoundArt, PoemFailedArt, icons } from "../empty/art";
+import { tokenColor } from "../library/palette";
 import { Button } from "../ui/Button";
 import type { themeClasses } from "./theme";
 
@@ -15,10 +18,12 @@ export const patienceMs = 10_000;
 /** The reader while the poem comes (board `EmptyReaderLoading`): the shape of the page, quietly, and after ten seconds «دوباره». */
 export function ReaderLoadingShape({ theme, dark, retry }: { theme: Theme; dark: boolean; retry: () => void }) {
   const [slow, setSlow] = useState(false);
+  /** «دوباره» counts here: each count shows the waiting line again and starts the ten seconds over. */
+  const [restarts, setRestarts] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), patienceMs);
     return () => clearTimeout(timer);
-  }, []);
+  }, [restarts]);
   const bar = dark ? "bg-board-paper/20" : "bg-track-light";
   return (
     <div data-testid="reader-loading" aria-busy className="flex h-full flex-col items-center justify-center gap-[22px] px-7">
@@ -33,7 +38,13 @@ export function ReaderLoadingShape({ theme, dark, retry }: { theme: Theme; dark:
         ))}
       </div>
       {slow ? (
-        <Button onClick={retry}>
+        <Button
+          onClick={() => {
+            setSlow(false);
+            setRestarts((n) => n + 1);
+            retry();
+          }}
+        >
           <span className="inline-flex items-center gap-2">
             <Glyph path={icons.refresh} size={18} width={2.6} />
             دوباره
@@ -52,15 +63,36 @@ export function ReaderLoadingShape({ theme, dark, retry }: { theme: Theme; dark:
   );
 }
 
-/** The bundled books, which open without the internet (board `EmptyPoemOffline`). */
-const bundled = [
-  { label: "دیوان حافظ", path: "/hafez", color: "#2F35F5" },
-  { label: "رباعیات خیام", path: "/khayyam/robaee", color: "#1C20B8" },
-  { label: "دوبیتی‌های باباطاهر", path: "/babataher/2beytiha", color: "#6CCB3A" },
-] as const;
+/** A poem that is not there at all, a bad link or Ganjoor's 404 (board `EmptyNotFound`): the way home, and back out of the reader. */
+export function ReaderMissing({ theme, close }: { theme: Theme; close: () => void }) {
+  return (
+    <div role="alert" data-testid="poem-missing" className="h-full overflow-y-auto">
+      <EmptyState
+        className="pt-2"
+        titleClassName={theme.text}
+        messageClassName={theme.secondary}
+        picture={<NotFoundArt />}
+        title="این شعر پیدا نشد"
+        message="شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست."
+        action={{ label: "برو به خونه", href: "/" }}
+        link={{ label: "برگرد", onClick: close }}
+      />
+    </div>
+  );
+}
 
-/** A poem that is not on the phone and did not come (board `EmptyPoemOffline`): «دوباره» and the books that open without the internet. */
+/** The library's books whose poems are bundled (they open without the internet), in the library's order. */
+function useBundledBooks() {
+  const { value: library } = useLibraryData();
+  const { value: store } = useLoaded(poetryStore);
+  if (!library || !store) return [];
+  const bundled = store.bundledPaths;
+  return library.library.books.filter((book) => bundled.some((path) => path === book.path || path.startsWith(`${book.path}/`)));
+}
+
+/** A poem that did not come (board `EmptyPoemOffline`): «دوباره» and the bundled books, which open without the internet. */
 export function ReaderOffline({ theme, retry }: { theme: Theme; retry: () => void }) {
+  const books = useBundledBooks();
   return (
     <div role="alert" data-testid="poem-offline" className="h-full overflow-y-auto">
       <EmptyState
@@ -68,10 +100,10 @@ export function ReaderOffline({ theme, retry }: { theme: Theme; retry: () => voi
         titleClassName={theme.text}
         messageClassName={theme.secondary}
         picture={<PoemFailedArt />}
-        title="این شعر هنوز روی گوشیت نیست"
-        message="برای باز کردنش یه بار اینترنت لازمه. بعدش همیشه روی گوشی می‌مونه."
+        title="این شعر هنوز اینجا نیست"
+        message="برای باز کردنش یه بار اینترنت لازمه. بعدش همیشه اینجا می‌مونه."
         action={{ label: "دوباره", icon: icons.refresh, onClick: retry }}
-        chips={{ title: "اینا بدون اینترنت هم باز می‌شن", items: bundled.map(({ label, path, color }) => ({ label, color, href: bookHref({ path }) })) }}
+        chips={books.length > 0 ? { title: "اینا بدون اینترنت هم باز می‌شن", items: books.map((book) => ({ label: book.title, color: tokenColor[book.color], href: bookHref(book) })) } : undefined}
       />
     </div>
   );

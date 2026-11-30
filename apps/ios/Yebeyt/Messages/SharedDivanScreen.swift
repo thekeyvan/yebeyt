@@ -154,8 +154,8 @@ private struct SharedDivanContent: View {
         switch model.phase {
         case .loading:
             Spacer()
-        case .failed:
-            OfflineState(message: OfflineState.line("دیوان مشترک", comes: "باز نمی‌شه")) { retries += 1 }
+        case .failed(let reason):
+            LoadFailed(offline: model.failedOffline, message: reason, offlineMessage: OfflineState.line("دیوان مشترک", comes: "باز نمی‌شه")) { retries += 1 }
         case .loaded:
             if let line = model.chipEmptyLine(name: name) {
                 Text(line).font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)

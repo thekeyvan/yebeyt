@@ -4,14 +4,13 @@ import { useEffect, useState } from "react";
 import type { Services } from "../../lib/account/services";
 import { isUsername } from "../../lib/api/proxy";
 import { useStore } from "../../lib/library/browser";
-import { messageCopy } from "../../lib/messages/copy";
 import { chatName, type SharedDivanItem } from "../../lib/messages/models";
 import type { DivanFilter } from "../../lib/messages/sharedDivan";
 import { cn } from "../../lib/cn";
 import { useAccount } from "../account/AccountProvider";
 import { GuestCard, useDeclined } from "../account/GuestCard";
 import { useServices } from "../account/useServices";
-import { Busy, Note } from "../friends/chrome";
+import { Busy } from "../friends/chrome";
 import { BackButton } from "../library/chrome";
 import { LockIcon } from "../me/icons";
 import { useAvatarParts } from "../me/useAvatarParts";
@@ -23,7 +22,7 @@ import { ChatFace } from "./ChatFace";
 import { CoupletPickerSheet } from "./CoupletPickerSheet";
 import { SharedDivanCards } from "./SharedDivanCard";
 import { usePoetName } from "./useCouplet";
-import { OfflineState, offlineLine } from "../empty/OfflineState";
+import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
 /** دیوان من و <name>: the couplets two friends keep together (Messages/SharedDivanScreen.swift). It is opened from the chat's header by the person's username. */
 export function SharedDivanScreen({ username }: { username: string }) {
@@ -112,7 +111,7 @@ function Divan({ services, username }: { services: Services; username: string })
         ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
-          <OfflineState message={offlineLine("دیوان مشترک", "باز نمی‌شه")} retry={() => void model.load()} />
+          <LoadFailed phase={phase} offlineMessage={offlineLine("دیوان مشترک", "باز نمی‌شه")} retry={() => void model.load()} />
         ) : model.chipEmptyLine(name) ? (
           <p data-testid="divan-chip-empty" className="text-sm leading-[2] text-muted">
             {model.chipEmptyLine(name)}

@@ -33,6 +33,8 @@ final class PersonModel {
     let username: String
     private(set) var profile: PublicProfile?
     private(set) var phase = Phase.loading
+    /// The failure was the connection or the server (`APIError.isOffline`), so the screen says «اینترنت نیست»; any other refusal keeps its line.
+    private(set) var failedOffline = false
     private(set) var isBusy = false
     /// A short message for the person (a failed request, «گزارشت رسید»).
     var toast: String?
@@ -69,7 +71,10 @@ final class PersonModel {
         } catch let error as APIError where error.code == .notFound {
             phase = .notFound
         } catch {
-            if profile == nil { phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse)) }
+            if profile == nil {
+                failedOffline = (error as? APIError)?.isOffline ?? false
+                phase = .failed(FeedbackLog.shared.shown(error as? APIError ?? .badResponse))
+            }
         }
     }
 
