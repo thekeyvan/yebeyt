@@ -13,13 +13,25 @@ export const DESCRIPTION_MAX = 155;
 
 const BRAND = "یه بیت";
 
-/** «غزل ۳ حافظ: اگر آن ترک شیرازی… با معنی»: the start of the first hemistich is cut at a word boundary to keep the title under 60 characters. */
-export function poemTitle(short: string, poet: string, firstHemistich: string): string {
-  const head = `${short} ${poet}`;
-  const tail = "… با معنی";
+/** What a page may promise: meanings of every couplet, a recitation. Nothing is promised that the page does not have. */
+export type Offer = { meaning: boolean; recited: boolean };
+
+/** «معنی بیت به بیت و خوانش»: the promised parts joined; empty when there are none. */
+const partsOf = ({ meaning, recited }: Offer): string => [meaning && "معنی بیت به بیت", recited && "خوانش"].filter(Boolean).join(" و ");
+/** «با معنی بیت به بیت و خوانش», or «با متن کامل» when nothing else is promised. */
+const withParts = (offer: Offer): string => (partsOf(offer) ? `با ${partsOf(offer)}` : "با متن کامل");
+
+/**
+ * «غزل ۳ حافظ: اگر آن ترک شیرازی… با معنی»: the start of the first hemistich (four words at most) is cut at a word boundary to keep the title under
+ * 60 characters; when even the name leaves no room, the name is cut instead. «با معنی» only when the poem has meanings.
+ */
+export function poemTitle(short: string, poet: string, firstHemistich: string, { meaning }: Pick<Offer, "meaning"> = { meaning: true }): string {
+  const tail = meaning ? "… با معنی" : "… متن کامل";
+  const bare = meaning ? " با معنی" : " متن کامل";
+  const head = cutWords(`${short} ${poet}`, TITLE_MAX - bare.length) || `${short} ${poet}`.slice(0, TITLE_MAX - bare.length);
   const words = stripMarks(firstHemistich).replace(/[،؛:؟!?«»]+/g, "").split(" ").slice(0, TITLE_WORDS).join(" ");
   const start = cutWords(words, TITLE_MAX - head.length - 2 - tail.length);
-  return start ? `${head}: ${start}${tail}` : `${head} با معنی`;
+  return start ? `${head}: ${start}${tail}` : `${head}${bare}`;
 }
 
 /** The core and then each extra that still fits in 155 characters; a core that is too long is cut at a word boundary. */
@@ -30,11 +42,12 @@ function fit(core: string, extras: string[]): string {
 
 /**
  * The first couplet and «، با معنی بیت به بیت و خوانش.», 120 to 155 characters. A short couplet gets the poem's name in front, then a longer ending;
- * a long one is cut at a word boundary before the ending.
+ * a long one is cut at a word boundary before the ending. The ending names only what the poem has.
  */
-export function poemDescription(short: string, poet: string, couplet: { m1: string; m2: string }): string {
+export function poemDescription(short: string, poet: string, couplet: { m1: string; m2: string }, offer: Offer = { meaning: true, recited: true }): string {
   const text = stripMarks(couplet.m2 ? `${couplet.m1} ${couplet.m2}` : couplet.m1);
-  const endings = ["، با معنی بیت به بیت و خوانش.", "، با متن کامل، معنی بیت به بیت و خوانش؛ بخون، گوش بده و بازی کن."];
+  const parts = partsOf(offer);
+  const endings = [`، ${withParts(offer)}.`, `، با متن کامل${parts ? `، ${parts}` : ""}؛ بخون${offer.recited ? "، گوش بده" : ""} و بازی کن.`];
   const heads = ["", `${short} ${poet}: `];
   for (const [head, end] of [[0, 0], [1, 0], [1, 1]] as const) {
     const whole = `${heads[head]}${text}${endings[end]}`;
@@ -43,25 +56,26 @@ export function poemDescription(short: string, poet: string, couplet: { m1: stri
       return `${cutWords(`${heads[head]}${text}`, DESCRIPTION_MAX - endings[end]!.length - 1)}…${endings[end]}`;
     }
   }
-  return `${heads[1]}${text}${endings[1]}`;
+  return fit(`${heads[1]}${text}${endings[1]}`, [" روی یه بیت بخونش و نگهش دار.", " متن شعر از گنجور.", " روی یه بیت."]);
 }
 
 export const sectionTitle = (view: SectionView): string => `${view.title}${view.count ? `: همه‌ی ${persianNumber(view.count)} ${view.unit}` : ""} · ${BRAND}`;
 
+const sectionOffer = (view: SectionView): Offer => ({ meaning: view.rows.some((r) => r.meaning), recited: view.rows.some((r) => r.recited) });
+
 export const sectionDescription = (view: SectionView): string =>
-  fit(`${view.title}: فهرست ${persianNumber(view.count)} ${view.unit} با متن کامل، معنی بیت به بیت و خوانش.`, [
-    ` هر ${view.unit} رو بخون، گوش بده یا باهاش بازی کن.`,
+  fit(`${view.title}: فهرست ${persianNumber(view.count)} ${view.unit} با متن کامل${partsOf(sectionOffer(view)) ? `، ${partsOf(sectionOffer(view))}` : ""}.`, [
+    ` هر ${view.unit} رو بخون${view.rows.some((r) => r.recited) ? "، گوش بده" : ""} یا باهاش بازی کن.`,
     ` از ${view.poet.name}، روی یه بیت.`,
     ` شعرهای ${view.poet.nickname} به زبون ساده.`,
     " روی یه بیت.",
-    " همین حالا بخون.",
   ]);
 
-/** «دیوان حافظ: غزلیات با معنی و خوانش · یه بیت». `genre` is the name of the poet's main section («غزلیات») or a general word. */
+/** «دیوان حافظ: غزلیات با معنی و خوانش · یه بیت». The ending names only what the poet's books have. */
 export function poetTitle(view: PoetView): string {
-  const genre = mainGenre(view);
-  const long = `دیوان ${view.poet.nickname}: ${genre} با معنی و خوانش · ${BRAND}`;
-  return long.length <= 70 ? long : `دیوان ${view.poet.nickname} با معنی و خوانش · ${BRAND}`;
+  const ending = withParts(view.offer).replace("معنی بیت به بیت", "معنی");
+  const long = `دیوان ${view.poet.nickname}: ${mainGenre(view)} ${ending} · ${BRAND}`;
+  return long.length <= 70 ? long : `دیوان ${view.poet.nickname} ${ending} · ${BRAND}`;
 }
 
 /** The title of the poet's biggest section in the library («غزلیات»), else of the first book, else «شعرها». */
@@ -76,9 +90,10 @@ const numberOf = (count = ""): number => Number(count.replace(/[۰-۹]/g, (d) =>
 const years = (poet: PoetView["poet"]): string => (poet.birthYear && poet.deathYear ? ` (${persianNumber(poet.birthYear)} تا ${persianNumber(poet.deathYear)} قمری)` : "");
 
 export const poetDescription = (view: PoetView): string => {
-  const { poet } = view;
-  return fit(`${poet.name}${years(poet)}: دیوان کامل ${poet.nickname} با متن شعرها، معنی بیت به بیت و خوانش.`, [
-    ` بخون، گوش بده و با بیت‌های ${poet.nickname} بازی کن.`,
+  const { poet, offer } = view;
+  const parts = partsOf(offer);
+  return fit(`${poet.name}${years(poet)}: دیوان کامل ${poet.nickname} با متن شعرها${parts ? `، ${parts}` : ""}.`, [
+    ` بخون${offer.recited ? "، گوش بده" : ""} و با بیت‌های ${poet.nickname} بازی کن.`,
     ` شعرهای ${poet.nickname} به زبون ساده، روی یه بیت.`,
     ` همه‌ی کتاب‌ها و بخش‌های ${poet.nickname} یه‌جاست.`,
     " روی یه بیت.",
@@ -99,7 +114,8 @@ export function poemMetadata(view: PoemView): Metadata {
   const { poem, poet } = view;
   const first = poem.couplets[0] ?? { m1: "", m2: "" };
   const short = shortTitle(poem.title);
-  return page(poem.path, poemTitle(short, poet.nickname, first.m1), poemDescription(short, poet.nickname, first), "article");
+  const meaning = poem.couplets.some((c) => c.meaning);
+  return page(poem.path, poemTitle(short, poet.nickname, first.m1, { meaning }), poemDescription(short, poet.nickname, first, { meaning, recited: view.recited }), "article");
 }
 
 export const NOT_FOUND_METADATA: Metadata = { title: { absolute: "این صفحه پیدا نشد · یه بیت" }, robots: { index: false } };

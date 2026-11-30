@@ -1,6 +1,6 @@
 // What the bundled files say about poets, books, sections and the poems listed in the index files. Server only; read once.
 import { readData } from "../data";
-import type { IndexRow, LibraryBook, LibraryFile, LibraryPoet, Poet, PoetsFile } from "./models";
+import type { IndexRow, LibraryBook, LibraryFile, LibraryPoet, LibrarySection, Poet, PoetsFile } from "./models";
 
 export const poetsFile = (): PoetsFile => readData<PoetsFile>("poets.json");
 export const allPoets = (): Poet[] => poetsFile().poets;
@@ -15,6 +15,9 @@ export function poetBySlug(slug: string): Poet | undefined {
 export const libraryPoet = (slug: string): LibraryPoet | undefined => library().poets.find((p) => p.slug === slug);
 export const libraryBooksOf = (slug: string): LibraryBook[] => library().books.filter((b) => b.poet === slug);
 
+/** Every section of a book at every depth. */
+export const allSections = (book: { sections?: LibrarySection[] }): LibrarySection[] => (book.sections ?? []).flatMap((s) => [s, ...allSections(s)]);
+
 export type SectionInfo = { title: string; count?: number; unit?: string };
 
 let infos: Map<string, SectionInfo> | undefined;
@@ -25,7 +28,7 @@ export function sectionInfo(path: string): SectionInfo | undefined {
     for (const poet of allPoets()) for (const book of poet.books) infos.set(book.path, { title: book.title });
     for (const book of library().books) {
       infos.set(book.path, { title: book.title, count: book.count, unit: book.unit });
-      for (const s of book.sections ?? []) infos.set(s.path, { title: s.title, count: s.count, unit: s.unit });
+      for (const s of allSections(book)) infos.set(s.path, { title: s.title, count: s.count, unit: s.unit });
     }
   }
   return infos.get(path);
@@ -46,13 +49,13 @@ function readIndex(bookId: number): IndexRow[] {
 
 /**
  * Every poem of every index file. A row has its category's id, and the path comes from the library's books and sections, so a row whose category
- * is deeper than the library lists (some books have sub-sections the library does not) is left out: those poems are found through their section pages.
+ * is not in the library at all is left out.
  */
 export function listedPoems() {
   if (!listed) {
     const all: Listed[] = [];
     for (const book of library().books) {
-      const catPaths = new Map<number, string>([[book.id, book.path], ...(book.sections ?? []).map((s) => [s.id, s.path] as const)]);
+      const catPaths = new Map<number, string>([[book.id, book.path], ...allSections(book).map((s) => [s.id, s.path] as const)]);
       for (const [id, cat, slug, first, couplets, , recitations] of readIndex(book.id)) {
         const catPath = catPaths.get(cat);
         if (catPath) all.push({ id, path: `${catPath}/${slug}`, first, couplets, recitations, catPath });

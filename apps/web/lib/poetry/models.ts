@@ -25,7 +25,8 @@ export type BundledFile = { id: number; title: string; path: string; poems: Poem
 /** A poet of library.json (the 48 poets the site shows with a picture or a colour). */
 export type LibraryPoet = { slug: string; name: string; tag: string; city: string; century: string; color: string };
 
-export type LibrarySection = { id: number; title: string; path: string; count: number; unit: string };
+/** A section of a library book; sections nest (up to three levels in the data). */
+export type LibrarySection = { id: number; title: string; path: string; count: number; unit: string; sections?: LibrarySection[] };
 
 export type LibraryBook = {
   id: number;
@@ -36,7 +37,11 @@ export type LibraryBook = {
   blurb: string;
   count: number;
   unit: string;
+  /** True when Ganjoor has recitations of the book. */
+  recited?: boolean;
   sections?: LibrarySection[];
+  /** Poems that sit directly in the book beside its sections. */
+  poems?: PoemRef[];
 };
 
 export type LibraryFile = { poets: LibraryPoet[]; books: LibraryBook[] };

@@ -1,6 +1,6 @@
 import { WEBAPP_URL } from "../../lib/config";
 import { persianNumber } from "../../lib/persian";
-import { library, libraryPoet } from "../../lib/poetry/catalog";
+import { library } from "../../lib/poetry/catalog";
 import { HAFEZ_ABOUT, HAFEZ_HERO } from "../../lib/poetry/hafez";
 import { breadcrumbs, ganjoorPage, personJsonLd } from "../../lib/poetry/jsonld";
 import type { PoetView } from "../../lib/poetry/pages";
@@ -61,7 +61,7 @@ export function PoetPage({ view }: { view: PoetView }) {
           <SectionHead
             id="popular-h"
             title={`${view.popular.genre}‌های پرخواننده‌ی ${poet.nickname}`}
-            sub="به ترتیب خوانده‌شدن توی یه بیت"
+            sub="به ترتیب خوانش‌ها در گنجور"
             link={view.popular.all && { href: view.popular.all.path, label: view.popular.all.label }}
           />
           <ol className="s-top s-plist">
@@ -78,6 +78,20 @@ export function PoetPage({ view }: { view: PoetView }) {
           </ol>
         </section>
       )}
+      {view.loose.length > 0 && (
+        <section className="s-section s-wrap" aria-labelledby="loose-h">
+          <SectionHead id="loose-h" title="شعرهای دیگه" />
+          <ul className="s-chips">
+            {view.loose.map((poem) => (
+              <li key={poem.path}>
+                <a href={poem.path}>
+                  <b lang="fa">{poem.title}</b>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="s-section s-wrap s-about-grid">
         <About view={view} />
         {view.game && <GameCard view={view} />}
@@ -88,7 +102,7 @@ export function PoetPage({ view }: { view: PoetView }) {
           {view.others.map((other) => (
             <li key={other.slug}>
               <a href={`/${other.slug}`}>
-                <PoetFace poet={libraryPoet(other.slug)!} />
+                <PoetFace poet={other} />
                 <span>{other.name}</span>
               </a>
             </li>

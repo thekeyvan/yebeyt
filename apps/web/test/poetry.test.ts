@@ -5,6 +5,7 @@ import { readData } from "../lib/data";
 import { allPoets, library, listedPoems, mostRead } from "../lib/poetry/catalog";
 import { breadcrumbs, personJsonLd, poemJsonLd } from "../lib/poetry/jsonld";
 import type { BundledFile, Poem } from "../lib/poetry/models";
+import { mayExist } from "../lib/poetry/exists";
 import { getEntry, getPoet, type PoemView, type SectionView } from "../lib/poetry/pages";
 import { RESERVED_SEGMENTS, isReserved, isValidPath } from "../lib/poetry/reserved";
 import {
@@ -48,8 +49,9 @@ describe("short titles and cutting", () => {
 });
 
 describe("titles and descriptions of 200 poems", () => {
-  const titles = sample.map((poem) => poemTitle(shortTitle(poem.title), titleOf(poem), poem.couplets[0]!.m1));
-  const descriptions = sample.map((poem) => poemDescription(shortTitle(poem.title), titleOf(poem), poem.couplets[0]!));
+  const offer = (poem: Poem) => ({ meaning: poem.couplets.some((c) => c.meaning), recited: (listedPoems().byPath.get(poem.path)?.recitations ?? 0) > 0 });
+  const titles = sample.map((poem) => poemTitle(shortTitle(poem.title), titleOf(poem), poem.couplets[0]!.m1, offer(poem)));
+  const descriptions = sample.map((poem) => poemDescription(shortTitle(poem.title), titleOf(poem), poem.couplets[0]!, offer(poem)));
 
   it("has a unique title under 60 characters for each", () => {
     expect(new Set(titles).size).toBe(200);
@@ -71,6 +73,32 @@ describe("titles and descriptions of 200 poems", () => {
 
   it("ends the description with the promise of meanings and a recitation", () => {
     expect(descriptions[2]).toMatch(/معنی بیت به بیت و خوانش/);
+  });
+
+  it("promises only what the poem has", () => {
+    const couplet = { m1: "اگر آن ترک شیرازی به دست آرد دل ما را اگر آن ترک شیرازی به دست آرد دل ما را", m2: "به خال هندویش بخشم سمرقند و بخارا را" };
+    expect(poemDescription("غزل ۳", "حافظ", couplet, { meaning: true, recited: false })).toMatch(/، با معنی بیت به بیت\.$/);
+    expect(poemDescription("غزل ۳", "حافظ", couplet, { meaning: false, recited: true })).toMatch(/، با خوانش\.$/);
+    expect(poemDescription("غزل ۳", "حافظ", couplet, { meaning: false, recited: false })).toMatch(/، با متن کامل\.$/);
+    expect(poemTitle("غزل ۳", "حافظ", couplet.m1, { meaning: false })).toBe("غزل ۳ حافظ: اگر آن ترک شیرازی… متن کامل");
+    for (const offer of [{ meaning: false, recited: false }, { meaning: false, recited: true }, { meaning: true, recited: false }]) {
+      const d = poemDescription("رباعی ۳", "خیام", { m1: "قرآن که مهین کلام", m2: "گه‌گاه نه بر دوام" }, offer);
+      expect(d.length).toBeGreaterThanOrEqual(DESCRIPTION_MIN);
+      expect(d.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    }
+  });
+
+  it("keeps a long short title and poet under 60 characters", () => {
+    const long = "داستان رستم و اسفندیار شمارهٔ ۱۲۳ بخش بلند";
+    for (const poet of ["فردوسی", "مولانا جلال‌الدین محمد بلخی رومی"]) {
+      for (const meaning of [true, false]) {
+        const title = poemTitle(shortTitle(long), poet, "چنین گفت رستم به اسفندیار که ای نامور", { meaning });
+        expect(title.length, title).toBeLessThanOrEqual(TITLE_MAX);
+        expect(title).toContain(poet.slice(0, 6));
+      }
+    }
+    const huge = poemTitle("الف".repeat(80), "ب".repeat(20), "بیت", { meaning: true });
+    expect(huge.length).toBeLessThanOrEqual(TITLE_MAX);
   });
 });
 
@@ -107,6 +135,25 @@ describe("the poet and section pages", () => {
     expect(hafez.game).toBe(true);
     expect(hafez.others).toHaveLength(6);
     expect(hafez.others.map((p) => p.slug)).not.toContain("hafez");
+  });
+
+  it("promises meanings and recitations only where the poet's books have them", () => {
+    expect(getPoet("hafez")!.offer).toEqual({ meaning: true, recited: true });
+    const saadi = getPoet("saadi")!;
+    expect(saadi.offer.meaning).toBe(false);
+    expect(poetTitle(saadi)).not.toContain("معنی");
+    expect(poetDescription(saadi)).not.toContain("معنی بیت به بیت");
+    const other = allPoets().find((p) => !library().poets.some((l) => l.slug === p.slug))!;
+    expect(poetTitle(getPoet(other.slug)!)).toMatch(/با متن کامل · یه بیت$/);
+  });
+
+  it("links the poems that sit directly under a poet", () => {
+    expect(getPoet("hafez")!.loose.map((p) => p.path)).toEqual(["/hafez/masnavi", "/hafez/saghiname", "/hafez/dibache"]);
+    expect(getPoet("hafez")!.loose[1]!.title).toBe("ساقی‌نامه");
+  });
+
+  it("lists the most-read poems of poets whose sections nest (Rudaki, Bahar, Iraj, Onsori, Khajoo, Jami)", () => {
+    for (const slug of ["roodaki", "bahar", "iraj", "onsori", "khajoo", "jami"]) expect(getPoet(slug)!.popular?.rows.length, slug).toBeGreaterThan(0);
   });
 
   it("gives a poet outside the library only Ganjoor's books as chips and no popular list", () => {
@@ -182,7 +229,9 @@ describe("a poem", () => {
   });
 
   it("writes the Person of a poet", () => {
-    expect(personJsonLd(getPoet("hafez")!)).toMatchObject({ "@type": "Person", name: "حافظ", alternateName: "حافظ شیرازی", url: "https://yebeyt.com/hafez", sameAs: ["https://ganjoor.net/hafez"] });
+    const person = personJsonLd(getPoet("hafez")!);
+    expect(person).toMatchObject({ "@type": "Person", name: "حافظ", alternateName: "حافظ شیرازی", url: "https://yebeyt.com/hafez", sameAs: ["https://ganjoor.net/hafez"] });
+    expect(person).not.toHaveProperty("inLanguage");
   });
 });
 
@@ -233,7 +282,7 @@ describe("the sitemaps", () => {
     const ids = sitemapIds();
     expect(ids[0]).toBe(0);
     expect(ids).toEqual(ids.map((_, i) => i));
-    expect(ids.length).toBeGreaterThanOrEqual(2);
+    expect(ids).toHaveLength(3);
     expect(sitemapIds()).toEqual(ids);
     for (const id of ids) expect(sitemapUrls(id).length).toBeLessThanOrEqual(URLS_PER_FILE);
   });
@@ -254,7 +303,20 @@ describe("the sitemaps", () => {
     expect(rest).toContain("https://yebeyt.com/hafez/ghazal/sh3");
     expect(rest).toContain("https://yebeyt.com/khayyam/robaee/sh1");
     const listed = listedPoems().all.length;
+    expect(listed).toBeGreaterThan(50_000);
     expect(rest.length).toBeGreaterThanOrEqual(listed);
+    expect(rest.some((url) => url.startsWith("https://yebeyt.com/roodaki/"))).toBe(true);
+    expect(first).toContain("https://yebeyt.com/roodaki/baghimande");
     expect(bundledPaths().poems.length).toBeGreaterThan(1000);
+  });
+});
+
+describe("addresses that surely have nothing", () => {
+  it("are decided from the bundled data alone", () => {
+    for (const path of ["/nobody", "/hafez/ghazal/sh9999", "/hafez/ghazal/sh3.json", "/en/foo", "/privacy/x", "/poets/x", "/hafez/ghazal/sh3/x", "/favicon.ico"]) expect(mayExist(path), path).toBe(false);
+  });
+
+  it("let everything else through", () => {
+    for (const path of ["/", "/hafez", "/hafez/ghazal", "/hafez/ghazal/sh3", "/hafez/ghazal/", "/saadi/divan/ghazals/sh9999", "/en", "/en/privacy", "/privacy", "/poets", "/poets/hafez.webp", "/c/ABCD", "/i/sara", "/fal", "/games/daily", "/shots/Calm.webp", "/icon.png", "/.well-known/apple-app-site-association", "/sitemap/0.xml", "/robots.txt"]) expect(mayExist(path), path).toBe(true);
   });
 });

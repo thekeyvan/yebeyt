@@ -20,7 +20,10 @@ describe("pages that find nothing, or fail", () => {
   });
 
   it("show the Persian 404 for any unknown URL, in its own <html>", () => {
-    expect(renderToStaticMarkup(<NotFound />)).toMatch(/^<html lang="fa" dir="rtl">/);
+    const html = renderToStaticMarkup(<NotFound />);
+    expect(html).toMatch(/^<html lang="fa" dir="rtl">/);
+    expect(html).toContain('<h1>این صفحه پیدا نشد</h1>');
+    expect(html).toContain('href="/poets"');
   });
 
   it("get a title and no indexing from their metadata", () => {

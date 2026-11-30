@@ -40,6 +40,10 @@ export type PoetView = {
   popular?: { genre: string; rows: Row[]; all?: { path: string; label: string } };
   game: boolean;
   others: LibraryPoet[];
+  /** What the poet's books have: meanings (a bundled book has them) and recitations (the library says). */
+  offer: { meaning: boolean; recited: boolean };
+  /** Poems that sit directly under the poet, beside the books. */
+  loose: { path: string; title: string }[];
 };
 
 function bookCard(book: LibraryBook): BookCard {
@@ -50,6 +54,13 @@ function bookCard(book: LibraryBook): BookCard {
     color: book.color,
     chips: (book.sections ?? []).map((s) => ({ path: s.path, title: s.title, count: countOf(s.count, s.unit) })),
   };
+}
+
+/** The poems directly under the poet (Hafez's masnavi, saghiname and preface): the library's own list, titled; else what the index lists there. */
+function looseOf(slug: string): { path: string; title: string }[] {
+  const root = libraryBooksOf(slug).find((b) => b.path === `/${slug}`);
+  if (root?.poems?.length) return root.poems.map(({ path, title }) => ({ path, title: cleanText(title) }));
+  return (listedPoems().byPoet.get(slug) ?? []).filter((row) => row.catPath === `/${slug}`).map((row) => ({ path: row.path, title: cleanText(row.first) }));
 }
 
 /** The poets after this one in the library's order (wrapping round), six of them. */
@@ -77,6 +88,8 @@ export const getPoet = cache((slug: string): PoetView | null => {
     popular: top.length ? { genre: mostCommonUnit(top), rows: top.map((row) => popularRow(row)), all: allLink(top[0]!.catPath) } : undefined,
     game: deckCount(slug) >= MIN_GAME_COUPLETS,
     others: neighbours(slug),
+    offer: { meaning: poet.books.some((b) => b.bundled), recited: libraryBooksOf(slug).some((b) => b.recited) },
+    loose: looseOf(slug),
   };
 });
 

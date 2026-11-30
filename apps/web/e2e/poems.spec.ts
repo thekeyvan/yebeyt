@@ -21,6 +21,18 @@ test.describe("without JavaScript", () => {
     expect(types).toEqual(["WebSite", "Organization", "CreativeWork", "AudioObject", "BreadcrumbList"]);
   });
 
+  test("a missing address answers 404 with the whole Persian page in the HTML", async ({ page }) => {
+    for (const path of ["/nobody", "/hafez/ghazal/sh9999", "/en/foo"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(404);
+      await expect(page.locator("html"), path).toHaveAttribute("lang", "fa");
+      await expect(page.locator("html"), path).toHaveAttribute("dir", "rtl");
+      await expect(page.locator("h1"), path).toHaveText("این صفحه پیدا نشد");
+      await expect(page.locator('a[href="/poets"]').first(), path).toBeAttached();
+      await expect(page.locator('a[href="/"]').first(), path).toBeAttached();
+    }
+  });
+
   test("on a phone the couplets past the sixth open without JavaScript", async ({ page }) => {
     await page.goto("/hafez/ghazal/sh3");
     const rest = page.locator(".s-rest");
@@ -41,7 +53,8 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("h1")).toHaveText("حافظ");
     await expect(page).toHaveTitle("دیوان حافظ: غزلیات با معنی و خوانش · یه بیت");
     await expect(page.locator(".s-plist li")).toHaveCount(10);
-    await expect(page.locator(".s-chips a")).toHaveCount(5);
+    await expect(page.locator(".s-book-card .s-chips a")).toHaveCount(5);
+    await expect(page.locator('section[aria-labelledby="loose-h"] .s-chips a')).toHaveCount(3);
     await expect(page.locator('.s-phero a[href="/fal"]')).toBeVisible();
     const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).flatMap((text) => [JSON.parse(text)].flat().map((item) => item["@type"]));
     expect(types).toEqual(["WebSite", "Organization", "Person", "BreadcrumbList"]);
@@ -75,10 +88,20 @@ test.describe("the pages", () => {
     });
   }
 
+  test("every hemistich of the side-by-side couplets stays on one line", async ({ page }) => {
+    test.skip(phone(page), "a phone stacks them");
+    for (const path of ["/hafez/ghazal/sh3", "/hafez/ghazal/sh1", "/hafez/ghazal/sh255"]) {
+      await page.goto(path);
+      const lines = await page.locator(".s-couplet-text span").evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight)));
+      expect(lines.length).toBeGreaterThan(10);
+      for (const count of lines) expect(count, path).toBeLessThan(1.5);
+    }
+  });
+
   test("a missing poem, section and poet answer 404 with the Persian page", async ({ page }) => {
     test.setTimeout(90_000); // five first renders in one test
     for (const path of ["/hafez/ghazal/sh9999", "/saadi/divan/ghazals/sh9999", "/nobody", "/nobody/x/y", "/hafez/ghazal/sh3.json"]) {
-      const response = await page.goto(path);
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
       expect(response?.status(), path).toBe(404);
       await expect(page.locator("h1")).toHaveText("این صفحه پیدا نشد");
       await expect(page.locator('main a[href="/poets"]')).toBeVisible();

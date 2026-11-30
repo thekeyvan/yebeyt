@@ -1,7 +1,7 @@
 // Structured data of the poet and poem pages (schema.org). Birth and death years are lunar Hijri years, which a schema.org date cannot hold, so the Person has none.
 import { SITE_URL } from "../config";
 import type { Crumb, PoemView, PoetView } from "./pages";
-import { shortTitle } from "./text";
+import { cleanText, shortTitle } from "./text";
 
 const CONTEXT = "https://schema.org";
 export const ganjoorPage = (path: string): string => `https://ganjoor.net${path}`;
@@ -17,7 +17,7 @@ export function breadcrumbs(crumbs: readonly Crumb[], current: string) {
 
 export function personJsonLd(view: PoetView) {
   const { poet } = view;
-  return { "@context": CONTEXT, "@type": "Person", name: poet.nickname, alternateName: poet.name, url: `${SITE_URL}/${poet.slug}`, sameAs: [ganjoorPage(`/${poet.slug}`)], inLanguage: "fa" };
+  return { "@context": CONTEXT, "@type": "Person", name: poet.nickname, alternateName: poet.name, url: `${SITE_URL}/${poet.slug}`, sameAs: [ganjoorPage(`/${poet.slug}`)] };
 }
 
 export function poemJsonLd(view: PoemView) {
@@ -34,7 +34,7 @@ export function poemJsonLd(view: PoemView) {
       author: { "@type": "Person", name: poet.nickname, url: `${SITE_URL}/${poet.slug}` },
       isPartOf: { "@type": "CreativeWork", name: `${parent.title} ${poet.nickname}`, url: `${SITE_URL}${parent.path}` },
       inLanguage: "fa",
-      ...(first ? { text: first.m2 ? `${first.m1}\n${first.m2}` : first.m1 } : {}),
+      ...(first ? { text: [first.m1, first.m2].filter(Boolean).map(cleanText).join("\n") } : {}),
       url,
     },
     ...(view.recited ? [{ "@context": CONTEXT, "@type": "AudioObject", name: `خوانش ${shortTitle(poem.title)}`, inLanguage: "fa", url: ganjoorPage(poem.path) }] : []),

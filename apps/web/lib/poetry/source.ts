@@ -71,3 +71,10 @@ export const hasBundledMeaning = (path: string): boolean => {
   const ref = bundledRef(path);
   return !!ref && !!bundledBook(ref.id).poems.get(path)?.couplets.some((c) => c.meaning);
 };
+
+/** What the bundled books alone say about a path: a poem or the book itself, nothing (inside a bundled book but not there), or "outside" them. */
+export function bundledStatus(path: string): "found" | "missing" | "outside" {
+  const ref = bundledRef(path);
+  if (!ref) return "outside";
+  return path === ref.path || bundledBook(ref.id).poems.has(path) ? "found" : "missing";
+}

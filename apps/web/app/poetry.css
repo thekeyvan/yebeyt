@@ -361,12 +361,14 @@
 }
 
 /* A poem */
+/* Between a tablet and a wide desktop the side column and the paddings shrink with the window, so a typical hemistich stays on one line. */
 .s-poem-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 360px);
+  gap: clamp(20px, 2.5vw, 32px);
   align-items: start;
   padding-block: 18px 40px;
+  padding-inline: clamp(16px, 3.2vw, 120px);
 }
 
 .s-poem-main {
@@ -485,7 +487,7 @@
 
 /* The couplets */
 .s-couplets {
-  padding: 8px 30px;
+  padding: 8px clamp(16px, 2vw, 30px);
 }
 
 .s-couplets ol {
@@ -497,11 +499,11 @@
 .s-couplet {
   position: relative;
   display: grid;
-  grid-template-columns: 34px 1fr;
+  grid-template-columns: 28px 1fr;
   align-items: center;
   gap: 10px 14px;
   padding: 18px 0;
-  padding-inline-end: 74px;
+  padding-inline-end: 66px;
   border-bottom: 1px solid var(--color-chip-border);
 }
 
@@ -521,11 +523,11 @@
 .s-couplet-text {
   margin: 0;
   font-family: var(--font-poem), serif;
-  font-size: 21px;
+  font-size: clamp(16px, 1.35vw, 21px);
   line-height: 1.8;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: clamp(14px, 2vw, 28px);
 }
 
 .s-couplet-text span:nth-child(2) {
@@ -561,7 +563,7 @@
 
 .s-cmeaning p {
   margin: 0;
-  margin-inline-start: 48px;
+  margin-inline-start: 42px;
   background: #fff6dc;
   border-radius: 16px;
   padding: 12px 16px;
@@ -573,7 +575,7 @@
 .s-cmeaning small {
   display: block;
   margin: 4px 0 0;
-  margin-inline-start: 48px;
+  margin-inline-start: 42px;
   font-size: 12px;
   color: var(--color-muted);
 }
@@ -777,8 +779,16 @@
 
 @media (max-width: 1023px) {
   .s-poem-grid {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .s-poem-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .s-poem-side > * {
+    flex: 1 1 260px;
   }
 
   .s-phero {
@@ -795,10 +805,6 @@
     grid-template-columns: 1fr;
   }
 
-  .s-couplet-text {
-    gap: 16px;
-    font-size: 19px;
-  }
 }
 
 @media (max-width: 767px) {
