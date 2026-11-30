@@ -17,12 +17,12 @@ export const messageSchema = z
   .object({
     id: z.uuid(),
     conversationId: z.uuid(),
-    kind: z.enum(["text", "couplet", "system", "game"]),
+    kind: z.enum(["text", "couplet", "system", "game", "fal"]),
     fromMe: z.boolean(),
     text: z.string().nullable().openapi({ description: "`text` messages only." }),
     key: coupletKeySchema.nullable().openapi({ description: "`couplet` messages only: the couplet to show." }),
     note: z.string().nullable().openapi({ description: "`couplet` messages only: the optional note that came with it." }),
-    payload: z.record(z.string(), z.unknown()).nullable().openapi({ description: "`system` and `game` messages: `{ event, ... }`, e.g. `{ event: \"divan_add\", key }`." }),
+    payload: z.record(z.string(), z.unknown()).nullable().openapi({ description: "`system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: \"divan_add\", key }`; a `fal` message (the result of a فال دونفره, from nobody) is `{ event: \"fal\", gameId, path }`, `path` the ghazal that opened." }),
     deleted: z.boolean().openapi({ description: "The sender deleted it; text, key, note and payload are then null." }),
     createdAt: z.iso.datetime(),
   })

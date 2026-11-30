@@ -28,7 +28,7 @@ const itemSchema = z
     reason: reasonSchema,
     note: z.string().nullable(),
     message: z
-      .object({ id: z.uuid().nullable().openapi({ description: "Null once the message is gone for good (its sender deleted their account)." }), kind: z.enum(["text", "couplet", "system", "game"]), text: z.string().nullable(), key: z.string().nullable(), note: z.string().nullable(), deleted: z.boolean() })
+      .object({ id: z.uuid().nullable().openapi({ description: "Null once the message is gone for good (its sender deleted their account)." }), kind: z.enum(["text", "couplet", "system", "game", "fal"]), text: z.string().nullable(), key: z.string().nullable(), note: z.string().nullable(), deleted: z.boolean() })
       .nullable()
       .openapi({ description: "The reported message as it was when reported; null when the report is of the person. `deleted` is true when it has been deleted since." }),
     createdAt: z.iso.datetime(),

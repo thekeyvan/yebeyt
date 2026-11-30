@@ -26,6 +26,7 @@ export function startServer(deps: Deps, port: number, live?: LiveOptions): Promi
           new Promise((done) => {
             clearInterval(sweeper);
             deps.duels.stop();
+            deps.fals.stop();
             for (const client of wss.clients) client.terminate();
             server.close(() => done());
             if ("closeAllConnections" in server) server.closeAllConnections();

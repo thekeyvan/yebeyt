@@ -2,6 +2,7 @@ import type { JWTVerifyGetKey } from "jose";
 import type { Config } from "./config.js";
 import type { Db } from "./db/index.js";
 import type { Duels } from "./duel.js";
+import type { Fals } from "./fal.js";
 import type { GameData } from "./gameData.js";
 import type { House } from "./house.js";
 import type { Hub } from "./hub.js";
@@ -18,6 +19,8 @@ export type Deps = {
   data: GameData;
   /** The live duels of this process (see src/duel.ts). */
   duels: Duels;
+  /** The live فال دونفره games of this process (see src/fal.ts). */
+  fals: Fals;
   /** The demo friend «یه بیت» (see src/house.ts). */
   house: House;
   appleKeys: JWTVerifyGetKey;

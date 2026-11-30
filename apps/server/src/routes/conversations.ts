@@ -17,7 +17,7 @@ const otherSchema = shortPersonSchema
 const opened = z.object({ id: z.uuid(), other: otherSchema }).openapi("Conversation");
 const lastSchema = z
   .object({
-    kind: z.enum(["text", "couplet", "system", "game"]),
+    kind: z.enum(["text", "couplet", "system", "game", "fal"]),
     text: z.string().nullable(),
     key: z.string().nullable().openapi({ description: "A couplet message's couplet key; the app shows its first hemistich." }),
     note: z.string().nullable(),

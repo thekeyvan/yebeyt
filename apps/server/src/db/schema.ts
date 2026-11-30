@@ -367,7 +367,7 @@ export const messages = pgTable(
     id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
     conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
     senderId: uuid("sender_id").references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["text", "couplet", "system", "game"] }).notNull(),
+    kind: text("kind", { enum: ["text", "couplet", "system", "game", "fal"] }).notNull(),
     text: text("text"),
     coupletKey: text("couplet_key"),
     note: text("note"),
@@ -409,7 +409,7 @@ export const reports = pgTable(
     reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
     targetUserId: uuid("target_user_id").references(() => users.id, { onDelete: "set null" }),
     messageId: uuid("message_id").references(() => messages.id, { onDelete: "set null" }),
-    messageKind: text("message_kind", { enum: ["text", "couplet", "system", "game"] }),
+    messageKind: text("message_kind", { enum: ["text", "couplet", "system", "game", "fal"] }),
     messageText: text("message_text"),
     messageKey: text("message_key"),
     messageNote: text("message_note"),
@@ -458,14 +458,14 @@ export const sharedDivanLikes = pgTable(
   (t) => [primaryKey({ columns: [t.itemId, t.userId] })],
 );
 
-export const FRIEND_GAME_KINDS = ["mosh", "duel"] as const;
+export const FRIEND_GAME_KINDS = ["mosh", "duel", "fal"] as const;
 export type FriendGameKind = (typeof FRIEND_GAME_KINDS)[number];
 
 /** One round of بازی رودررو, kept when the game ends: the deck couplet it asked about and who won the round. */
 export type DuelRound = { round: number; type: "second" | "poet" | "book"; key: string; winnerId: string | null };
 
 /**
- * A game with a friend: مشاعره (`mosh`, turns of `turnSeconds`) or بازی رودررو (`duel`, live). It waits for a second player,
+ * A game with a friend: مشاعره (`mosh`, turns of `turnSeconds`), بازی رودررو (`duel`, live) or the فال دونفره (`fal`, live: `turnSeconds` is the 2 seconds both hold, and `falPath` the ghazal it opened). It waits for a second player,
  * is active while played and done when it ends (`winnerId` null when nobody won). A turn's deadline is `turnStartedAt` + `turnSeconds`. A waiting game nobody joins in 7 days ends as `expired`.
  * `createdBy` and `winnerId` become null when that account is deleted. `rounds` is for a finished duel.
  */
@@ -485,9 +485,10 @@ export const games = pgTable(
     winnerId: uuid("winner_id").references(() => users.id, { onDelete: "set null" }),
     endReason: text("end_reason", { enum: ["timeout", "resigned", "left", "finished", "expired"] }),
     rounds: jsonb("rounds").$type<DuelRound[]>(),
+    falPath: text("fal_path"),
   },
   (t) => [
-    check("games_turn_seconds", sql`${t.turnSeconds} in (8, 30, 120, 86400)`),
+    check("games_turn_seconds", sql`${t.turnSeconds} in (2, 8, 30, 120, 86400)`),
     // A code is free again once its game is done, so only the games still open need different codes.
     uniqueIndex("games_code_open").on(t.code).where(sql`${t.status} <> 'done'`),
     index("games_active_deadline").on(t.status, t.kind),

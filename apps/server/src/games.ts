@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "./db/index.js";
 import { type DuelRound, gamePlayers, games, messages, moshMoves, scoreEvents, users } from "./db/schema.js";
 import type { Deps } from "./deps.js";
+import { FAL_ACTIVE_MS } from "./fal.js";
 import { joinLeague } from "./leagues.js";
 import { getOrCreateConversation, publishMessage } from "./messaging.js";
 import { GAME_CAPS } from "./scores.js";
@@ -31,8 +32,8 @@ const turnSchema = z
 export const gameSummarySchema = z
   .object({
     id: z.uuid(),
-    kind: z.enum(["mosh", "duel"]),
-    turnSeconds: z.number().int().openapi({ description: "مشاعره: 30, 120 or 86400. رودررو: 8 (seconds a round)." }),
+    kind: z.enum(["mosh", "duel", "fal"]),
+    turnSeconds: z.number().int().openapi({ description: "مشاعره: 30, 120 or 86400. رودررو: 8 (seconds a round). فال دونفره: 2 (seconds both hold)." }),
     status: z.enum(["waiting", "active", "done"]),
     code: z.string().openapi({ example: "7K3M", description: "Four characters (Crockford base32 without I, L, O, U); `yebeyt.com/g/<code>`." }),
     createdAt: z.iso.datetime(),
@@ -40,6 +41,7 @@ export const gameSummarySchema = z
     winner: z.string().nullable().openapi({ description: "The winner's username when the game is done and somebody won." }),
     endReason: z.enum(["timeout", "resigned", "left", "finished", "expired"]).nullable(),
     players: z.array(playerSchema),
+    falPath: z.string().nullable().openapi({ description: "فال دونفره once done by both holding: the ghazal it opened, e.g. `/hafez/ghazal/sh3`. Null otherwise." }),
     turn: turnSchema.nullable().openapi({ description: "مشاعره while active: whose turn it is. Null otherwise." }),
   })
   .openapi("GameSummary");
@@ -92,6 +94,7 @@ export function summaryOf(game: GameRow, players: PlayerRow[]): GameSummary {
     winner: winner?.username ?? null,
     endReason: game.endReason,
     players: players.map(({ userId: _id, ...p }) => p),
+    falPath: game.falPath,
     turn: onTurn ? { username: onTurn.username, deadline: deadlineOf(game).toISOString() } : null,
   };
 }
@@ -135,6 +138,7 @@ export async function endGame(deps: Deps, gameId: string, winnerId: string | nul
     const players = (await playersOf(tx, [gameId])).get(gameId)!;
     const week = weekOf(now);
     for (const p of players) {
+      if (game.kind === "fal") break; // the fal has no score
       const points = Math.min(p.score * POINTS_PER_UNIT[game.kind], GAME_CAPS[game.kind]);
       if (points === 0) continue;
       await tx.insert(scoreEvents).values({ id: randomUUID(), userId: p.userId, game: game.kind, points, playedAt: now, week, createdAt: now });
@@ -153,6 +157,7 @@ export async function endGame(deps: Deps, gameId: string, winnerId: string | nul
   });
   if (!ended) return false;
   deps.duels.abort(gameId);
+  deps.fals.abort(gameId);
   const { players, line } = ended;
   if (line) publishMessage(deps, [players[0]!.userId, players[1]!.userId], line);
   const winner = players.find((p) => p.userId === winnerId);
@@ -191,6 +196,12 @@ export async function sweepGames(deps: Deps): Promise<number> {
     .from(games)
     .where(and(eq(games.status, "active"), eq(games.kind, "duel"), lt(games.startedAt, new Date(deps.now().getTime() - ORPHAN_DUEL_MS))));
   for (const { id } of lost) if (!deps.duels.has(id) && (await endGame(deps, id, null, "left"))) ended++;
+  // A fal pair nobody opened in an hour is over.
+  const idle = await deps.db
+    .select({ id: games.id })
+    .from(games)
+    .where(and(eq(games.status, "active"), eq(games.kind, "fal"), lt(games.startedAt, new Date(deps.now().getTime() - FAL_ACTIVE_MS))));
+  for (const { id } of idle) if (await endGame(deps, id, null, "expired")) ended++;
   // A game that waited a week for a second player is done, and its code can no longer be used.
   const expired = await deps.db
     .update(games)

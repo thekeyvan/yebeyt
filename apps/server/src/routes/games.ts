@@ -5,6 +5,7 @@ import { isUniqueViolation } from "../db/index.js";
 import { gamePlayers, games, messages, moshMoves, privacySettings } from "../db/schema.js";
 import type { Deps } from "../deps.js";
 import { ApiError, errorResponse } from "../errors.js";
+import { FAL_HOLD_MS } from "../fal.js";
 import { createGanjoor } from "../ganjoor.js";
 import { deadlineOf, endGame, endIfOverdue, gameSchema, gameSummarySchema, gameView, playersOf, summaryOf, turnSeatOf } from "../games.js";
 import { getOrCreateConversation, publishMessage } from "../messaging.js";
@@ -20,6 +21,8 @@ const security = [{ bearerAuth: [] }];
 const DAY_MS = 86_400_000;
 export const MOSH_TURN_SECONDS = [30, 120, 86_400] as const;
 export const DUEL_ROUND_SECONDS = 8;
+/** The فال دونفره has no turns: its `turnSeconds` is how long both hold. */
+export const FAL_HOLD_SECONDS = FAL_HOLD_MS / 1000;
 const INVITES_MAX = 5;
 const RECENT_DAYS = 7;
 const idParam = z.object({ id: z.uuid() });
@@ -27,9 +30,10 @@ const codeParam = z.object({ code: z.string().max(10).refine(isCode) });
 
 const createBody = z
   .strictObject({
-    kind: z.enum(["mosh", "duel"]),
-    turnSeconds: z.union([z.literal(30), z.literal(120), z.literal(86_400), z.literal(8)]).optional().openapi({ description: "مشاعره (required): 30, 120 or 86400. رودررو: 8, or leave it out." }),
-    invite: z.array(usernameSchema).max(INVITES_MAX).default([]).openapi({ description: "Up to 5 usernames to send the invitation to, in their chats." }),
+    kind: z.enum(["mosh", "duel", "fal"]),
+    turnSeconds: z.union([z.literal(30), z.literal(120), z.literal(86_400), z.literal(8), z.literal(2)]).optional().openapi({ description: "مشاعره (required): 30, 120 or 86400. رودررو: 8, or leave it out. فال دونفره: leave it out (the 2 seconds both hold)." }),
+    invite: z.array(usernameSchema).max(INVITES_MAX).default([]).openapi({ description: "Up to 5 usernames to send the invitation to, in their chats. Not for the فال دونفره: use `with`." }),
+    with: usernameSchema.optional().openapi({ description: "فال دونفره only: the friend to play with, who gets the invitation in the chat. Leave it out to make a game for a link (`yebeyt.com/g/<code>`) that whoever opens it joins." }),
   })
   .openapi("CreateGameRequest");
 const createdSchema = z
@@ -88,24 +92,35 @@ export function gameRoutes(deps: Deps) {
       summary: "Start a game with a friend",
       description:
         "Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); " +
+        "A `fal` game (فال دونفره) is for a friend: with `with` it goes to that friend (403 `not_friends` when they are not one; 404 for no such person, a block or «یه بیت»), without it the game waits for whoever opens its link, and it is played live (`fal.hold`, see the README). " +
         "a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.",
       security,
       request: { body: { required: true, content: { "application/json": { schema: createBody } } } },
       responses: {
         201: { description: "The game, who was invited and who was skipped.", content: { "application/json": { schema: createdSchema } } },
-        400: errorResponse("invalid_request: مشاعره without a valid `turnSeconds`, or رودررو with one other than 8."),
+        400: errorResponse("invalid_request: مشاعره without a valid `turnSeconds`, رودررو with one other than 8, or فال دونفره with a `turnSeconds` or `invite`."),
         401: errorResponse("Not signed in."),
-        403: errorResponse("username_required."),
+        403: errorResponse("username_required, or not_friends: a فال دونفره with someone who is not my friend."),
+        404: errorResponse("not_found: the فال دونفره friend does not exist, blocked me or is blocked, or is «یه بیت»."),
         429: errorResponse("rate_limited: 20 games an hour per user."),
       },
     }),
     async (c) => {
       const me = c.get("userId");
       const body = c.req.valid("json");
-      const turnSeconds = body.turnSeconds ?? (body.kind === "duel" ? DUEL_ROUND_SECONDS : undefined);
-      const allowed: readonly number[] = body.kind === "duel" ? [DUEL_ROUND_SECONDS] : MOSH_TURN_SECONDS;
+      const fixed = body.kind === "duel" ? DUEL_ROUND_SECONDS : body.kind === "fal" ? FAL_HOLD_SECONDS : undefined;
+      const turnSeconds = body.turnSeconds ?? fixed;
+      const allowed: readonly number[] = fixed ? [fixed] : MOSH_TURN_SECONDS;
       if (turnSeconds === undefined || !allowed.includes(turnSeconds)) throw new ApiError(400, "invalid_request");
+      if (body.kind === "fal" ? body.invite.length > 0 : body.with !== undefined) throw new ApiError(400, "invalid_request");
       if (!creating.take(me)) throw new ApiError(429, "rate_limited");
+      let friend: string | undefined;
+      if (body.with !== undefined) {
+        const other = await findByUsername(db, body.with);
+        if (!other || other.id === me || !canPlay(other) || (await isBlocked(db, me, other.id))) throw new ApiError(404, "not_found");
+        if (!(await areFriends(db, me, other.id))) throw new ApiError(403, "not_friends");
+        friend = other.username!;
+      }
 
       let game;
       for (let attempt = 0; !game; attempt++) {
@@ -121,7 +136,7 @@ export function gameRoutes(deps: Deps) {
       }
       const invited: string[] = [];
       const skipped: { username: string; reason: "not_found" | "friends_only" | "yourself" }[] = [];
-      for (const username of new Set(body.invite.map((u) => u.toLowerCase()))) {
+      for (const username of new Set(friend ? [friend] : body.invite.map((u) => u.toLowerCase()))) {
         const result = await invite(me, username, game);
         if (result === "invited") invited.push(username);
         else skipped.push({ username, reason: result });
@@ -229,8 +244,9 @@ export function gameRoutes(deps: Deps) {
       path: "/v1/me/games",
       tags: ["games"],
       summary: "My games: waiting and active ones, and the ones that ended in the last 7 days",
-      description: "Newest first, at most 50, without the couplets or rounds (read one game for those). Overdue مشاعره games are ended first.",
+      description: "Newest first, at most 50, without the couplets or rounds (read one game for those). Overdue مشاعره games are ended first. فال دونفره games are left out unless `include=fal` (older apps cannot read their kind).",
       security,
+      request: { query: z.object({ include: z.literal("fal").optional() }) },
       responses: {
         200: { description: "The games.", content: { "application/json": { schema: z.object({ items: z.array(gameSummarySchema) }).openapi("GameList") } } },
         401: errorResponse("Not signed in."),
@@ -240,12 +256,13 @@ export function gameRoutes(deps: Deps) {
     async (c) => {
       const me = c.get("userId");
       const since = new Date(deps.now().getTime() - RECENT_DAYS * DAY_MS);
+      const kinds = c.req.valid("query").include === "fal" ? (["mosh", "duel", "fal"] as const) : (["mosh", "duel"] as const);
       const mine = () =>
         db
           .select({ game: games })
           .from(games)
           .innerJoin(gamePlayers, eq(gamePlayers.gameId, games.id))
-          .where(and(eq(gamePlayers.userId, me), or(inArray(games.status, ["waiting", "active"]), gte(games.endedAt, since))))
+          .where(and(eq(gamePlayers.userId, me), inArray(games.kind, [...kinds]), or(inArray(games.status, ["waiting", "active"]), gte(games.endedAt, since))))
           .orderBy(desc(games.createdAt), desc(games.id))
           .limit(50);
       let rows = await mine();
@@ -363,6 +380,7 @@ export function gameRoutes(deps: Deps) {
       const me = c.get("userId");
       const { id } = c.req.valid("param");
       const { game, players } = await load(me, id);
+      if (game.kind === "fal") throw new ApiError(400, "invalid_request"); // nothing to give up: it ends when both have held
       if (game.status !== "active") throw new ApiError(409, "game_not_active");
       const other = players.find((p) => p.userId !== me)!;
       if (!(await endGame(deps, id, other.userId, "resigned"))) throw new ApiError(409, "game_not_active");

@@ -229,7 +229,8 @@
               "not_your_turn",
               "turn_over",
               "game_full",
-              "game_not_active"
+              "game_not_active",
+              "not_friends"
             ]
           },
           "allowedAt": {
@@ -947,7 +948,8 @@
                   "text",
                   "couplet",
                   "system",
-                  "game"
+                  "game",
+                  "fal"
                 ]
               },
               "text": {
@@ -1109,7 +1111,8 @@
               "text",
               "couplet",
               "system",
-              "game"
+              "game",
+              "fal"
             ]
           },
           "text": {
@@ -1223,7 +1226,8 @@
               "text",
               "couplet",
               "system",
-              "game"
+              "game",
+              "fal"
             ]
           },
           "fromMe": {
@@ -1260,7 +1264,7 @@
               "null"
             ],
             "additionalProperties": {},
-            "description": "`system` and `game` messages: `{ event, ... }`, e.g. `{ event: \"divan_add\", key }`."
+            "description": "`system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: \"divan_add\", key }`; a `fal` message (the result of a فال دونفره, from nobody) is `{ event: \"fal\", gameId, path }`, `path` the ghazal that opened."
           },
           "deleted": {
             "type": "boolean",
@@ -1753,12 +1757,13 @@
             "type": "string",
             "enum": [
               "mosh",
-              "duel"
+              "duel",
+              "fal"
             ]
           },
           "turnSeconds": {
             "type": "integer",
-            "description": "مشاعره: 30, 120 or 86400. رودررو: 8 (seconds a round)."
+            "description": "مشاعره: 30, 120 or 86400. رودررو: 8 (seconds a round). فال دونفره: 2 (seconds both hold)."
           },
           "status": {
             "type": "string",
@@ -1811,6 +1816,13 @@
               "$ref": "#/components/schemas/GamePlayer"
             }
           },
+          "falPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "فال دونفره once done by both holding: the ghazal it opened, e.g. `/hafez/ghazal/sh3`. Null otherwise."
+          },
           "turn": {
             "$ref": "#/components/schemas/GameTurn"
           }
@@ -1826,6 +1838,7 @@
           "winner",
           "endReason",
           "players",
+          "falPath",
           "turn"
         ]
       },
@@ -1836,7 +1849,8 @@
             "type": "string",
             "enum": [
               "mosh",
-              "duel"
+              "duel",
+              "fal"
             ]
           },
           "turnSeconds": {
@@ -1864,9 +1878,15 @@
                 "enum": [
                   8
                 ]
+              },
+              {
+                "type": "number",
+                "enum": [
+                  2
+                ]
               }
             ],
-            "description": "مشاعره (required): 30, 120 or 86400. رودررو: 8, or leave it out."
+            "description": "مشاعره (required): 30, 120 or 86400. رودررو: 8, or leave it out. فال دونفره: leave it out (the 2 seconds both hold)."
           },
           "invite": {
             "type": "array",
@@ -1878,7 +1898,14 @@
             },
             "maxItems": 5,
             "default": [],
-            "description": "Up to 5 usernames to send the invitation to, in their chats."
+            "description": "Up to 5 usernames to send the invitation to, in their chats. Not for the فال دونفره: use `with`."
+          },
+          "with": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "hafez_fan",
+            "description": "فال دونفره only: the friend to play with, who gets the invitation in the chat. Leave it out to make a game for a link (`yebeyt.com/g/<code>`) that whoever opens it joins."
           }
         },
         "required": [
@@ -2406,7 +2433,8 @@
             "type": "string",
             "enum": [
               "mosh",
-              "duel"
+              "duel",
+              "fal"
             ]
           },
           "creator": {
@@ -6708,7 +6736,7 @@
           "games"
         ],
         "summary": "Start a game with a friend",
-        "description": "Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.",
+        "description": "Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); A `fal` game (فال دونفره) is for a friend: with `with` it goes to that friend (403 `not_friends` when they are not one; 404 for no such person, a block or «یه بیت»), without it the game waits for whoever opens its link, and it is played live (`fal.hold`, see the README). a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.",
         "security": [
           {
             "bearerAuth": []
@@ -6736,7 +6764,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: مشاعره without a valid `turnSeconds`, or رودررو with one other than 8.",
+            "description": "invalid_request: مشاعره without a valid `turnSeconds`, رودررو with one other than 8, or فال دونفره with a `turnSeconds` or `invite`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6756,7 +6784,17 @@
             }
           },
           "403": {
-            "description": "username_required.",
+            "description": "username_required, or not_friends: a فال دونفره with someone who is not my friend.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: the فال دونفره friend does not exist, blocked me or is blocked, or is «یه بیت».",
             "content": {
               "application/json": {
                 "schema": {
@@ -7025,10 +7063,23 @@
           "games"
         ],
         "summary": "My games: waiting and active ones, and the ones that ended in the last 7 days",
-        "description": "Newest first, at most 50, without the couplets or rounds (read one game for those). Overdue مشاعره games are ended first.",
+        "description": "Newest first, at most 50, without the couplets or rounds (read one game for those). Overdue مشاعره games are ended first. فال دونفره games are left out unless `include=fal` (older apps cannot read their kind).",
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fal"
+              ]
+            },
+            "required": false,
+            "name": "include",
+            "in": "query"
           }
         ],
         "responses": {

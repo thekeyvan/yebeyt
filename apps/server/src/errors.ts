@@ -35,6 +35,7 @@ export const ERROR_CODES = [
   "turn_over",
   "game_full",
   "game_not_active",
+  "not_friends",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

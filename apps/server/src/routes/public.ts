@@ -12,7 +12,7 @@ import { usernameSchema } from "../schemas.js";
 const noAuth: Record<string, string[]> = {};
 const publicUserSchema = shortPersonSchema.openapi("PublicUser");
 const publicGameSchema = z
-  .object({ kind: z.enum(["mosh", "duel"]), creator: shortPersonSchema, status: z.literal("waiting") })
+  .object({ kind: z.enum(["mosh", "duel", "fal"]), creator: shortPersonSchema, status: z.literal("waiting") })
   .openapi("PublicGame");
 
 /** What the link pages on yebeyt.com show before anyone signs in: the least that names the person who sent the link. */

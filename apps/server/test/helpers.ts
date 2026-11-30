@@ -13,6 +13,7 @@ import type { Db } from "../src/db/index.js";
 import * as schema from "../src/db/schema.js";
 import type { Deps } from "../src/deps.js";
 import { createDuels } from "../src/duel.js";
+import { createFals } from "../src/fal.js";
 import { loadGameData } from "../src/gameData.js";
 import { createHub } from "../src/hub.js";
 import { createHouse } from "../src/house.js";
@@ -103,9 +104,11 @@ export async function makeHarness(uploadBudgets?: UploadBudgets) {
     googleKeys: google.keys,
     log: (line) => logs.push(line),
     duels: undefined as never,
+    fals: undefined as never,
     house: undefined as never,
   };
   deps.duels = createDuels(deps);
+  deps.fals = createFals(deps);
   // «یه بیت» answers when the test lets it: `flushHouse` runs the replies that were scheduled (each with the delay it was given).
   const houseTimers: { run: () => Promise<void>; ms: number }[] = [];
   deps.house = createHouse(deps, { later: (run, ms) => houseTimers.push({ run, ms }) });

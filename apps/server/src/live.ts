@@ -19,6 +19,8 @@ export type LiveOptions = {
 
 /** What a signed-in socket may send: an answer in a رودررو duel (`option` is the index in the question's `options`). Anything else is ignored. */
 const answerSchema = z.object({ type: z.literal("duel.answer"), gameId: z.uuid(), round: z.number().int().min(1).max(5), option: z.number().int().min(0).max(9) });
+/** A hold in the فال دونفره: `holding` is true while the finger is down. Messages for a game the user is not in are ignored, as everything else the protocol does not know. */
+const holdSchema = z.object({ type: z.literal("fal.hold"), gameId: z.uuid(), holding: z.boolean() });
 /** At most this many messages a second from one socket; the rest are dropped. */
 const MESSAGES_PER_SECOND = 10;
 
@@ -37,7 +39,7 @@ function parseJson(data: unknown): unknown {
 
 /**
  * `GET /v1/live`, a WebSocket. The first message must be `{ "type": "auth", "token": <access token> }` within the timeout.
- * After `{ "type": "ready" }` the server sends events and takes duel answers (see the README) and pings every `heartbeatMs`; frames over 4 KB close the socket. Plain Hono routes,
+ * After `{ "type": "ready" }` the server sends events and takes duel answers and fal holds (see the README) and pings every `heartbeatMs`; frames over 4 KB close the socket. Plain Hono routes,
  * not in the OpenAPI document.
  */
 export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSocket>, options: LiveOptions = {}) {
@@ -76,8 +78,11 @@ export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSoc
           if (authenticating) return;
           if (userId) {
             if (!limiter.take("socket")) return;
-            const answer = answerSchema.safeParse(parseJson(event.data));
-            if (answer.success) deps.duels.answer(userId, answer.data);
+            const message = parseJson(event.data);
+            const answer = answerSchema.safeParse(message);
+            if (answer.success) return deps.duels.answer(userId, answer.data);
+            const hold = holdSchema.safeParse(message);
+            if (hold.success) await deps.fals.hold(userId, hold.data.gameId, hold.data.holding).catch(() => deps.log("fal hold failed"));
             return;
           }
           authenticating = true;
@@ -110,6 +115,7 @@ export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSoc
           if (userId && connection?.remove()) {
             await announcePresence(deps, userId, false).catch(() => deps.log("presence failed"));
             deps.duels.offline(userId).catch(() => deps.log("duel offline failed"));
+            deps.fals.offline(userId);
           }
         },
       };

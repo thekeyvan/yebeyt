@@ -120,6 +120,13 @@
       "when": 1796068044179,
       "tag": "0016_natural_slapstick",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796069289171,
+      "tag": "0017_lyrical_stingray",
+      "breakpoints": true
     }
   ]
 }
