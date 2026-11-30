@@ -45,7 +45,7 @@ export function feedRoutes(deps: Deps) {
       tags: ["feed"],
       summary: "What my friends and the people I follow did: the home «تازه‌ها» feed",
       description:
-        "Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` " +
+        "Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsAudience`, solved daily puzzles by `dailyAudience` " +
         "(`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. " +
         `With \`suggest=1\`, on the first page, when fewer than ${FILL_UP_BELOW} items are from the last ${FRESH_DAYS} days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ` +
         `ranked by the reactions their couplet got in the last ${POPULAR_HOURS} hours, one person once, after the others, with \`suggested: true\`.`,

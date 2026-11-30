@@ -89,7 +89,11 @@ Poems and meanings come from Ganjoor (ganjoor.net).
 3. **How to reach the features:**
    - Reading, the library, search, fal, recitations and the solo games need no account: tabs خونه (home), کاوش (explore) and بازی (games).
    - Server features ask for an account at the moment they are used: like, scores, friends, messages and games with friends. Sign in with your own Apple ID or Google account; no demo login is needed.
-   - **Friends and messages:** on the خونه tab (home), «دوستات» (friends) → «پیدا کردن دوست» (find friends), search `yebeyt`. That is the app's own demo friend: it accepts friend requests at once and answers messages with a couplet, so messaging can be tried with one account.
+   - **Friends and messages:** on the خونه tab (home), «تازه‌ها» (what's new) → «پیدا کردن دوست» (find friends), search `yebeyt`. That is the app's own demo friend: it accepts friend requests at once and answers messages with a couplet, so messaging can be tried with one account.
+   - **Public and private profiles, and following:**
+     - *A public profile:* the house account «یه بیت» (`yebeyt`) has a public page. In «پیدا کردن دوست» search `yebeyt` and open its page: it opens for anyone signed in, with the tabs «پسندیده‌ها», «معماها» and «نشان‌ها» (they can be empty: it is a demo account) and, before asking to be friends, «دنبال کن» (follow), which puts what it shows in «تازه‌ها» (what's new) on the خونه tab.
+     - *A private profile:* a new account chooses «عمومی» (public, preselected) or «خصوصی» (private) in onboarding, right after the username. Sign in with a second account, choose «خصوصی», and open its page from the first account (search its username): there is only a lock and «دوستی بخواه» (ask to be friends); it cannot be followed, and its likes and puzzles are not shown until it accepts.
+     - The page can be changed at any time in من → تنظیمات → «حریم خصوصی» → «صفحه‌ی من». No follower counts are shown anywhere. Messages and game invitations stay with friends whatever the page is.
    - **Report and block:** open a person's page → ⋯ → «گزارش» (report) or «بلاک» (block).
    - **Delete the account:** من → تنظیمات (settings) → «پاک کردن حساب» (delete account) → confirm. It deletes the account and everything stored for it on the server.
 4. **External services:**

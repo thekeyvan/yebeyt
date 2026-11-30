@@ -170,7 +170,7 @@ export function peopleRoutes(deps: Deps) {
       tags: ["friends"],
       summary: "What a person shows on their page: their likes and reposts, or their solved daily puzzles",
       description:
-        `Newest first, ${PAGE_SIZE} a page. \`kind=reactions\` is their likes and reposts (their \`reactionsVisibility\`), \`kind=daily\` the daily puzzles they solved (\`dailyVisibility\`). ` +
+        `Newest first, ${PAGE_SIZE} a page. \`kind=reactions\` is their likes and reposts (their \`reactionsAudience\`), \`kind=daily\` the daily puzzles they solved (\`dailyAudience\`). ` +
         "`everyone` shows it to anyone while their page is public and to friends only while it is private; `me` shows it to nobody else; I always see my own.",
       security,
       request: { params: z.object({ username: usernameSchema }), query: z.object({ kind: z.enum(["reactions", "daily"]), cursor: cursorSchema.optional() }) },

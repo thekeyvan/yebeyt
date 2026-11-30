@@ -12,7 +12,7 @@ export default function Privacy() {
       <DraftNote />
       <DocPage lang="en" doc="privacy">
         <h1>Privacy Policy</h1>
-        <p className="muted">Last updated: 24 November 2026</p>
+        <p className="muted">Last updated: 30 November 2026</p>
         <p>yebeyt is for reading poetry and playing with couplets, not for collecting data. This page explains what we store, where and why.</p>
 
         <h2>Without an account</h2>
@@ -34,12 +34,34 @@ export default function Privacy() {
           <li><b>Divan:</b> which couplets you kept and when, so they are on all your devices.</li>
           <li><b>Points and leagues:</b> points, your best result in each game, your streak of days, the result of the daily puzzle and your place in the weekly league. You are on the «everyone» list only if you allow it.</li>
           <li><b>Friends and friend requests:</b> your friends, the requests you sent and the ones you received (rejecting a request just deletes it), and who you blocked.</li>
-          <li><b>Likes and reposts:</b> couplets you liked or reposted; your friends see them unless you turn that off in the privacy settings.</li>
+          <li><b>Likes and reposts:</b> couplets you liked or reposted. Who sees them depends on the setting «Couplets I liked and reposted» in the privacy settings: everyone, only your friends, or only you (your friends until you choose).</li>
+          <li><b>Follows:</b> who you follow. Only those accounts show up in your «What&apos;s new» (تازه‌ها). If someone who is not your friend makes their page private, you no longer follow them.</li>
+          <li><b>Your taste:</b> the poets and moods you picked when you started. We keep them only to suggest people with a taste close to yours, and they are never shown to anyone.</li>
           <li><b>Messages and shared divans:</b> the text of messages, couplets you sent (with the note you wrote), game invitations, and the couplets of a shared divan with a friend. They are stored on the server so they can be delivered, and they are deleted with your account. You can also delete a message of yours on its own.</li>
           <li><b>Games with friends and challenges:</b> مشاعره and the live duel with their moves, and the challenges you make with the results of the people who played them. A challenge and its results are deleted after 30 days.</li>
-          <li><b>Privacy settings:</b> who sees your kept couplets and daily result, whether you show as online, who may message you or invite you to a game.</li>
+          <li><b>Privacy settings:</b> whether your page is public or private, who sees your likes, your daily result and your divan (everyone, your friends or only you), whether you show as online, who may message you or invite you to a game.</li>
         </ul>
         <p>We use this only to make the app work and to write to you. Nothing is sold.</p>
+
+        <h2>Public pages and following</h2>
+        <p>Every account has a «page»: your display name, username and face, the couplets you liked or reposted, your daily puzzle and the badges you earned. Your divan is separate from your page.</p>
+        <ul>
+          <li><b>A public page:</b> anyone who is signed in sees your page and can follow you without your approval. What you set to «everyone» in the privacy settings (likes and reposts, the result of the daily puzzle) is seen by anyone and shows up in the «What&apos;s new» of the people who follow you. Your divan is shown only to your friends (or whoever you choose).</li>
+          <li><b>A private page:</b> only your friends see your page. Everyone else sees only your name, username and face with a lock, and can send a friend request; nobody can follow you. When you make your page private, the people who followed you and are not your friends stop following you.</li>
+          <li><b>Following:</b> it is one-way and only for seeing what one person shows publicly. No list or count of followers or followed people is shown anywhere.</li>
+          <li><b>Messages and games:</b> a public page does not open messages or game invitations to strangers; those have their own settings.</li>
+        </ul>
+
+        <h2>How to make your page private</h2>
+        <p>
+          In the app: Me → Settings → Privacy → «My page» → Private. There you also choose, separately for likes, the daily puzzle and your divan, whether «everyone», «my friends» or «only me» sees it. Change them whenever you like.
+        </p>
+        <p>
+          A new account chooses whether its page is public or private right after picking a username. «Public» is already selected and is our suggestion, but the step cannot be skipped: everyone sees the choice and taps «Next». If it stays public, likes, reposts and the daily result are shown to everyone and the divan only to friends.
+        </p>
+        <p>
+          Accounts made before this stayed private, and nothing they did earlier became public. The app tells them just once that they can make their page public.
+        </p>
 
         <h2>Reporting people and messages</h2>
         <p>
