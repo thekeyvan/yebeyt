@@ -82,7 +82,7 @@ test("a mood lists couplets, and one opens the reader at its couplet", async ({ 
 
 test("a mood that does not exist says so", async ({ page }) => {
   await openApp(page, "/explore/mood/nothing");
-  await expect(page.getByText("اینجا چیزی پیدا نشد")).toBeVisible();
+  await expect(page.getByText("این صفحه پیدا نشد")).toBeVisible();
 });
 
 test("the fal opens a ghazal of Hafez in the whole-poem view, and closing goes back to explore", async ({ page }) => {
