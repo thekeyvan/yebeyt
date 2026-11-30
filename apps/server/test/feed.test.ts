@@ -94,7 +94,7 @@ describe("GET /v1/feed", () => {
     await daily(sara, true, 1);
     await daily(reza, true, 3);
     await daily(nima, false, 3);
-    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { dailyVisibility: "me" } });
+    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { dailyAudience: "me" } });
     expect((await feed(ali)).items.map((i) => [i.type, i.user.username])).toEqual([["daily", "sara"]]);
   });
 
@@ -104,8 +104,8 @@ describe("GET /v1/feed", () => {
     const reza = await h.signUp("reza");
     await befriend(ali, sara);
     await befriend(ali, reza);
-    await h.request("/v1/me/privacy", { method: "PUT", token: sara.token, json: { dailyVisibility: "me" } });
-    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { reactionsVisibility: "me" } });
+    await h.request("/v1/me/privacy", { method: "PUT", token: sara.token, json: { dailyAudience: "me" } });
+    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { reactionsAudience: "me" } });
     for (const u of [sara, reza]) {
       await daily(u, true, 1);
       await react(u, "like", "/a/b#1");
@@ -113,7 +113,7 @@ describe("GET /v1/feed", () => {
     }
     const items = (await feed(ali)).items.map((i) => `${i.type}:${i.user.username}`).sort();
     expect(items).toEqual(["daily:reza", "like:sara", "repost:sara"]);
-    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { reactionsVisibility: "friends" } });
+    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { reactionsAudience: "friends" } });
     expect((await feed(ali)).items).toHaveLength(5);
   });
 

@@ -47,10 +47,10 @@ export function feedRoutes(deps: Deps) {
       description:
         "Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` " +
         "(`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. " +
-        `On the first page, when fewer than ${FILL_UP_BELOW} items are from the last ${FRESH_DAYS} days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ` +
+        `With \`suggest=1\`, on the first page, when fewer than ${FILL_UP_BELOW} items are from the last ${FRESH_DAYS} days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ` +
         `ranked by the reactions their couplet got in the last ${POPULAR_HOURS} hours, one person once, after the others, with \`suggested: true\`.`,
       security,
-      request: { query: z.object({ cursor: cursorSchema.optional() }) },
+      request: { query: z.object({ cursor: cursorSchema.optional(), suggest: z.literal("1").optional().openapi({ description: "Send `1` to get the fill-up of suggested items; without it the feed is friends and follows only." }) }) },
       responses: {
         200: { description: "A page of items.", content: { "application/json": { schema: feedSchema } } },
         400: errorResponse("A malformed cursor."),
@@ -59,7 +59,7 @@ export function feedRoutes(deps: Deps) {
     }),
     async (c) => {
       const me = c.get("userId");
-      const given = c.req.valid("query").cursor;
+      const { cursor: given, suggest } = c.req.valid("query");
       const cursor = given ? parseCursor(given)! : null;
       const followed = sql`(select followee_id from follows where follower_id = ${me})`;
 
@@ -71,7 +71,7 @@ export function feedRoutes(deps: Deps) {
 
       const now = deps.now();
       const fresh = page.filter((r) => r.happenedAt.getTime() >= now.getTime() - FRESH_DAYS * DAY_MS).length;
-      const suggested = !cursor && fresh < FILL_UP_BELOW ? await suggestedItems(me, FILL_UP_BELOW - fresh, now) : [];
+      const suggested = suggest && !cursor && fresh < FILL_UP_BELOW ? await suggestedItems(me, FILL_UP_BELOW - fresh, now) : [];
 
       const everyone = [...page, ...suggested];
       const people = everyone.length

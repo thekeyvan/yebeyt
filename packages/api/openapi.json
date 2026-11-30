@@ -2777,25 +2777,41 @@
         "type": "object",
         "properties": {
           "keptVisibility": {
-            "$ref": "#/components/schemas/Audience"
-          },
-          "reactionsVisibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Audience"
-              },
-              {
-                "description": "Who sees my likes and reposts."
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "friends",
+              "me"
+            ],
+            "description": "Older apps: who sees my divan, `everyone` shown as `friends`. Use `keptAudience`."
           },
           "dailyVisibility": {
+            "type": "string",
+            "enum": [
+              "friends",
+              "me"
+            ],
+            "description": "Older apps: who sees my daily puzzles, `everyone` shown as `friends`. Use `dailyAudience`."
+          },
+          "keptAudience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "dailyAudience": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/Audience"
               },
               {
                 "description": "Who sees the daily puzzles I solved."
+              }
+            ]
+          },
+          "reactionsAudience": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Audience"
+              },
+              {
+                "description": "Who sees my likes and reposts."
               }
             ]
           },
@@ -2829,8 +2845,10 @@
         },
         "required": [
           "keptVisibility",
-          "reactionsVisibility",
           "dailyVisibility",
+          "keptAudience",
+          "dailyAudience",
+          "reactionsAudience",
           "findableByEmail",
           "showOnline",
           "inGlobalLeaderboard",
@@ -2852,25 +2870,47 @@
         "type": "object",
         "properties": {
           "keptVisibility": {
-            "$ref": "#/components/schemas/Audience"
+            "type": "string",
+            "enum": [
+              "friends",
+              "me"
+            ],
+            "description": "Older apps. Also sets `reactionsAudience` when that is not sent."
           },
-          "reactionsVisibility": {
+          "dailyVisibility": {
+            "type": "string",
+            "enum": [
+              "friends",
+              "me"
+            ]
+          },
+          "keptAudience": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/Audience"
               },
               {
-                "description": "Who sees my likes and reposts."
+                "description": "`everyone` shows it to anyone while my page is public, and to friends only while it is private."
               }
             ]
           },
-          "dailyVisibility": {
+          "dailyAudience": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/Audience"
               },
               {
-                "description": "Who sees the daily puzzles I solved."
+                "description": "`everyone` shows it to anyone while my page is public, and to friends only while it is private."
+              }
+            ]
+          },
+          "reactionsAudience": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Audience"
+              },
+              {
+                "description": "`everyone` shows it to anyone while my page is public, and to friends only while it is private."
               }
             ]
           },
@@ -4164,7 +4204,7 @@
           "feed"
         ],
         "summary": "What my friends and the people I follow did: the home «تازه‌ها» feed",
-        "description": "Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. On the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.",
+        "description": "Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. With `suggest=1`, on the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.",
         "security": [
           {
             "bearerAuth": []
@@ -4178,6 +4218,19 @@
             },
             "required": false,
             "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "description": "Send `1` to get the fill-up of suggested items; without it the feed is friends and follows only."
+            },
+            "required": false,
+            "description": "Send `1` to get the fill-up of suggested items; without it the feed is friends and follows only.",
+            "name": "suggest",
             "in": "query"
           }
         ],

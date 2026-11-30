@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers.js";
 
@@ -8,8 +9,10 @@ beforeEach(async () => {
 
 const DEFAULTS = {
   keptVisibility: "friends",
-  reactionsVisibility: "everyone",
-  dailyVisibility: "everyone",
+  dailyVisibility: "friends",
+  keptAudience: "friends",
+  dailyAudience: "friends",
+  reactionsAudience: "friends",
   findableByEmail: true,
   showOnline: true,
   inGlobalLeaderboard: false,
@@ -35,7 +38,8 @@ describe("privacy", () => {
     const { accessToken } = await h.signIn();
     const res = await put(accessToken, { keptVisibility: "me", inGlobalLeaderboard: true });
     expect(res.status).toBe(200);
-    const expected = { ...DEFAULTS, keptVisibility: "me", inGlobalLeaderboard: true };
+    // An older app's divan switch also decides who sees the likes.
+    const expected = { ...DEFAULTS, keptVisibility: "me", keptAudience: "me", reactionsAudience: "me", inGlobalLeaderboard: true };
     expect(await res.json()).toEqual(expected);
     const next = await put(accessToken, { messagesFrom: "all", showOnline: false });
     expect(await next.json()).toEqual({ ...expected, messagesFrom: "all", showOnline: false });
@@ -61,7 +65,11 @@ describe("privacy", () => {
     for (const bad of [
       { keptVisibility: "all" },
       { dailyVisibility: "public" },
+      { keptVisibility: "everyone" },
+      { dailyVisibility: "everyone" },
+      { reactionsAudience: "public" },
       { reactionsVisibility: "all" },
+      { keptAudience: "all" },
       { findableByEmail: "yes" },
       { messagesFrom: "me" },
       { gameInvitesFrom: "me" },
@@ -73,5 +81,49 @@ describe("privacy", () => {
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "invalid_request" });
     }
+  });
+
+  it("keeps the two older fields two-valued, so an app that knows only friends|me still decodes the response", async () => {
+    // The shape of the older apps' decoder (PrivacyStore.swift, lib/me/privacy.ts before the audiences).
+    const old = z.strictObject({
+      keptVisibility: z.enum(["friends", "me"]),
+      dailyVisibility: z.enum(["friends", "me"]),
+      showOnline: z.boolean(),
+      inGlobalLeaderboard: z.boolean(),
+      messagesFrom: z.enum(["all", "friends"]),
+      gameInvitesFrom: z.enum(["all", "friends"]),
+      allowReposts: z.boolean(),
+    }).loose();
+    const { accessToken } = await h.signIn();
+    expect(old.safeParse(await get(accessToken)).success).toBe(true); // nothing stored
+    const stored = await (await put(accessToken, { keptAudience: "everyone", dailyAudience: "everyone", reactionsAudience: "everyone" })).json();
+    expect(old.safeParse(stored).success).toBe(true);
+    expect(stored).toMatchObject({ keptVisibility: "friends", dailyVisibility: "friends", keptAudience: "everyone", dailyAudience: "everyone", reactionsAudience: "everyone" });
+    const read = await get(accessToken);
+    expect(old.safeParse(read).success).toBe(true);
+    expect(read).toMatchObject({ keptVisibility: "friends", dailyAudience: "everyone" });
+  });
+
+  it("lets the new field win when both are sent, and takes the older divan switch for the likes only when no likes value is sent", async () => {
+    const { accessToken } = await h.signIn();
+    expect(await (await put(accessToken, { keptVisibility: "me", keptAudience: "everyone", dailyVisibility: "me", dailyAudience: "friends" })).json()).toMatchObject({
+      keptAudience: "everyone", keptVisibility: "friends", dailyAudience: "friends", dailyVisibility: "friends", reactionsAudience: "me",
+    });
+    expect(await (await put(accessToken, { keptVisibility: "friends", reactionsAudience: "me" })).json()).toMatchObject({ keptAudience: "friends", reactionsAudience: "me" });
+    expect(await (await put(accessToken, { keptAudience: "me" })).json()).toMatchObject({ keptAudience: "me", reactionsAudience: "me" });
+    expect(await (await put(accessToken, { keptAudience: "everyone", reactionsAudience: "friends" })).json()).toMatchObject({ keptAudience: "everyone", reactionsAudience: "friends" });
+  });
+
+  it("still hides a friend's likes from the feed when an older app switches its divan to me", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    await h.befriend(ali, sara);
+    await h.request("/v1/reactions/like?key=%2Fa%2Fb%231", { method: "PUT", token: sara.token });
+    const items = async () => ((await (await h.request("/v1/feed", { token: ali.token })).json()) as { items: unknown[] }).items;
+    expect(await items()).toHaveLength(1);
+    await put(sara.token, { keptVisibility: "me" });
+    expect(await items()).toHaveLength(0);
+    await put(sara.token, { keptVisibility: "friends" });
+    expect(await items()).toHaveLength(1);
   });
 });

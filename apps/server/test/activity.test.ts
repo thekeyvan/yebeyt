@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { games, moshMoves, reactions, users } from "../src/db/schema.js";
+import { games, moshMoves, privacySettings, reactions, users } from "../src/db/schema.js";
 import { makeHarness, type Harness } from "./helpers.js";
 
 let h: Harness;
@@ -16,8 +16,13 @@ const like = (u: User, key: string) => h.request(`/v1/reactions/like?key=${encod
 const solve = (u: User, date = "2026-06-01") => h.request("/v1/daily", { method: "POST", token: u.token, json: { date, solved: true, tries: 2 } });
 const activity = (me: User, username: string, kind: string, cursor?: string) =>
   h.request(`/v1/users/${username}/activity?kind=${kind}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { token: me.token });
-const feed = async (u: User) => ((await (await h.request("/v1/feed", { token: u.token })).json()) as { items: Item[]; nextCursor: string | null }).items;
+const feed = async (u: User, suggest = false) => ((await (await h.request(`/v1/feed${suggest ? "?suggest=1" : ""}`, { token: u.token })).json()) as { items: Item[]; nextCursor: string | null }).items;
 
+/** A public page that shows its likes and daily puzzles to everyone. */
+const open = async (u: User) => {
+  await put(u, "/v1/me/visibility", { visibility: "public" });
+  await put(u, "/v1/me/privacy", { reactionsAudience: "everyone", dailyAudience: "everyone" });
+};
 const audiences = ["everyone", "friends", "me"] as const;
 const visibilities = ["public", "private"] as const;
 const relations = ["self", "friend", "stranger"] as const;
@@ -36,7 +41,7 @@ describe("activity and feed by visibility, setting and relation", () => {
           const stranger = await h.signUp("stranger");
           await h.befriend(owner, friend);
           await put(owner, "/v1/me/visibility", { visibility });
-          await put(owner, "/v1/me/privacy", { reactionsVisibility: audience, dailyVisibility: audience });
+          await put(owner, "/v1/me/privacy", { reactionsAudience: audience, dailyAudience: audience });
           await like(owner, "/hafez/ghazal/sh3#0");
           await solve(owner);
           const viewer = { self: owner, friend, stranger }[relation];
@@ -56,14 +61,18 @@ describe("activity and feed by visibility, setting and relation", () => {
         });
       }
 
-  it("uses the defaults of a person who stored nothing: likes and daily for everyone while public, the divan for friends", async () => {
+  it("uses the defaults of a person who stored nothing: everything for friends, also while the page is public", async () => {
     const owner = await h.signUp("owner");
     const stranger = await h.signUp("stranger");
+    const friend = await h.signUp("friend");
+    await h.befriend(owner, friend);
     await like(owner, "/a/b#1");
-    expect((await activity(stranger, "owner", "reactions")).status).toBe(403);
     await put(owner, "/v1/me/visibility", { visibility: "public" });
+    expect((await activity(stranger, "owner", "reactions")).status).toBe(403);
+    expect((await activity(stranger, "owner", "daily")).status).toBe(403);
+    expect((await activity(friend, "owner", "reactions")).status).toBe(200);
+    await put(owner, "/v1/me/privacy", { reactionsAudience: "everyone" });
     expect((await activity(stranger, "owner", "reactions")).status).toBe(200);
-    expect(((await (await h.request("/v1/me/privacy", { token: owner.token })).json()) as { keptVisibility: string }).keptVisibility).toBe("friends");
   });
 });
 
@@ -84,7 +93,7 @@ describe("GET /v1/users/{username}/activity", () => {
   it("pages 30 at a time, newest first, with every like once", async () => {
     const ali = await h.signUp("ali");
     const sara = await h.signUp("sara");
-    await put(sara, "/v1/me/visibility", { visibility: "public" });
+    await open(sara);
     for (let i = 0; i < 35; i++) {
       tick();
       await like(sara, `/a/b#${i}`);
@@ -100,7 +109,7 @@ describe("GET /v1/users/{username}/activity", () => {
   it("lists only solved daily puzzles, with their tries", async () => {
     const ali = await h.signUp("ali");
     const sara = await h.signUp("sara");
-    await put(sara, "/v1/me/visibility", { visibility: "public" });
+    await open(sara);
     await solve(sara);
     await h.request("/v1/daily", { method: "POST", token: sara.token, json: { date: "2026-05-31", solved: false, tries: 3 } });
     const { items } = (await (await activity(ali, "sara", "daily")).json()) as { items: Item[] };
@@ -123,7 +132,7 @@ describe("badges from the server's data", () => {
 describe("the feed fills up with suggestions", () => {
   const publicUser = async (name: string) => {
     const u = await h.signUp(name);
-    await put(u, "/v1/me/visibility", { visibility: "public" });
+    await open(u);
     return u;
   };
   const kinds = (items: Item[]) => items.map((i) => `${i.user.username}:${i.type}:${i.suggested}`);
@@ -145,7 +154,7 @@ describe("the feed fills up with suggestions", () => {
     await like(mina, "/a/popular#1");
     // Three likes in the last 48 hours on the popular couplet (sara's is her own, real item); the quiet one has one.
     await h.db.insert(reactions).values([{ userId: sara.id, key: "/a/popular#1", kind: "like", createdAt: h.clock.time }]);
-    const items = await feed(ali);
+    const items = await feed(ali, true);
     expect(kinds(items)).toEqual(["sara:like:false", "sara:like:false", "mina:like:true", "reza:like:true", "nima:like:true"]);
   });
 
@@ -158,20 +167,32 @@ describe("the feed fills up with suggestions", () => {
     const shy = await publicUser("shy");
     const open = await publicUser("open");
     for (const u of [hidden, blocked, blocker, followed, shy, open]) await like(u, `/x/${u.username}#1`);
-    await put(shy, "/v1/me/privacy", { reactionsVisibility: "friends" });
+    await put(shy, "/v1/me/privacy", { reactionsAudience: "friends" });
     await h.request("/v1/blocks/blocked", { method: "PUT", token: ali.token });
     await h.request("/v1/blocks/ali", { method: "PUT", token: blocker.token });
     await h.request("/v1/follows/followed", { method: "POST", token: ali.token });
-    const items = await feed(ali);
+    const items = await feed(ali, true);
     expect(kinds(items)).toEqual(["followed:like:false", "open:like:true"]);
+  });
+
+  it("adds nothing unless the app asks with suggest=1", async () => {
+    const ali = await h.signUp("ali");
+    const nima = await publicUser("nima");
+    await like(nima, "/a/b#1");
+    expect(await feed(ali)).toEqual([]);
+    expect(kinds(await feed(ali, true))).toEqual(["nima:like:true"]);
   });
 
   it("includes the house account when it is public and has activity", async () => {
     const ali = await h.signUp("ali");
     const [house] = await h.db.select().from(users).where(eq(users.isHouse, true));
     await h.db.update(users).set({ visibility: "public" }).where(eq(users.isHouse, true));
+    await h.db.insert(privacySettings).values({
+      userId: house!.id, keptVisibility: "friends", dailyVisibility: "everyone", reactionsVisibility: "everyone",
+      showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true,
+    });
     await h.db.insert(reactions).values({ userId: house!.id, key: "/hafez/ghazal/sh3#0", kind: "like", createdAt: h.clock.time });
-    expect(kinds(await feed(ali))).toEqual(["yebeyt:like:true"]);
+    expect(kinds(await feed(ali, true))).toEqual(["yebeyt:like:true"]);
   });
 
   it("adds nothing once ten items are from the last week, nor on the next page, and counts only fresh items", async () => {
@@ -185,16 +206,16 @@ describe("the feed fills up with suggestions", () => {
       await like(sara, `/s/t#${i}`);
     }
     // Nine fresh items: filled up to ten with one suggestion.
-    expect((await feed(ali)).filter((i) => i.suggested)).toHaveLength(1);
+    expect((await feed(ali, true)).filter((i) => i.suggested)).toHaveLength(1);
     tick();
     await like(sara, "/s/t#9");
-    expect((await feed(ali)).filter((i) => i.suggested)).toHaveLength(0);
+    expect((await feed(ali, true)).filter((i) => i.suggested)).toHaveLength(0);
     // Old items do not count: a feed of ten likes from a month ago is filled up again.
     const mina = await h.signUp("mina");
     const rita = await h.signUp("rita");
     await h.befriend(mina, rita);
     for (let i = 0; i < 10; i++) await h.db.insert(reactions).values({ userId: rita.id, key: `/o/ld#${i}`, kind: "like", createdAt: new Date("2026-04-01T00:00:00Z") });
-    const itemsOfMina = await feed(mina);
+    const itemsOfMina = await feed(mina, true);
     expect(itemsOfMina.filter((i) => i.suggested).map((i) => i.user.username)).toEqual(["nima"]);
     expect(itemsOfMina.filter((i) => !i.suggested)).toHaveLength(10);
   });
@@ -203,10 +224,10 @@ describe("the feed fills up with suggestions", () => {
     const ali = await h.signUp("ali");
     const nima = await publicUser("nima");
     await like(nima, "/a/b#1");
-    expect(kinds(await feed(ali))).toEqual(["nima:like:true"]);
+    expect(kinds(await feed(ali, true))).toEqual(["nima:like:true"]);
     await h.request("/v1/follows/nima", { method: "POST", token: ali.token });
-    expect(kinds(await feed(ali))).toEqual(["nima:like:false"]);
+    expect(kinds(await feed(ali, true))).toEqual(["nima:like:false"]);
     await h.request("/v1/follows/nima", { method: "DELETE", token: ali.token });
-    expect(kinds(await feed(ali))).toEqual(["nima:like:true"]);
+    expect(kinds(await feed(ali, true))).toEqual(["nima:like:true"]);
   });
 });

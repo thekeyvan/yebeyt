@@ -2276,12 +2276,14 @@ export interface paths {
         };
         /**
          * What my friends and the people I follow did: the home «تازه‌ها» feed
-         * @description Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. On the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.
+         * @description Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. With `suggest=1`, on the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.
          */
         get: {
             parameters: {
                 query?: {
                     cursor?: string;
+                    /** @description Send `1` to get the fill-up of suggested items; without it the feed is friends and follows only. */
+                    suggest?: "1";
                 };
                 header?: never;
                 path?: never;
@@ -4823,9 +4825,16 @@ export interface components {
             url: string;
         }[];
         PrivacyPatch: {
-            keptVisibility?: components["schemas"]["Audience"];
-            reactionsVisibility?: components["schemas"]["Audience"] & unknown;
-            dailyVisibility?: components["schemas"]["Audience"] & unknown;
+            /**
+             * @description Older apps. Also sets `reactionsAudience` when that is not sent.
+             * @enum {string}
+             */
+            keptVisibility?: "friends" | "me";
+            /** @enum {string} */
+            dailyVisibility?: "friends" | "me";
+            keptAudience?: components["schemas"]["Audience"] & unknown;
+            dailyAudience?: components["schemas"]["Audience"] & unknown;
+            reactionsAudience?: components["schemas"]["Audience"] & unknown;
             /** @description Whether people who have my email in their contacts may find me. */
             findableByEmail?: boolean;
             showOnline?: boolean;
@@ -4837,9 +4846,19 @@ export interface components {
             allowReposts?: boolean;
         };
         PrivacySettings: {
-            keptVisibility: components["schemas"]["Audience"];
-            reactionsVisibility: components["schemas"]["Audience"] & unknown;
-            dailyVisibility: components["schemas"]["Audience"] & unknown;
+            /**
+             * @description Older apps: who sees my divan, `everyone` shown as `friends`. Use `keptAudience`.
+             * @enum {string}
+             */
+            keptVisibility: "friends" | "me";
+            /**
+             * @description Older apps: who sees my daily puzzles, `everyone` shown as `friends`. Use `dailyAudience`.
+             * @enum {string}
+             */
+            dailyVisibility: "friends" | "me";
+            keptAudience: components["schemas"]["Audience"];
+            dailyAudience: components["schemas"]["Audience"] & unknown;
+            reactionsAudience: components["schemas"]["Audience"] & unknown;
             /** @description Whether people who have my email in their contacts may find me. */
             findableByEmail: boolean;
             showOnline: boolean;

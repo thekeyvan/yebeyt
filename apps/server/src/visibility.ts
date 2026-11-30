@@ -5,8 +5,8 @@ import { follows, friendships, users } from "./db/schema.js";
 export type Visibility = "public" | "private";
 export type Audience = "everyone" | "friends" | "me";
 
-/** What a person's three audience settings are before they stored any: the divan stays with friends, the rest follows the page. */
-export const AUDIENCE_DEFAULTS = { kept: "friends", reactions: "everyone", daily: "everyone" } as const satisfies Record<string, Audience>;
+/** What a person's three audience settings are before they stored any: friends only (privacy by default); going public does not change them. */
+export const AUDIENCE_DEFAULTS = { kept: "friends", reactions: "friends", daily: "friends" } as const satisfies Record<string, Audience>;
 
 const COLUMN = { kept: "kept_visibility", reactions: "reactions_visibility", daily: "daily_visibility" } as const;
 

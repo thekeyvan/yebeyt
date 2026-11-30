@@ -7,11 +7,11 @@ import { memoryStorage } from "./storage";
 
 // Ported from apps/ios/YebeytTests/AvatarAndPrivacyTests.swift (PrivacyTests).
 
-const remote: PrivacySettings = { keptVisibility: "me", reactionsVisibility: "me", dailyVisibility: "friends", findableByEmail: false, showOnline: false, inGlobalLeaderboard: true, messagesFrom: "all", gameInvitesFrom: "friends", allowReposts: false };
+const remote: PrivacySettings = { keptVisibility: "me", dailyVisibility: "friends", keptAudience: "me", dailyAudience: "friends", reactionsAudience: "me", findableByEmail: false, showOnline: false, inGlobalLeaderboard: true, messagesFrom: "all", gameInvitesFrom: "friends", allowReposts: false };
 
 describe("the privacy settings", () => {
   it("default to the board's selection", () => {
-    expect(defaultPrivacy).toEqual({ keptVisibility: "friends", reactionsVisibility: "everyone", dailyVisibility: "everyone", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true });
+    expect(defaultPrivacy).toEqual({ keptVisibility: "friends", dailyVisibility: "friends", keptAudience: "friends", dailyAudience: "friends", reactionsAudience: "friends", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true });
   });
 
   it("make a patch of only what changed, and merge patches with the later winning", () => {
