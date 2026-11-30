@@ -691,42 +691,43 @@
     font-size: 16px;
   }
 
+  /* Small enough that the lead paragraph, not a picture, is the largest thing painted on the first screen. */
   .s-stage {
     width: min(100%, 390px);
     margin-inline: auto;
-    aspect-ratio: 390 / 420;
+    aspect-ratio: 390 / 300;
   }
 
   .s-stage .s-phone {
-    --w: 35cqw;
+    --w: 24cqw;
   }
 
   .s-stage .s-stage-main {
-    --w: 46cqw;
-    left: 27%;
-    top: 2%;
+    --w: 30cqw;
+    left: 35%;
+    top: 3%;
   }
 
   .s-stage-left {
-    left: 3%;
-    top: 16%;
+    left: 9%;
+    top: 24%;
     transform: rotate(-6deg);
   }
 
   .s-stage-right {
-    left: 63%;
-    top: 16%;
+    left: 67%;
+    top: 24%;
     transform: rotate(6deg);
   }
 
   .s-stage .s-gameicon {
-    width: 15cqw;
-    height: 15cqw;
+    width: 14cqw;
+    height: 14cqw;
   }
 
   .s-stage-icon1 {
     left: 3.5%;
-    top: 81%;
+    top: 74%;
   }
 
   .s-stage-icon2,
