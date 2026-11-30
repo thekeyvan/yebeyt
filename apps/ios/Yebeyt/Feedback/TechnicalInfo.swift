@@ -27,6 +27,7 @@ enum ScreenName: String, Sendable, CaseIterable {
     case chat = "گفتگو"
     case sharedDivan = "دیوان مشترک"
     case people = "پیدا کردن دوست"
+    case contacts = "از مخاطبات"
     case person = "صفحه‌ی یه آدم"
     case leaderboard = "رده‌بندی"
     case friends = "دوستا"
@@ -75,6 +76,7 @@ enum ScreenName: String, Sendable, CaseIterable {
         case .chat: self = .chat
         case .sharedDivan: self = .sharedDivan
         case .people: self = .people
+        case .contacts: self = .contacts
         case .person: self = .person  // never the username
         case .leaderboard: self = .leaderboard
         case .friends: self = .friends

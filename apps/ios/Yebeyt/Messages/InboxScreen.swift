@@ -81,7 +81,7 @@ private struct SignedInInbox: View {
                 EmptyState(
                     title: "هنوز گفتگویی نداری",
                     message: "پیام‌ها با دوستاته. دوستات رو از مخاطبات پیدا کن، یا با لینک دعوتشون کن؛ بعد یه بیت براشون بفرست.",
-                    action: EmptyAction("دوستاتو پیدا کن", icon: ArtIcon.search) { model.messagesPath.append(.people) },
+                    action: EmptyAction("دوستاتو پیدا کن", icon: ArtIcon.search) { model.messagesPath.append(.contacts) },
                     link: EmptyAction("دعوت با لینک") { model.openInvite() }
                 ) {
                     EmptyPictures.inbox()

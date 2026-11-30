@@ -42,6 +42,8 @@
 		<string>tg</string>
 		<string>whatsapp</string>
 	</array>
+	<key>NSContactsUsageDescription</key>
+	<string>برای اینکه ببینی کدوم دوستات توی یه بیت هستن. فقط ایمیل‌ها، رمزی‌شده، و نگه داشته نمی‌شن.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>برای ذخیره‌ی کارت فالت توی عکس‌هات</string>
 	<key>UIAppFonts</key>

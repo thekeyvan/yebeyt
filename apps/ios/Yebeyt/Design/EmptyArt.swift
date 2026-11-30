@@ -318,6 +318,26 @@ enum EmptyPictures {
         }
     }
 
+    /// Contacts: two cards with a face and a line each, and the envelope between them.
+    static func contacts() -> some View {
+        EmptyArt(height: 190) {
+            contactCard("س", fill: Tokens.Colors.magenta).artPlaced(30, 50, rotate: -8)
+            contactCard("ک", fill: Tokens.Colors.fire).artPlaced(188, 50, rotate: 8)
+            ArtDisc(size: 80, fill: Tokens.Colors.lapis, border: 6, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.envelope, size: 36, width: 2.4) }.artPlaced(110, 10)
+            ArtSparkle().artPlaced(141, 152)
+        }
+    }
+
+    private static func contactCard(_ letter: String, fill: Color) -> some View {
+        ArtTile(width: 82, height: 100, fill: Tokens.Colors.white, radius: 16, border: 4) {
+            VStack(spacing: 12) {
+                Circle().fill(fill).frame(width: 34, height: 34)
+                    .overlay { Text(letter).font(.title(17, scaled: false)).foregroundStyle(Tokens.Colors.white).padding(.top, 3) }
+                RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0xE6E3EE)).frame(width: 44, height: 6)
+            }
+        }
+    }
+
     /// The lobby's card: me, the link of the game and two places for friends.
     static func lobbyLink(initial: String? = nil) -> some View {
         EmptyArt(height: 126) {

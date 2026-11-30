@@ -98,7 +98,9 @@ enum DebugFriendsBackend {
     /// The page nobody but a friend sees.
     private static let privateUsernames: Set<String> = ["pedram"]
 
-    private static func person(_ username: String) -> String {
+    static func isPrivate(_ username: String) -> Bool { privateUsernames.contains(username) }
+
+    static func person(_ username: String) -> String {
         everyone.first { $0.contains("\"\(username)\"") } ?? sara
     }
 

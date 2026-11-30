@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What «پیدا کردن دوست» shows while the field is empty (board `PeopleStart`): the people it suggests to follow, and a row to
-/// send the invite link. (The board's card to find friends from contacts comes with the contacts slice.)
+/// send the invite link, under the lapis card that opens «از مخاطبات».
 struct PeopleStart: View {
     let model: SuggestionsModel
     @Binding var toast: String?
@@ -9,9 +9,34 @@ struct PeopleStart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            contactsCard
             if !model.entries.isEmpty { suggested }
             inviteRow
         }
+    }
+
+    private var contactsCard: some View {
+        NavigationLink(value: Destination.contacts) {
+            HStack(spacing: 12) {
+                Circle().fill(Tokens.Colors.white).frame(width: 52, height: 52)
+                    .overlay { ArtGlyph(path: ArtIcon.users, size: 24, color: Tokens.Colors.lapis, width: 2.2) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("دوستاتو از مخاطبات پیدا کن").font(.title(19)).foregroundStyle(Tokens.Colors.white)
+                    Text("با ایمیل‌هاشون؛ شماره‌ها رو نگاه نمی‌کنیم").font(.ui(12)).foregroundStyle(Tokens.Colors.white.opacity(0.85))
+                }
+                Spacer(minLength: 0)
+                Text("ببین").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+                    .padding(.horizontal, 16).frame(height: 36)
+                    .background(Capsule().fill(Tokens.Colors.white))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 14)
+            .background { RoundedRectangle(cornerRadius: 24).fill(Tokens.Colors.lapis).shadow(color: Tokens.Colors.lapis.opacity(0.3), radius: 11, x: 0, y: 6) }
+            .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(Tokens.Colors.white, lineWidth: 3) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("peopleContacts")
     }
 
     private var suggested: some View {

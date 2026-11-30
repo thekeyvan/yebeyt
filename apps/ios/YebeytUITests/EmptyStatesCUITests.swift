@@ -52,7 +52,7 @@ final class EmptyStatesCUITests: XCTestCase {
         XCTAssertTrue(app.buttons["inboxCompose"].exists)
         keepScreenshot(app, "EmptyInbox")
         app.buttons["دوستاتو پیدا کن"].tap()
-        XCTAssertTrue(app.textFields["نام کاربری…"].waitForExistence(timeout: 10) || app.otherElements["peopleSearch"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["contactsAsk"].waitForExistence(timeout: 10), "«دوستاتو پیدا کن» opens «از مخاطبات», which has its own way on to the search")
     }
 
     @MainActor func testEmptyInboxGuestShowsTheScreenInsteadOfTheGate() {

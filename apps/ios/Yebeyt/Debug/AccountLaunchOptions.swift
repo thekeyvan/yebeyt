@@ -131,6 +131,7 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
             Self.empty?.answer(method: request.httpMethod ?? "GET", path: path)
                 ?? Self.messagesAnswer(request)
                 ?? Self.playAnswer(request)
+                ?? DebugContactsBackend.answer(method: request.httpMethod ?? "GET", path: path, body: Self.bodyOf(request))
                 ?? DebugFriendsBackend.answer(method: request.httpMethod ?? "GET", path: path, query: request.url?.query ?? "")
                 ?? (404, #"{"error":"not_found"}"#)
         }

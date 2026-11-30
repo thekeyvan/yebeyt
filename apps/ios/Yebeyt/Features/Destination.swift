@@ -19,6 +19,8 @@ enum Destination: Hashable, Sendable {
     case gamesCatalog
     /// «پیدا کردن دوست», pushed on the خونه tab.
     case people
+    /// «از مخاطبات»: the people of my contacts, pushed on the خونه, پیام‌ها and من tabs.
+    case contacts
     /// Another person's page, by username.
     case person(String)
     /// رده‌بندی, pushed on the بازی tab.

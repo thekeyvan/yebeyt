@@ -24,6 +24,7 @@ import Foundation
 /// The fal: `-beytRoute fal|fal-opening|fal-result|fal-ghazal|fal-share|fal-history` open «فال حافظ» (the intro, the intro with the ring 70% full, a result, the whole ghazal
 /// with the fal couplet marked, the card to share, the past fals) over the کاوش tab; `-beytFalPoem <n>` makes it always draw
 /// that ghazal (255 for the routes that show one), and `-beytSeedFals <n>` first keeps n past fals on different days.
+/// `-beytContacts found|none|denied|limited` makes «از مخاطبات» use a fake contacts store (see `FakeContacts`; with `-beytSignedIn 1`, the fake server answers the matching).
 /// Values that don't parse are ignored.
 struct LaunchOptions {
     enum Route: Equatable {
@@ -167,6 +168,8 @@ struct LaunchOptions {
     private(set) var jigsawFails: Bool
     /// `-beytEmpty <BoardName>`: an empty screen's condition is forced.
     private(set) var empty: EmptyBoard?
+    /// `-beytContacts found|none|denied|limited`: the phone's contacts are a fake (see `ContactsScenario`).
+    private(set) var contacts: ContactsScenario?
 
     init(_ values: [String: Any]) {
         func number(_ key: String) -> Int? {
@@ -196,6 +199,7 @@ struct LaunchOptions {
         dailyMissing = number("beytDailyMissing") == 1
         jigsawFails = number("beytJigsawFails") == 1
         empty = EmptyBoard(values)
+        contacts = (values["beytContacts"] as? String).flatMap(ContactsScenario.init(rawValue:))
     }
 
     /// The ghazals `-beytSeedFals` makes its past fals of, newest first.
