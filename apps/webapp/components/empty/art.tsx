@@ -53,7 +53,7 @@ export function Art({ height = 200, children }: { height?: number; children: Rea
 }
 
 /** Puts a piece at (x, y) from the box's top left, turned `rotate` degrees. */
-function At({ x, y, rotate = 0, children }: { x: number; y: number; rotate?: number; children: ReactNode }) {
+export function At({ x, y, rotate = 0, children }: { x: number; y: number; rotate?: number; children: ReactNode }) {
   const style: CSSProperties = { left: x, top: y, transform: rotate ? `rotate(${rotate}deg)` : undefined };
   return (
     <span className="absolute flex" style={style}>
@@ -63,7 +63,7 @@ function At({ x, y, rotate = 0, children }: { x: number; y: number; rotate?: num
 }
 
 /** An empty place on the sticker sheet: where a sticker will go. */
-function Slot({ w, h, r = 14, text }: { w: number; h: number; r?: number; text?: string }) {
+export function Slot({ w, h, r = 14, text }: { w: number; h: number; r?: number; text?: string }) {
   return (
     <span
       className="box-border flex items-center justify-center border-[3px] border-dashed pt-[3px] font-title"
@@ -74,7 +74,7 @@ function Slot({ w, h, r = 14, text }: { w: number; h: number; r?: number; text?:
   );
 }
 
-function Disc({ size, fill, border = 4, up, children }: { size: number; fill: string; border?: number; up?: boolean; children?: ReactNode }) {
+export function Disc({ size, fill, border = 4, up, children }: { size: number; fill: string; border?: number; up?: boolean; children?: ReactNode }) {
   return (
     <span className={`box-border flex items-center justify-center rounded-full border-white ${up ? lifted : resting}`} style={{ width: size, height: size, background: fill, borderWidth: border }}>
       {children}
@@ -82,7 +82,7 @@ function Disc({ size, fill, border = 4, up, children }: { size: number; fill: st
   );
 }
 
-function Tile({ w, h, fill, r = 16, border = 4, up, children }: { w: number; h: number; fill: string; r?: number; border?: number; up?: boolean; children?: ReactNode }) {
+export function Tile({ w, h, fill, r = 16, border = 4, up, children }: { w: number; h: number; fill: string; r?: number; border?: number; up?: boolean; children?: ReactNode }) {
   return (
     <span className={`box-border flex items-center justify-center border-white ${up ? lifted : resting}`} style={{ width: w, height: h, borderRadius: r, background: fill, borderWidth: border }}>
       {children}
@@ -90,7 +90,7 @@ function Tile({ w, h, fill, r = 16, border = 4, up, children }: { w: number; h: 
   );
 }
 
-function Word({ text, fill = "#2F35F5", color = "#FFFFFF", size = 20, up }: { text: string; fill?: string; color?: string; size?: number; up?: boolean }) {
+export function Word({ text, fill = "#2F35F5", color = "#FFFFFF", size = 20, up }: { text: string; fill?: string; color?: string; size?: number; up?: boolean }) {
   return (
     <span className={`whitespace-nowrap rounded-xl border-4 border-white px-3 pb-[3px] font-poem ${up ? lifted : resting}`} style={{ background: fill, color, fontSize: size }}>
       {text}
@@ -99,7 +99,7 @@ function Word({ text, fill = "#2F35F5", color = "#FFFFFF", size = 20, up }: { te
 }
 
 /** A small pill sticker («تا فردا», «۱۰۰ امتیاز»). */
-function Pill({ text, fill = "#FFB703", color = "#14112B", size = 13 }: { text: string; fill?: string; color?: string; size?: number }) {
+export function Pill({ text, fill = "#FFB703", color = "#14112B", size = 13 }: { text: string; fill?: string; color?: string; size?: number }) {
   return (
     <span dir="auto" className={`whitespace-nowrap rounded-full border-[3px] border-white px-[11px] py-[3px] font-bold ${resting}`} style={{ background: fill, color, fontSize: size }}>
       {text}
@@ -107,7 +107,7 @@ function Pill({ text, fill = "#FFB703", color = "#14112B", size = 13 }: { text: 
   );
 }
 
-function Sparkle({ x, y, color = "#FFB703", size = 18 }: { x: number; y: number; color?: string; size?: number }) {
+export function Sparkle({ x, y, color = "#FFB703", size = 18 }: { x: number; y: number; color?: string; size?: number }) {
   return (
     <At x={x} y={y}>
       <Glyph path={icons.sparkle} size={size} color={color} width={3} />

@@ -110,10 +110,19 @@ export class MessagesCenter extends Store<State> {
   }
 
   /** Sends a text to a person without leaving the screen: finds or makes the chat, then sends. A chat that is open gets the message from the live event. Returns the line to show when it could not be sent. */
-  async sendText(text: string, username: string): Promise<string | undefined> {
+  sendText(text: string, username: string): Promise<string | undefined> {
+    return this.send({ kind: "text", text }, username);
+  }
+
+  /** The same for a couplet (the fal's card), by its key. */
+  sendCouplet(key: string, username: string): Promise<string | undefined> {
+    return this.send({ kind: "couplet", key }, username);
+  }
+
+  private async send(content: Parameters<CenterApi["sendMessage"]>[2], username: string): Promise<string | undefined> {
     try {
       const chat = await this.options.api.openConversation(username);
-      await this.options.api.sendMessage(chat.id, crypto.randomUUID(), { kind: "text", text });
+      await this.options.api.sendMessage(chat.id, crypto.randomUUID(), content);
       return undefined;
     } catch (error) {
       return messageToast(error);

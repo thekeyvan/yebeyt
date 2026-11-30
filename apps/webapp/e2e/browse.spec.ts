@@ -117,13 +117,12 @@ test("a mood that does not exist says so", async ({ page }) => {
   await expect(page.getByText("این صفحه پیدا نشد")).toBeVisible();
 });
 
-test("the fal opens a ghazal of Hafez in the whole-poem view, and closing goes back to explore", async ({ page }) => {
+test("the fal opens its intro over explore, and closing goes back", async ({ page }) => {
   await openApp(page, "/explore");
   await page.getByTestId("fal").click();
-  await expect(page).toHaveURL(/\/poem\/hafez\/ghazal\/sh\d+\?c=0&mode=scroll/);
-  await expect(page.getByTestId("reader-title")).toHaveText(/^غزل [۰-۹]+$/);
-  await expect(page.getByTestId("couplet-0")).toBeVisible(); // whole-poem rows
-  await closeReader(page);
+  await expect(page).toHaveURL((url) => url.pathname === "/fal");
+  await expect(page.getByTestId("fal-intro")).toBeVisible();
+  await page.getByTestId("fal-close").click();
   await expect(page).toHaveURL((url) => url.pathname === "/explore");
 });
 

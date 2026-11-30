@@ -101,15 +101,6 @@ test.describe("browsing", () => {
       await page.screenshot(shot(`web2-${name}-${width}x${height}`));
     });
   }
-
-  test("fal", async ({ page }, info) => {
-    test.skip(!info.project.name.startsWith("chromium") || page.viewportSize()!.width !== 375, "the phone size of the brief");
-    await openApp(page, "/explore");
-    await page.getByTestId("fal").click();
-    await page.getByTestId("couplet-0").waitFor();
-    await page.waitForTimeout(1200);
-    await page.screenshot(shot("web2-fal-375x667"));
-  });
 });
 
 // The screens of W3a (the games), on the fixed day and the fixed جورچین round with nothing from the network.

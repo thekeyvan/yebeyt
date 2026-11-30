@@ -47,7 +47,7 @@ export function ReaderScreen({ route, modal }: { route: ReaderRoute; modal: bool
 
   // The address keeps the couplet and the mode, so a link reopens the same couplet.
   useEffect(() => {
-    if (loaded) window.history.replaceState(window.history.state, "", routeURL(initial.path, reader.actionIndex, reader.mode));
+    if (loaded) window.history.replaceState(window.history.state, "", routeURL(initial.path, reader.actionIndex, reader.mode, initial.highlight === undefined ? undefined : { highlight: initial.highlight }));
   }, [loaded, initial.path, reader.actionIndex, reader.mode]);
 
   // Where the reader is, for «ادامه بده» and «خوندی»: the couplet on the page, or the one at the top of the list.
@@ -101,7 +101,7 @@ export function ReaderScreen({ route, modal }: { route: ReaderRoute; modal: bool
         onDragEnd={(_, { offset, velocity }) => (offset.y > pullToClose.distance || velocity.y > pullToClose.velocity) && close()}
         className="relative mx-auto flex h-full w-full max-w-[640px] flex-col"
       >
-        <ReaderHeader loading={reader.phase === "loading"} content={content} mode={reader.mode} onMode={reader.setMode} onClose={close} onText={() => reader.setTextSheetOpen(true)} onPlay={() => start({ kind: "poem", poem: initial.path })} onGrab={(event) => controls.start(event)} secondary={theme.secondary} />
+        <ReaderHeader loading={reader.phase === "loading"} content={content} mode={reader.mode} onMode={reader.setMode} onClose={close} onText={() => reader.setTextSheetOpen(true)} onPlay={() => start({ kind: "poem", poem: initial.path })} onGrab={(event) => controls.start(event)} secondary={theme.secondary} fal={initial.highlight !== undefined} />
         <div className="relative min-h-0 flex-1">
           {reader.phase === "loading" && <ReaderLoadingShape theme={theme} dark={settings.theme === "dark"} retry={reader.retry} />}
           {reader.phase === "failed" && <ReaderOffline theme={theme} retry={reader.retry} />}

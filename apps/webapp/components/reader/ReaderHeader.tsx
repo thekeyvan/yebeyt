@@ -23,6 +23,7 @@ export function ReaderHeader({
   onPlay,
   onGrab,
   secondary,
+  fal,
 }: {
   /** The poem is coming: the title's places are grey bars and the toggle is there, dimmed (board `EmptyReaderLoading`). */
   loading?: boolean;
@@ -35,6 +36,8 @@ export function ReaderHeader({
   onPlay: () => void;
   onGrab: (event: PointerEvent) => void;
   secondary: string;
+  /** The fal's whole-ghazal view: «کل غزل» over «حافظ · غزل ۲۵۵ · فال تو». */
+  fal?: boolean;
 }) {
   return (
     <header className="flex shrink-0 touch-none flex-col items-center gap-3 pt-[calc(env(safe-area-inset-top)+8px)] pb-2" onPointerDown={onGrab}>
@@ -51,10 +54,10 @@ export function ReaderHeader({
         ) : (
           <div className="min-w-0 flex-1 text-center">
             <h1 className="truncate text-xl leading-[1.5]" data-testid="reader-title">
-              {content?.title ?? " "}
+              {fal ? "کل غزل" : (content?.title ?? " ")}
             </h1>
             <p className={`truncate text-xs leading-[1.5] ${secondary}`} data-testid="reader-subtitle">
-              {content?.subtitle ?? " "}
+              {fal && content ? `${content.poet} · ${content.title} · فال تو` : (content?.subtitle ?? " ")}
             </p>
           </div>
         )}

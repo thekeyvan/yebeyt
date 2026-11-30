@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BookIndex } from "../lib/library/bookIndex";
-import { falPoem } from "../lib/library/fal";
+import { hafezGhazals, pickGhazal } from "../lib/fal/ghazal";
 import { poetBooks, topPoems } from "../lib/library/poetPage";
 import { Library } from "../lib/library/library";
 import { poetBooksHref } from "../lib/library/routes";
@@ -111,9 +111,9 @@ describe("the fal of Hafez (Explore/FalCard.swift)", () => {
     const { book, index } = indexOf("/hafez");
     const ghazals = new Set(index.poemsIn(24).map((poem) => poem.path));
     expect(ghazals.size).toBe(495);
-    for (const roll of [0, 0.25, 0.5, 0.999999]) expect(ghazals.has(falPoem(book, index, () => roll)!.path)).toBe(true);
-    expect(falPoem(book, index, () => 0)?.path).toBe("/hafez/ghazal/sh1");
-    expect(falPoem(book, index, () => 0.999999)?.path).toBe("/hafez/ghazal/sh495");
+    for (const roll of [0, 0.25, 0.5, 0.999999]) expect(ghazals.has(pickGhazal(hafezGhazals(book, index), undefined, () => roll)!.path)).toBe(true);
+    expect(pickGhazal(hafezGhazals(book, index), undefined, () => 0)?.path).toBe("/hafez/ghazal/sh1");
+    expect(pickGhazal(hafezGhazals(book, index), undefined, () => 0.999999)?.path).toBe("/hafez/ghazal/sh495");
   });
 });
 

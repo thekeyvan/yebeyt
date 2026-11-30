@@ -2,33 +2,19 @@
 
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { libraryData } from "../../lib/library/browser";
-import { falPoem } from "../../lib/library/fal";
 import { usePress } from "../../lib/motion";
-import { routeURL } from "../../lib/reader/route";
 import { BookIcon } from "../ui/icons";
 
-/** «فال حافظ»: «باز کن» opens a random Hafez ghazal in the whole-poem view (the fal has no flow of its own yet) (Explore/FalCard.swift). */
+/** «فال حافظ»: «باز کن» opens the fal's intro over the tabs (`FalScreen`) (Explore/FalCard.swift). */
 export function FalCard() {
   const router = useRouter();
   const press = usePress();
-
-  async function open() {
-    try {
-      const { library, indexes } = await libraryData();
-      const hafez = library.bookAt("/hafez");
-      const poem = hafez && falPoem(hafez, await indexes.index(hafez));
-      if (poem) router.push(routeURL(poem.path, 0, "scroll"));
-    } catch {
-      // The library did not load: the card does nothing, and a tap tries again.
-    }
-  }
 
   return (
     <motion.button
       type="button"
       {...press}
-      onClick={open}
+      onClick={() => router.push("/fal")}
       aria-label="فال حافظ، باز کن"
       data-testid="fal"
       className="flex w-full items-center gap-3.5 rounded-[26px] border-[5px] border-white bg-lapis px-4 py-3.5 text-start text-white shadow-[0_4px_14px_rgba(20,17,43,0.2)]"

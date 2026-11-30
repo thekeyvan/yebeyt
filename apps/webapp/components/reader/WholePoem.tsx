@@ -8,6 +8,8 @@ import { isPlaying } from "../../lib/reader/player";
 import { listFactor, listSize, type TextSettings } from "../../lib/reader/settings";
 import { MarkButton } from "../ui/MarkButton";
 import { BookmarkIcon, MessagesIcon, PlayIcon } from "../ui/icons";
+import { amberTint } from "../fal/art";
+import { FalListenBar } from "../fal/FalListenBar";
 import { CoupletText } from "./CoupletText";
 import { themeClasses } from "./theme";
 import { useCoupletActions } from "./useCoupletActions";
@@ -18,6 +20,7 @@ import type { Reader } from "./useReader";
 const round = "grid size-11 place-items-center rounded-full bg-paper text-ink";
 
 function Row({ reader, index, settings, active, onRef }: { reader: Reader; index: number; settings: TextSettings; active: boolean; onRef: (element: HTMLElement | null) => void }) {
+  const fal = reader.highlight === index;
   const hold = useLongPress(() => reader.setHoldIndex(index));
   const couplet = reader.couplets[index]!;
   return (
@@ -35,9 +38,11 @@ function Row({ reader, index, settings, active, onRef }: { reader: Reader; index
         event.preventDefault(); // a space would also scroll the list
         reader.openCouplet(index);
       }}
-      className={`-mx-2.5 cursor-pointer select-none rounded-[14px] px-2.5 [-webkit-touch-callout:none] ${active ? "bg-lapis/12" : ""}`}
+      style={fal ? { background: amberTint } : undefined}
+      className={`-mx-2.5 cursor-pointer select-none rounded-[14px] px-2.5 [-webkit-touch-callout:none] ${fal ? "text-ink ring-2 ring-inset ring-amber" : active ? "bg-lapis/12" : ""}`}
     >
-      <CoupletText couplet={couplet} settings={settings} size={listSize(settings)} factor={listFactor(settings)} className={themeClasses[settings.theme].text} />
+      {fal && <p className="pt-0.5 text-center text-[11px] font-bold text-fire">بیتِ فالت</p>}
+      <CoupletText couplet={couplet} settings={settings} size={listSize(settings)} factor={listFactor(settings)} className={fal ? "text-ink" : themeClasses[settings.theme].text} />
     </div>
   );
 }
@@ -135,7 +140,7 @@ export function WholePoem({ reader, settings }: { reader: Reader; settings: Text
           ))}
         </div>
       </div>
-      <Bar reader={reader} raised={view !== undefined && view.state !== "idle"} />
+      {reader.highlight === undefined ? <Bar reader={reader} raised={view !== undefined && view.state !== "idle"} /> : reader.player && <FalListenBar player={reader.player} count={reader.couplets.length} onToggle={reader.togglePlayback} />}
     </div>
   );
 }

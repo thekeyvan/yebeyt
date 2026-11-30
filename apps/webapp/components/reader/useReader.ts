@@ -68,7 +68,10 @@ export function useReader(initial: ReaderRoute) {
         setMeaning({ open: initial.meaning && poem.couplets[start]?.meaning !== undefined, expanded: false });
         setPlayer(made);
         setPhase("loaded");
-        void made.prefetch();
+        const listenFrom = initial.listen ? initial.highlight : undefined;
+        void made.prefetch().then(() => {
+          if (current && listenFrom !== undefined && made?.snapshot().isAvailable) made.toggle(listenFrom);
+        });
       } catch (error) {
         if (current) setPhase(isMissing(error) ? "missing" : "failed");
       }
@@ -106,6 +109,8 @@ export function useReader(initial: ReaderRoute) {
     holdIndex,
     textSheetOpen,
     reachedEnd,
+    /** The fal's couplet, when the reader was opened from the fal. */
+    highlight: initial.highlight,
     markReachedEnd: () => setReachedEnd(true),
     hasMeaning,
     retry: () => setAttempt((n) => n + 1),
@@ -143,7 +148,7 @@ export function useReader(initial: ReaderRoute) {
       player?.seekToCouplet(next);
     },
     /** The play button: starts the recitation at the couplet being shown (the page, or the top of the list), or pauses and resumes it. */
-    togglePlayback: () => player?.toggle(actionIndex),
+    togglePlayback: () => player?.toggle(initial.highlight ?? actionIndex),
   };
 }
 

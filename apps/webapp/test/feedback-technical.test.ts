@@ -124,7 +124,7 @@ describe("the screens have names, never typed text", () => {
   });
 
   it("every name of the list is one an address can have", () => {
-    const reached = new Set(["/", "/explore", "/games", "/messages", "/me", "/poem/a", "/explore/library", "/explore/book/a", "/explore/section/a", "/explore/poet/a", "/explore/search", "/explore/mood/a", "/explore/poets", "/games/catalog", "/me/divan", "/me/privacy", "/me/avatar", "/me/invite", "/me/settings", "/me/badges", "/me/licenses", "/messages/a", "/messages/a/divan", "/people", "/u/a", "/games/leaderboard", "/me/friends", "/messages/requests", "/games/daily", "/games/jigsaw", "/games/poet", "/games/misra", "/games/book", "/games/match", "/games/listen", "/games/lobby", "/games/mosh/a", "/games/duel/a", "/c/abcd"].map(screenAt));
+    const reached = new Set(["/", "/explore", "/games", "/messages", "/me", "/poem/a", "/explore/library", "/explore/book/a", "/explore/section/a", "/explore/poet/a", "/explore/search", "/explore/mood/a", "/explore/poets", "/games/catalog", "/me/divan", "/me/privacy", "/me/avatar", "/me/invite", "/me/settings", "/me/badges", "/me/licenses", "/messages/a", "/messages/a/divan", "/people", "/u/a", "/games/leaderboard", "/me/friends", "/messages/requests", "/games/daily", "/games/jigsaw", "/games/poet", "/games/misra", "/games/book", "/games/match", "/games/listen", "/games/lobby", "/games/mosh/a", "/games/duel/a", "/c/abcd", "/fal", "/fal/history"].map(screenAt));
     expect(new Set(screenNames)).toEqual(reached);
   });
 });
