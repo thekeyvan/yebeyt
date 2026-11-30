@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
+import { feedbackPrivate } from "../../lib/feedbackPrivate";
 import { Button } from "../ui/Button";
 
 /** The way out of an empty screen: its words, and what it does (`onClick`) or where it goes (`href`). */
@@ -34,12 +35,13 @@ function TextLink({ action }: { action: EmptyAction }) {
 }
 
 /**
- * What a screen says when it has nothing to show or could not load: a title, one line and the way out (a main button and at most one link).
+ * What a screen says when it has nothing to show or could not load: a title, one line and the way out (a main button and at most one link). `typed`: it repeats what
+ * was typed, so a feedback screenshot blanks it.
  * `picture` is the slot for the art the empty screens get later.
  */
-export function EmptyState({ title, message, action, link, picture, className }: { title: string; message: string; action?: EmptyAction; link?: EmptyAction; picture?: ReactNode; className?: string }) {
+export function EmptyState({ title, message, action, link, picture, className, typed }: { title: string; message: string; action?: EmptyAction; link?: EmptyAction; picture?: ReactNode; className?: string; typed?: boolean }) {
   return (
-    <div data-testid="empty-state" className={cn("flex flex-col items-center gap-3 px-7 pt-16 text-center", className)}>
+    <div data-testid="empty-state" {...(typed ? feedbackPrivate : {})} className={cn("flex flex-col items-center gap-3 px-7 pt-16 text-center", className)}>
       {picture}
       <h2 className="font-title text-[26px] leading-[1.4] text-ink">{title}</h2>
       <p className="text-[15px] leading-[1.8] text-muted">{message}</p>

@@ -55,8 +55,8 @@ struct DivanScreen: View {
                         }
                     }
                     .segmentPage(paging, selection: grouping)
-                    ForEach(missing) { placeholder($0) }
                     .animation(Motion.bouncy, value: keptKeys)  // a couplet taken out (or brought back by «برگردون») shrinks away (or in)
+                    ForEach(missing) { placeholder($0) }
                 }
             }
             .padding(.horizontal, 18)

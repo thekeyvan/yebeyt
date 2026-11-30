@@ -66,8 +66,9 @@ function Books({ data }: { data: LibraryData }) {
         </div>
         {shown.length === 0 && (
           <EmptyState
-            title="کتابی پیدا نشد"
-            message={`فعلاً ${persianDigits(library.books.length)} کتاب از ${persianDigits(library.poetCount)} شاعر کلاسیک داریم.`}
+            typed
+            title={normalize(query) === "" ? "کتابی پیدا نشد" : `«${query.trim()}» هنوز توی کتابخونه نیست`}
+            message={`${normalize(query) === "" ? "" : "شعر شاعرهای امروزی هنوز اجازه‌ی انتشار نداره. "}فعلاً ${persianDigits(library.books.length)} کتاب از ${persianDigits(library.poetCount)} شاعر کلاسیک داریم.`}
             action={{
               label: "همه‌ی کتاب‌ها رو ببین",
               onClick: () => {

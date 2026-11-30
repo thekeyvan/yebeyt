@@ -87,8 +87,9 @@ function Section({ data, book, section }: { data: LibraryData; book: LibraryBook
         {failed && <EmptyState title="نرسید" message="فهرست باز نشد. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: retry }} />}
         {index && normalize(query) !== "" && shown.length === 0 && (
           <EmptyState
-            title="پیدا نشد"
-            message={`توی «${section.title}» «${query.trim()}» نیومده. شاید توی کتاب‌های دیگه یا شاعرهای دیگه باشه.`}
+            typed
+            title={`توی ${section.title} «${query.trim()}» نیومده`}
+            message={`شاید توی کتاب‌های دیگه‌ی ${data.library.poetOf(book)?.name ?? "این شاعر"} یا شاعرهای دیگه باشه.`}
             action={{ label: "توی همه‌ی شعرها بگرد", href: searchHref(query.trim()) }}
             link={{ label: "پاک کن", onClick: () => setQuery("") }}
           />

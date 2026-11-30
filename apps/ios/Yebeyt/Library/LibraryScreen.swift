@@ -51,14 +51,17 @@ struct LibraryScreen: View {
     }
 
     private var none: some View {
-        EmptyState(
-            title: "کتابی پیدا نشد",
-            message: "فعلاً \(PersianDigits.string(library.books.count)) کتاب از \(PersianDigits.string(library.poetCount)) شاعر کلاسیک داریم.",
+        let typed = query.trimmingCharacters(in: .whitespaces)
+        let count = "فعلاً \(PersianDigits.string(library.books.count)) کتاب از \(PersianDigits.string(library.poetCount)) شاعر کلاسیک داریم."
+        return EmptyState(
+            title: typed.isEmpty ? "کتابی پیدا نشد" : "«\(typed)» هنوز توی کتابخونه نیست",
+            message: typed.isEmpty ? count : "شعر شاعرهای امروزی هنوز اجازه‌ی انتشار نداره. \(count)",
             action: EmptyAction("همه‌ی کتاب‌ها رو ببین") {
                 query = ""
                 type = nil
             }
         )
+        .feedbackPrivate()  // the title repeats what was typed
         .padding(.top, 24)
     }
 

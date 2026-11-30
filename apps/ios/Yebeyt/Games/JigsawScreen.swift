@@ -17,6 +17,8 @@ struct JigsawScreen: View {
     @State private var session: JigsawSession?
     /// The round could not be made: «این بازی الان باز نشد» with «دوباره».
     @State private var failed = false
+    /// «دوباره» starts the tasks below again (and cancels the ones before it, with their clock).
+    @State private var attempt = 0
     @State private var slotFrames: [Int: CGRect] = [:]
 
     var body: some View {
@@ -36,7 +38,7 @@ struct JigsawScreen: View {
                     title: "این بازی الان باز نشد", message: "نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن.",
                     action: EmptyAction("دوباره") {
                         failed = false
-                        Task { await begin() }
+                        attempt += 1
                     }
                 )
             } else {
@@ -45,8 +47,8 @@ struct JigsawScreen: View {
         }
         .coordinateSpace(name: JigsawSpace.name)
         .dottedPaper()
-        .task { await begin() }
-        .task {  // a round that waits for a poem must not spin for ever
+        .task(id: attempt) { await begin() }
+        .task(id: attempt) {  // a round that waits for a poem must not spin for ever
             try? await Task.sleep(for: .seconds(10))
             if session == nil { failed = true }
         }
@@ -71,6 +73,7 @@ struct JigsawScreen: View {
                 )
             }
         }
+        guard session == nil, !Task.isCancelled else { return }  // the 10 s line or «دوباره» may have come while the poem was awaited
         var generator = SeededGenerator(seed: .random(in: .min ... .max))
         #if DEBUG
         if app.jigsawFails {

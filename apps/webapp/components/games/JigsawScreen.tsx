@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { statsStore } from "../../lib/games/browser";
 import type { GameCouplet, GameDeck } from "../../lib/games/couplet";
 import { loadOpening } from "../../lib/games/browser";
@@ -39,20 +39,20 @@ function Opening({ deck, start }: { deck: GameDeck; start: JigsawStart }) {
   return value ? <Round deck={deck} opening={value} /> : <GameLoading><div aria-busy className="h-[60dvh]" /></GameLoading>;
 }
 
+/** «دوباره» makes a new round: a new `key` is a new attempt, which holds its own session. */
 function Round({ deck, opening }: { deck: GameDeck; opening: GameCouplet[] }) {
   const [attempt, setAttempt] = useState(0);
-  const session = useMemo(() => {
+  return <Attempt key={attempt} deck={deck} opening={opening} again={() => setAttempt((count) => count + 1)} />;
+}
+
+function Attempt({ deck, opening, again }: { deck: GameDeck; opening: GameCouplet[]; again: () => void }) {
+  const [session] = useState(() => {
     if (jigsawFails()) return undefined;
     const seed = roundSeed();
     const round = JigsawRound.make(opening, deck, seed === undefined ? SeededGenerator.random() : new SeededGenerator(seed));
     return round && new JigsawSession(round, statsStore(), seed);
-    // A new round only when «دوباره» is pressed.
-  }, [attempt]);
-  return session ? (
-    <Play session={session} />
-  ) : (
-    <GameEmpty title="این بازی الان باز نشد" message="نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: () => setAttempt((count) => count + 1) }} />
-  );
+  });
+  return session ? <Play session={session} /> : <GameEmpty title="این بازی الان باز نشد" message="نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: again }} />;
 }
 
 function Play({ session }: { session: JigsawSession }) {

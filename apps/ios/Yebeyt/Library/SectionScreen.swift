@@ -79,11 +79,12 @@ struct SectionScreen: View {
 
     private var none: some View {
         EmptyState(
-            title: "پیدا نشد",
-            message: "توی «\(section.title)» «\(query)» نیومده. شاید توی کتاب‌های دیگه یا شاعرهای دیگه باشه.",
+            title: "توی \(section.title) «\(query.trimmingCharacters(in: .whitespaces))» نیومده",
+            message: "شاید توی کتاب‌های دیگه‌ی \(library.poet(of: book)?.name ?? "این شاعر") یا شاعرهای دیگه باشه.",
             action: EmptyAction("توی همه‌ی شعرها بگرد") { app.explorePath.append(.search(query)) },
             link: EmptyAction("پاک کن") { query = "" }
         )
+        .feedbackPrivate()  // it repeats what was typed
         .padding(.top, 24)
     }
 

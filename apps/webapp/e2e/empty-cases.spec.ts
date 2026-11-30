@@ -43,4 +43,14 @@ test.describe("the empty cases", () => {
     await page.getByRole("link", { name: "برو به خونه" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
+
+  test("a search that finds nothing in a section repeats the words privately and offers the whole library's search", async ({ page }) => {
+    await openAccountApp(page, "/explore/section/hafez/ghazal");
+    await page.getByRole("searchbox").fill("زززز");
+    const empty = page.getByTestId("empty-state");
+    await expect(empty.getByRole("heading")).toContainText("«زززز» نیومده");
+    await expect(empty).toHaveAttribute("data-feedback-private", "");
+    await expect(empty).toContainText("شاید توی کتاب‌های دیگه‌ی");
+    await expect(empty.getByRole("link", { name: "توی همه‌ی شعرها بگرد" })).toBeVisible();
+  });
 });
