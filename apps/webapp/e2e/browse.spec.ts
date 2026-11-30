@@ -22,7 +22,9 @@ test("a poet's page: the card, the books, the most read, and following survives 
   await expect(page.getByTestId("poet-name")).toHaveText("حافظ");
   await expect(page.getByText("شیراز · قرن هشتم")).toBeVisible();
   await expect(page.getByText("شاعرِ غزل")).toBeVisible();
-  await expect(page.getByRole("link", { name: "غزلیات" })).toBeVisible();
+  await expect(page.getByTestId("poet-book")).toContainText("کتابِ حافظ");
+  await expect(page.getByTestId("poet-book")).toContainText("دیوان حافظ");
+  await expect(page.getByRole("link", { name: "غزلیات ۴۹۵ غزل" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("پرخواننده‌ترین غزل‌ها");
   await expect(page.getByTestId("top-3")).toBeVisible();
 
@@ -36,6 +38,36 @@ test("a poet's page: the card, the books, the most read, and following survives 
   expect(await page.evaluate(() => localStorage.getItem("library.follows"))).toBe('["poet:hafez"]');
   await page.getByTestId("follow").click();
   await expect(page.getByTestId("follow")).toHaveText("دنبال کن");
+});
+
+test("one book: the card opens the book, the tiles open the sections, and the card says where reading was left", async ({ page }) => {
+  await openApp(page, "/explore/poet/hafez");
+  await expect(page.locator("[data-testid^=poet-section-]")).toHaveCount(5);
+  await expect(page.getByTestId("poet-book")).not.toContainText("ادامه");
+  await page.getByRole("link", { name: "غزلیات ۴۹۵ غزل" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/explore/section/hafez/ghazal");
+  await page.goBack();
+  await page.getByTestId("poet-book").click();
+  await expect(page).toHaveURL((url) => url.pathname === "/explore/book/hafez");
+  await page.evaluate(() => localStorage.setItem("reader.progress", JSON.stringify({ last: { path: "/hafez/ghazal/sh3", couplet: 0, title: "غزل ۳" }, finished: [], couplets: [] })));
+  await page.goto("/explore/poet/hafez");
+  await expect(page.getByTestId("poet-book")).toContainText("ادامه: غزل ۳");
+});
+
+test("several books: a shelf of covers, each opens its book, and «همه» is the library of the poet", async ({ page }) => {
+  await openApp(page, "/explore/poet/saadi");
+  await expect(page.getByTestId("poet-book")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("کتاب‌های سعدی");
+  await expect(page.getByText("۶ کتاب")).toBeVisible();
+  await expect(page.locator("[data-testid^=poet-book-]")).toHaveCount(6);
+  await expect(page.getByTestId("poet-book-1665")).toContainText("نثر");
+  await page.getByTestId("poet-book-123").click();
+  await expect(page).toHaveURL((url) => url.pathname.startsWith("/explore/book/saadi"));
+  await page.goBack();
+  await page.getByTestId("poet-books-all").click();
+  await expect(page).toHaveURL((url) => url.pathname === "/explore/library" && url.searchParams.get("poet") === "saadi");
+  await expect(page.getByText("۶ کتاب از سعدی")).toBeVisible();
+  await expect(page.locator("[data-testid^=book-]")).toHaveCount(6);
 });
 
 test("a poet's most read poem opens the reader, and the bio opens with «بیشتر بخون»", async ({ page }) => {

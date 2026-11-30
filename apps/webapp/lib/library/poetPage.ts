@@ -1,17 +1,16 @@
 import type { BookIndex, IndexedPoem } from "./bookIndex";
 import type { Library } from "./library";
-import { mainSection, subtreeIds } from "./models";
-import { bookHref, sectionHref } from "./routes";
+import { mainSection, subtreeIds, type BookSection, type LibraryBook } from "./models";
 import { sorted } from "./sectionList";
 
-export type PoetChip = { id: string; title: string; href: string };
+/** The poet's books: the one book with its sections, or the shelf of all of them (Library/PoetBooks.swift). */
+export type PoetBooks = { kind: "book"; book: LibraryBook; sections: BookSection[] } | { kind: "shelf"; books: LibraryBook[] };
 
-/** The poet's books, or when there is only one, its sections (Library/PoetScreen.swift `chipItems`). */
-export function poetChips(library: Library, slug: string): PoetChip[] {
+export function poetBooks(library: Library, slug: string): PoetBooks | undefined {
   const books = library.booksOf(slug);
   const only = books.length === 1 ? books[0] : undefined;
-  if (only?.sections && only.sections.length > 1) return only.sections.map((section) => ({ id: String(section.id), title: section.title, href: sectionHref(section.path) }));
-  return books.map((book) => ({ id: String(book.id), title: book.title, href: bookHref(book) }));
+  if (only?.sections && only.sections.length > 1) return { kind: "book", book: only, sections: only.sections };
+  return books.length > 0 ? { kind: "shelf", books } : undefined;
 }
 
 /** The poet's most read poems of their main section (`loadTop`): «پرخواننده‌ترین غزل‌ها». */

@@ -42,22 +42,23 @@ function ContinueCard({ data, book, last }: { data: LibraryData; book: LibraryBo
 }
 
 /** All the books: search, «ادامه بده», type chips and a three-column grid (Library/LibraryScreen.swift). */
-export function LibraryScreen() {
-  return <WithLibrary>{(data) => <Books data={data} />}</WithLibrary>;
+export function LibraryScreen({ poet }: { poet?: string }) {
+  return <WithLibrary>{(data) => <Books data={data} poet={poet} />}</WithLibrary>;
 }
 
-function Books({ data }: { data: LibraryData }) {
+function Books({ data, poet }: { data: LibraryData; poet?: string }) {
   const { library } = data;
   const progress = useProgress();
   const [type, setType] = useState<BookType>();
   const [query, setQuery] = useState(() => startText("EmptyLibraryNone", "شاملو"));
   const last = progress.last;
-  const lastBook = last && library.bookContaining(last.path);
+  const poetName = poet === undefined ? undefined : library.poet(poet)?.name;
+  const lastBook = poet === undefined && last ? library.bookContaining(last.path) : undefined;
   const shown = library.books.filter(
-    (book) => (type === undefined || book.type === type) && (normalize(query) === "" || contains(book.title, query) || contains(library.poetOf(book)?.name ?? "", query)),
+    (book) => (poet === undefined || book.poet === poet) && (type === undefined || book.type === type) && (normalize(query) === "" || contains(book.title, query) || contains(library.poetOf(book)?.name ?? "", query)),
   );
   return (
-    <Screen header={<ScreenHeader title="کتابخونه" subtitle={`${persianDigits(library.books.length)} کتاب از ${persianDigits(library.poetCount)} شاعر`} fallback="/explore" />}>
+    <Screen header={<ScreenHeader title="کتابخونه" subtitle={poetName ? `${persianDigits(library.booksOf(poet!).length)} کتاب از ${poetName}` : `${persianDigits(library.books.length)} کتاب از ${persianDigits(library.poetCount)} شاعر`} fallback="/explore" />}>
       <div className="flex flex-col gap-3.5 pt-1.5">
         <SearchBox value={query} onChange={setQuery} placeholder="کتاب یا شاعر…" />
         {last && lastBook && <ContinueCard data={data} book={lastBook} last={last} />}

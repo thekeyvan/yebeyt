@@ -6,13 +6,14 @@ import { useState } from "react";
 import { useBookIndex, useFollows, type LibraryData } from "../../lib/library/browser";
 import { poetPlace, type LibraryPoet } from "../../lib/library/models";
 import { plain } from "../../lib/library/normalize";
-import { poetChips, topPoems, type TopPoems } from "../../lib/library/poetPage";
+import { topPoems, type TopPoems } from "../../lib/library/poetPage";
 import { usePress } from "../../lib/motion";
 import { persianDigits } from "../../lib/persian";
 import { routeURL } from "../../lib/reader/route";
 import { PoetGameCard } from "../games/PoetGameCard";
 import { Screen } from "../shell/Screen";
 import { ChevronDownIcon, ChevronLeftIcon } from "../ui/icons";
+import { PoetBooks } from "./PoetBooks";
 import { PoetCircle } from "./PoetCircle";
 import { BackButton } from "./chrome";
 import { onColor, tokenColor } from "./palette";
@@ -120,13 +121,7 @@ function Poet({ data, poet }: { data: LibraryData; poet: LibraryPoet }) {
     >
       <div className="flex flex-col gap-3.5 pt-1.5">
         <Hero poet={poet} />
-        <div className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {poetChips(library, poet.slug).map((chip) => (
-            <Link key={chip.id} href={chip.href} className="flex-1 rounded-2xl bg-white px-3 py-2.5 text-center text-[13px] font-bold whitespace-nowrap text-ink shadow-[0_2px_4px_rgba(20,17,43,0.1)]">
-              {chip.title}
-            </Link>
-          ))}
-        </div>
+        <PoetBooks data={data} poet={poet} />
         <PoetGameCard poet={poet} />
         {top && top.poems.length > 0 && <TopCard top={top} />}
       </div>

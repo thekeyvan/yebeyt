@@ -85,6 +85,7 @@ test.describe("browsing", () => {
     { name: "book", path: "/explore/book/hafez" },
     { name: "section", path: "/explore/section/hafez/ghazal" },
     { name: "poet", path: "/explore/poet/hafez" },
+    { name: "poet-saadi", path: "/explore/poet/saadi" },
     { name: "poets", path: "/explore/poets" },
     { name: "search", path: "/explore/search?q=ساقی" },
     { name: "mood", path: "/explore/mood/love" },

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BookIndex } from "../lib/library/bookIndex";
 import { falPoem } from "../lib/library/fal";
-import { poetChips, topPoems } from "../lib/library/poetPage";
+import { poetBooks, topPoems } from "../lib/library/poetPage";
 import { Library } from "../lib/library/library";
-import { bookMeta, bookRows, mainSection, poemShortTitle, poetLetter, poetPlace, sectionOf, subtreeIds, type LibraryFile } from "../lib/library/models";
+import { poetBooksHref } from "../lib/library/routes";
+import { bookKind, bookMeta, bookRows, mainSection, poemShortTitle, poetLetter, poetPlace, sectionOf, subtreeIds, type LibraryFile } from "../lib/library/models";
 import { bundledFile } from "./files";
 
 // The tests of YebeytTests/LibraryTests.swift, on the bundled library.json and the index files.
@@ -125,13 +126,24 @@ describe("short titles", () => {
 });
 
 describe("a poet's page", () => {
-  it("lists the poet's sections as chips when they have one book with several, else the books", () => {
-    expect(poetChips(library, "hafez").map((chip) => chip.title)).toEqual(bookRows(library.bookAt("/hafez")!).map((row) => row.title));
-    expect(poetChips(library, "hafez")[0]?.href).toBe("/explore/section/hafez/ghazal");
-    const saadi = poetChips(library, "saadi");
-    expect(saadi.map((chip) => chip.title)).toEqual(library.booksOf("saadi").map((book) => book.title));
-    expect(saadi[0]?.href).toMatch(/^\/explore\/book\/saadi\//);
-    expect(poetChips(library, "nobody")).toEqual([]);
+  it("shows the one book with its sections, else the shelf of books", () => {
+    const hafez = poetBooks(library, "hafez");
+    expect(hafez?.kind).toBe("book");
+    if (hafez?.kind === "book") {
+      expect(hafez.book.path).toBe("/hafez");
+      expect(hafez.sections.map((section) => section.title)).toEqual(bookRows(library.bookAt("/hafez")!).map((row) => row.title));
+      expect(hafez.sections).toHaveLength(5);
+    }
+    const saadi = poetBooks(library, "saadi");
+    expect(saadi?.kind).toBe("shelf");
+    if (saadi?.kind === "shelf") expect(saadi.books.map((book) => book.title)).toEqual(library.booksOf("saadi").map((book) => book.title));
+    expect(poetBooks(library, "nobody")).toBeUndefined();
+  });
+
+  it("names a book's kind from its type and links «همه» to the library of the poet", () => {
+    expect(bookKind[library.bookAt("/saadi/golestan")!.type]).toBe("نثر");
+    expect(poetBooksHref("saadi")).toBe("/explore/library?poet=saadi");
+    expect(library.booksOf("saadi").every((book) => book.poet === "saadi")).toBe(true);
   });
 
   it("shows the three most recited poems of the main section", () => {

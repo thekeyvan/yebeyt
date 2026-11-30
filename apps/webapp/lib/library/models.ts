@@ -32,6 +32,9 @@ export const bookTypes: { type: BookType; title: string }[] = [
   { type: "modern", title: "معاصر" },
 ];
 
+/** What one book of a type is, under its cover on the poet page (`BookType.kind`). */
+export const bookKind: Record<BookType, string> = { divan: "دیوان", masnavi: "مثنوی", robai: "رباعی", prose: "نثر", modern: "معاصر" };
+
 /** A category inside a book (غزلیات, or a part of the Shahnameh), with every poem below it counted. */
 export type BookSection = {
   id: number;
