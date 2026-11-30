@@ -7,8 +7,11 @@ import { boardTabs, LeaderboardModel, type BoardTab } from "../../lib/friends/le
 import { friendsItems, globalItems, hasNoFriends, leagueItems } from "../../lib/friends/leaderboardLayout";
 import { useStore } from "../../lib/library/browser";
 import { useAccount } from "../account/AccountProvider";
+import { GuestCard, useDeclined } from "../account/GuestCard";
+import { accountFeatures } from "../../lib/account/features";
 import { BackButton } from "../library/chrome";
 import { WithServices } from "../me/WithServices";
+import { EmptyState } from "../empty/EmptyState";
 import { Screen } from "../shell/Screen";
 import { SegmentPage } from "../ui/SegmentPage";
 import { Segmented } from "../ui/Segmented";
@@ -29,6 +32,7 @@ function Leaderboard({ services, first }: { services: Services; first: BoardTab 
   const model = useMemo(() => new LeaderboardModel(services.api, first), [services, first]);
   const state = useStore(model)!;
   const { status } = useStore(services.session)!;
+  const declined = useDeclined(services);
   const [now] = useState(() => new Date());
 
   // The boards are the account's: a guest gets the gate, and the tab loads after the sign-in.
@@ -46,14 +50,20 @@ function Leaderboard({ services, first }: { services: Services; first: BoardTab 
       }
     >
       <div className="flex flex-col gap-3.5 pt-1.5">
-        <div className="shadow-[0_2px_4px_rgba(20,17,43,0.12)] rounded-pill">
-          <Segmented value={state.tab} onValueChange={(next) => model.setTab(next)} options={boardTabs} label="رده‌بندی" look="pill" stretch />
-        </div>
-        <SegmentPage value={state.tab} order={order}>
-          <div className="flex flex-col gap-3.5">
-            <Board services={services} model={model} state={state} now={now} />
-          </div>
-        </SegmentPage>
+        {declined ? (
+          <GuestCard services={services} title={`برای ${accountFeatures.leaderboard} یه حساب لازمه`} message="با اپل یا گوگل، چند ثانیه طول می‌کشه. هر چی تا الان جمع کردی، می‌مونه." />
+        ) : (
+          <>
+            <div className="shadow-[0_2px_4px_rgba(20,17,43,0.12)] rounded-pill">
+              <Segmented value={state.tab} onValueChange={(next) => model.setTab(next)} options={boardTabs} label="رده‌بندی" look="pill" stretch />
+            </div>
+            <SegmentPage value={state.tab} order={order}>
+              <div className="flex flex-col gap-3.5">
+                <Board services={services} model={model} state={state} now={now} />
+              </div>
+            </SegmentPage>
+          </>
+        )}
       </div>
     </Screen>
   );
@@ -78,6 +88,10 @@ function Board({ services, model, state, now }: BoardProps) {
         )}
       </>
     );
+  }
+  if (state.tab === "league") {
+    // Loaded, and the server sent no league: the way out is a game.
+    return <EmptyState title="هنوز توی لیگ نیستی" message="یه دور بازی کن تا امتیاز بگیری و وارد لیگ این هفته بشی. هر شنبه از نو شروع می‌شه." action={{ label: "بزن بریم", href: "/games/catalog" }} />;
   }
   if (state.tab === "friends" && state.friends) {
     return hasNoFriends(state.friends) ? (

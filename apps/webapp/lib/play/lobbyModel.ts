@@ -58,6 +58,8 @@ export class LobbyModel extends Store<number> {
   /** The line a chat invitation failed with, by username; gone when it goes on a later try. */
   private lateFailures = new Map<string, string>();
   private friends: PersonShort[] = [];
+  /** The friends have been asked for: «هنوز دوستی نداری» is true only after they came, «نرسید» when they did not. */
+  private friendsLoad: "loading" | "loaded" | "failed" = "loading";
   private extras: PersonShort[] = [];
   private start?: PersonShort;
 
@@ -107,6 +109,15 @@ export class LobbyModel extends Store<number> {
     return [...(start ? [start] : []), ...this.friends.slice(0, shownFriends), ...this.extras].filter((person) => !seen.has(person.username) && seen.add(person.username));
   }
 
+  get friendsState(): "loading" | "loaded" | "failed" {
+    return this.friendsLoad;
+  }
+
+  /** The friends came and none of them can play (and no friend opened the lobby): the invite card says so. */
+  get hasNoFriends(): boolean {
+    return this.friendsLoad === "loaded" && this.people.length === 0;
+  }
+
   get plan(): Plan {
     const challenge = challengeOf(this.chosenGame);
     if (challenge) return { kind: "challenge", game: challenge, invite: [...this.picked] };
@@ -126,9 +137,11 @@ export class LobbyModel extends Store<number> {
         this.start = undefined;
         this.picked = this.picked.filter((username) => username !== named);
       }
+      this.friendsLoad = "loaded";
       this.changed();
     } catch {
-      // The row stays as it is.
+      this.friendsLoad = "failed";
+      this.changed();
     }
   }
 

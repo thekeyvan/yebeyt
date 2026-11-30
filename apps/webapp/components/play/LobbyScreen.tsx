@@ -10,6 +10,7 @@ import { LobbyModel, challengeOf, hasTurnTime, lobbyGames, lobbyTitle, turnChoic
 import { playCopy } from "../../lib/play/copy";
 import { challengeRoundURL, gameURL } from "../../lib/play/routes";
 import { FacePerson } from "../friends/FacePerson";
+import { EmptyCard } from "../empty/EmptyState";
 import { PeoplePickSheet } from "../friends/PeoplePickSheet";
 import { BigButton, GamePage } from "../games/chrome";
 import { useGame } from "../games/GameCover";
@@ -18,6 +19,7 @@ import { RoundButton } from "../library/chrome";
 import { CheckIcon, ChevronRightIcon } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
 import { toast } from "../ui/Toast";
+import { browserEnvironment, send } from "../../lib/reader/send";
 import { ShareLinks } from "./ShareLinks";
 import { useSignedInServices } from "./useGuarded";
 
@@ -78,6 +80,12 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
     }
   }
 
+  /** «لینک بازی رو بفرست» with no friends to invite: the share sheet, or the link copied. */
+  async function shareLink() {
+    const payload = await prepareShare();
+    if (payload) void send(payload.text, browserEnvironment(), () => toast("کپی شد"));
+  }
+
   /** The game takes the lobby's place: over a page of the app the address is replaced; a lobby opened by its link has no page of the app under it, so the game is loaded afresh. */
   const goTo = (url: string) => (modal ? router.replace(url) : window.location.replace(url));
 
@@ -124,16 +132,27 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
 
         <div className="flex flex-col gap-3 rounded-3xl bg-white px-4 py-3.5 shadow-[0_3px_6px_rgba(20,17,43,0.08)]">
           <p className="text-[13px] font-bold text-ink">کی رو دعوت کنی؟</p>
-          <div className="-mx-1 flex items-start gap-3.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
-            {model.people.map((person) => (
-              <Person key={person.username} person={person} on={model.selected.includes(person.username)} toggle={() => pick(person.username)} />
-            ))}
-            <button type="button" data-testid="lobby-more" onClick={() => setPicking(true)} className="flex shrink-0 flex-col items-center gap-1">
-              <span className="grid size-[50px] place-items-center rounded-full border-2 border-dashed border-[#B9B4C6] text-[22px] text-muted">+</span>
-              <span className="text-xs text-muted">بیشتر</span>
-            </button>
-          </div>
-          {challengeOf(game) === undefined && (
+          {model.hasNoFriends ? (
+            <EmptyCard
+              title="هنوز دوستی توی یه بیت نداری"
+              message={challengeOf(game) === undefined ? "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه." : "بعد از بازی، لینک چالش رو می‌تونی برای هر کی خواستی بفرستی."}
+              action={challengeOf(game) === undefined ? { label: "لینک بازی رو بفرست", onClick: () => void shareLink() } : undefined}
+              link={{ label: "پیدا کردن دوست", href: "/people" }}
+            />
+          ) : model.friendsState === "failed" && model.people.length === 0 ? (
+            <EmptyCard title="نرسید" message="دوستات الان نیومدن. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: () => void model.loadFriends() }} />
+          ) : (
+            <div className="-mx-1 flex items-start gap-3.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+              {model.people.map((person) => (
+                <Person key={person.username} person={person} on={model.selected.includes(person.username)} toggle={() => pick(person.username)} />
+              ))}
+              <button type="button" data-testid="lobby-more" onClick={() => setPicking(true)} className="flex shrink-0 flex-col items-center gap-1">
+                <span className="grid size-[50px] place-items-center rounded-full border-2 border-dashed border-[#B9B4C6] text-[22px] text-muted">+</span>
+                <span className="text-xs text-muted">بیشتر</span>
+              </button>
+            </div>
+          )}
+          {challengeOf(game) === undefined && !model.hasNoFriends && (
             <div className="flex flex-col gap-2">
               <hr className="border-t border-dashed border-[#E6E1D6]" />
               <div className="flex items-baseline gap-2">

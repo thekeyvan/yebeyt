@@ -29,6 +29,8 @@ type State = {
   /** The name the provider shared (Apple's full name, Google's profile name); only fills the name field. */
   providerName?: string;
   isSigningIn: boolean;
+  /** A guest said «بعداً» to the gate and has not signed in since: the screen that asked shows its guest card instead of waiting (Account/AccountModel.swift has no such state; the phone's screens stay empty). */
+  declined: boolean;
 };
 
 /**
@@ -45,7 +47,7 @@ export class AccountModel extends Store<State> {
     private readonly credentials: CredentialSource,
     private readonly api: Pick<Api, "putProgress" | "setDisplayName" | "setUsername">,
   ) {
-    super({ isSigningIn: false });
+    super({ isSigningIn: false, declined: false });
   }
 
   /**
@@ -72,7 +74,7 @@ export class AccountModel extends Store<State> {
     const { user } = this.session;
     if (!this.session.isSignedIn) {
       this.pending = action;
-      this.update({ prompt: { kind: "gate", feature } });
+      this.update({ prompt: { kind: "gate", feature }, declined: false });
     } else if (user && user.username === null) {
       this.pending = action;
       this.update({ prompt: { kind: "username" } });
@@ -85,14 +87,15 @@ export class AccountModel extends Store<State> {
   finishPrompt(): void {
     const action = this.pending;
     this.pending = undefined;
-    this.update({ prompt: undefined });
+    this.update({ prompt: undefined, declined: false });
     action?.();
   }
 
   /** «بعداً» or a swipe down: the waiting action is dropped. */
   dismissPrompt(): void {
+    const { prompt } = this.snapshot();
     this.pending = undefined;
-    this.update({ prompt: undefined });
+    this.update({ prompt: undefined, declined: prompt?.kind === "gate" && !this.session.isSignedIn });
   }
 
   /** The Apple popup, then the server. Guest progress goes to the account right after. */

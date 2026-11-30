@@ -89,7 +89,12 @@ export const useLibraryData = () => useLoaded(libraryData, ready);
 
 /** The poem index of a book, once it has loaded. */
 export function useBookIndex(data: LibraryData, book: LibraryBook | undefined): BookIndex | undefined {
-  return useLoaded(() => (book ? data.indexes.index(book) : Promise.resolve(undefined)), undefined, String(book?.id)).value;
+  return useBookIndexLoad(data, book).value;
+}
+
+/** The same with whether it failed and `retry`, for the screen that says «نرسید». */
+export function useBookIndexLoad(data: LibraryData, book: LibraryBook | undefined) {
+  return useLoaded<BookIndex | undefined>(() => (book ? data.indexes.index(book) : Promise.resolve(undefined)), undefined, String(book?.id));
 }
 
 export const useCorpus = () => useLoaded(coupletCorpus);

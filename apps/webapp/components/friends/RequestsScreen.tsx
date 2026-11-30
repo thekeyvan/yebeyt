@@ -8,6 +8,7 @@ import type { FriendRequest } from "../../lib/friends/models";
 import { bouncy, rowArrival, useVariant } from "../../lib/motion";
 import { useStore } from "../../lib/library/browser";
 import { useAccount } from "../account/AccountProvider";
+import { GuestCard, useDeclined } from "../account/GuestCard";
 import { ScreenHeader } from "../library/chrome";
 import { WithServices } from "../me/WithServices";
 import { Screen } from "../shell/Screen";
@@ -41,6 +42,7 @@ function Requests({ services }: { services: Services }) {
   const { requests } = services.friends;
   const { incoming, outgoing, phase, pending } = useStore(requests)!;
   const { status } = useStore(services.session)!;
+  const declined = useDeclined(services);
   const { ask, sheet } = useFriendAsk(async (action, username) => {
     const line = await requests.perform(action, username);
     if (line) toast(line);
@@ -54,7 +56,9 @@ function Requests({ services }: { services: Services }) {
   return (
     <Screen header={<ScreenHeader title={friendCopy.requestsTitle} fallback="/messages" />}>
       <div className="flex flex-col gap-3.5 pt-1.5">
-        {phase.kind === "loading" ? (
+        {declined ? (
+          <GuestCard services={services} />
+        ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
           <Note>{phase.message}</Note>

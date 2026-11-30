@@ -5,7 +5,8 @@ import type { Feed, FeedItem, ReactionCounts } from "./models";
 
 export type FeedEntry = { id: string; item: FeedItem };
 
-type State = { entries: readonly FeedEntry[]; counts: Readonly<Record<string, ReactionCounts>> };
+/** `loaded`: the first page has come at least once; `failed`: the last try failed (with nothing shown, the card says «نرسید», not «اینجا جای دوستاته»). */
+type State = { entries: readonly FeedEntry[]; counts: Readonly<Record<string, ReactionCounts>>; loaded: boolean; failed: boolean };
 
 const entryOf = (item: FeedItem): FeedEntry => ({ id: `${item.type}|${item.user.username}|${item.key ?? item.date ?? ""}|${item.at}`, item });
 
@@ -24,7 +25,7 @@ export class FeedModel extends Store<State> {
     private readonly session: { readonly isSignedIn: boolean },
     private readonly api: Pick<Api, "feed" | "reactionCounts">,
   ) {
-    super({ entries: [], counts: {} });
+    super({ entries: [], counts: {}, loaded: false, failed: false });
   }
 
   get hasMore(): boolean {
@@ -39,8 +40,11 @@ export class FeedModel extends Store<State> {
       return;
     }
     const page = await this.fetch(undefined);
-    if (!page) return;
-    this.set({ ...this.snapshot(), entries: page.items.map(entryOf) });
+    if (!page) {
+      this.set({ ...this.snapshot(), failed: true });
+      return;
+    }
+    this.set({ ...this.snapshot(), entries: page.items.map(entryOf), loaded: true, failed: false });
     this.nextCursor = page.nextCursor ?? undefined;
     await this.loadCounts(page.items);
   }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { statsStore, useGameStats } from "../../lib/games/browser";
+import { dailyMissing } from "../../lib/games/debug";
 import type { GameDeck } from "../../lib/games/couplet";
 import { DailySession } from "../../lib/games/dailySession";
 import { pickPuzzle, type DailyPuzzle } from "../../lib/games/dailyPuzzle";
@@ -14,7 +15,7 @@ import { persianDigits } from "../../lib/persian";
 import { FlameIcon } from "../ui/icons";
 import { Reaction } from "../ui/Reaction";
 import { AnswerSheet } from "./AnswerSheet";
-import { BigButton, Bulb, GameCloseButton, GameLoading, GamePage, RoundAction } from "./chrome";
+import { BigButton, Bulb, GameCloseButton, GameEmpty, GameLoading, GamePage, RoundAction } from "./chrome";
 import { DailyGrid, DailyKeyboard } from "./DailyBoard";
 import { DailyCoupletCard } from "./DailyCoupletCard";
 import { useGame } from "./GameCover";
@@ -32,8 +33,18 @@ export function DailyScreen() {
 function Today({ deck }: { deck: GameDeck }) {
   const stats = useGameStats();
   const day = stats.today;
-  const puzzle = pickPuzzle(day, deck);
-  return puzzle ? <Play key={day.number} puzzle={puzzle} day={day} /> : <GameLoading>{null}</GameLoading>;
+  const [, again] = useState(0);
+  const puzzle = dailyMissing() ? undefined : pickPuzzle(day, deck);
+  return puzzle ? (
+    <Play key={day.number} puzzle={puzzle} day={day} />
+  ) : (
+    <GameEmpty
+      title="معمای امروز هنوز نرسیده"
+      message="یه لحظه دیگه دوباره سر بزن. رشته‌ات سر جاشه، امروز تا نصف‌شب وقت داری."
+      action={{ label: "دوباره", onClick: () => again((count) => count + 1) }}
+      link={{ label: "تا اون موقع یه جورچین بزن", href: "/games/jigsaw" }}
+    />
+  );
 }
 
 function Streak({ days }: { days: number }) {

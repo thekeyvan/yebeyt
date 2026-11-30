@@ -9,6 +9,7 @@ import { chatName, type SharedDivanItem } from "../../lib/messages/models";
 import type { DivanFilter } from "../../lib/messages/sharedDivan";
 import { cn } from "../../lib/cn";
 import { useAccount } from "../account/AccountProvider";
+import { GuestCard, useDeclined } from "../account/GuestCard";
 import { useServices } from "../account/useServices";
 import { Busy, Note } from "../friends/chrome";
 import { BackButton } from "../library/chrome";
@@ -34,6 +35,7 @@ function Divan({ services, username }: { services: Services; username: string })
   const model = services.messages.sharedDivan(username);
   const { divan, filter, phase, poetSlugs, toast: line } = useStore(model)!;
   const signedIn = useStore(services.session)?.status === "in";
+  const declined = useDeclined(services);
   const myFace = useAvatarParts(services);
   const poetName = usePoetName();
   const [adding, setAdding] = useState(false);
@@ -104,7 +106,9 @@ function Divan({ services, username }: { services: Services; username: string })
           {chip("از من", "me")}
           {poetSlugs.map((slug) => chip(poetName(slug), `poet:${slug}`))}
         </div>
-        {phase.kind === "loading" ? (
+        {declined ? (
+          <GuestCard services={services} />
+        ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
           <div className="flex flex-col items-start gap-2.5">
@@ -114,6 +118,10 @@ function Divan({ services, username }: { services: Services; username: string })
               دوباره
             </button>
           </div>
+        ) : model.chipEmptyLine(name) ? (
+          <p data-testid="divan-chip-empty" className="text-sm leading-[2] text-muted">
+            {model.chipEmptyLine(name)}
+          </p>
         ) : items.length === 0 ? (
           <p data-testid="divan-empty" className="text-sm leading-[2] text-muted">
             هنوز بیتی توی این دیوان نیست. با «+» یکی اضافه کن.

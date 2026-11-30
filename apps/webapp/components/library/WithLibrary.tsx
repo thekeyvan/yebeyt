@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useLibraryData, type LibraryData } from "../../lib/library/browser";
 import { Screen } from "../shell/Screen";
+import { EmptyState } from "../empty/EmptyState";
 import { Button } from "../ui/Button";
 import { BackButton } from "./chrome";
 
@@ -33,13 +34,11 @@ export function WithLibrary({ children, inScreen }: { children: (data: LibraryDa
   return inScreen ? placeholder : <Screen>{placeholder}</Screen>;
 }
 
-/** A screen for something the library does not have (a book path that is not one): the way back, and a line saying so. */
+/** A screen for something the library does not have (a book path that is not one): the way back, a line saying so and «برو به خونه». */
 export function Missing({ fallback }: { fallback: string }) {
   return (
     <Screen header={<BackButton fallback={fallback} />}>
-      <p role="alert" className="pt-24 text-center font-title text-2xl text-muted">
-        اینجا چیزی پیدا نشد
-      </p>
+      <EmptyState title="این صفحه پیدا نشد" message="شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست." action={{ label: "برو به خونه", href: "/" }} link={{ label: "برگرد", href: fallback }} />
     </Screen>
   );
 }

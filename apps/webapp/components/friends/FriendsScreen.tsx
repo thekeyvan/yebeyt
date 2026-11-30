@@ -5,6 +5,7 @@ import type { Services } from "../../lib/account/services";
 import { FriendsListModel } from "../../lib/friends/friendsList";
 import { useStore } from "../../lib/library/browser";
 import { useAccount } from "../account/AccountProvider";
+import { GuestCard, useDeclined } from "../account/GuestCard";
 import { ScreenHeader } from "../library/chrome";
 import { WithServices } from "../me/WithServices";
 import { Screen } from "../shell/Screen";
@@ -22,6 +23,7 @@ function Friends({ services }: { services: Services }) {
   const model = useMemo(() => new FriendsListModel(services.api), [services]);
   const { people, phase } = useStore(model)!;
   const { status } = useStore(services.session)!;
+  const declined = useDeclined(services);
   const { friendsRevision } = useStore(services.friends)!;
   useStore(services.friends.blocked);
   const { blocked } = services.friends;
@@ -38,7 +40,9 @@ function Friends({ services }: { services: Services }) {
   return (
     <Screen header={<ScreenHeader title="دوستا" fallback="/me" />}>
       <div className="flex flex-col gap-3.5 pt-1.5">
-        {phase.kind === "loading" ? (
+        {declined ? (
+          <GuestCard services={services} />
+        ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
           <Note>{phase.message}</Note>

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 import { persianDigits } from "../../lib/persian";
 import { usePress } from "../../lib/motion";
+import { EmptyState, type EmptyAction } from "../empty/EmptyState";
 import { RoundButton } from "../library/chrome";
 import { BulbIcon, CloseIcon, TimerIcon } from "../ui/icons";
 import { Reaction } from "../ui/Reaction";
@@ -36,6 +37,15 @@ export function GameCloseButton() {
 /** What a game shows while it gets ready: the close button and a busy page. */
 export function GameLoading({ children }: { children: ReactNode }) {
   return <GamePage header={<GameCloseButton />}>{children}</GamePage>;
+}
+
+/** What a game says when it can't start: the close button, the empty state and its way out. */
+export function GameEmpty({ title, message, action, link }: { title: string; message: string; action?: EmptyAction; link?: EmptyAction }) {
+  return (
+    <GamePage header={<GameCloseButton />}>
+      <EmptyState title={title} message={message} action={action} link={link} />
+    </GamePage>
+  );
 }
 
 /** «بچسبون!» and «بیت بعدی»: a big lapis button with a white border; `compact` is the quiz games' «همینه!» (58 px, a 4 px border). */

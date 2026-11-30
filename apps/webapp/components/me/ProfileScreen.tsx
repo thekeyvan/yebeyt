@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { levelName } from "../../lib/me/badges";
+import { newPlayerHint } from "../../lib/me/newPlayer";
 import { favouritePoet } from "../../lib/me/favouritePoet";
 import { persianDigits } from "../../lib/persian";
 import { useLibraryData, useProgress, useStore } from "../../lib/library/browser";
@@ -18,6 +19,7 @@ import { Screen } from "../shell/Screen";
 import { MeCard } from "./chrome";
 import { BadgeTile } from "./BadgeSticker";
 import { FaceCircle } from "./FaceCircle";
+import { CoupletPlaceholder } from "../empty/CoupletPlaceholder";
 import { GearIcon, PencilIcon } from "./icons";
 import { useAvatarParts } from "./useAvatarParts";
 import { useBadges } from "./useBadges";
@@ -53,7 +55,7 @@ function Profile({ services }: { services: Services }) {
     >
       <div className="flex flex-col gap-4">
         <Identity services={services} />
-        <StatCards />
+        <StatCards services={services} />
         <BadgesCard services={services} />
         <DivanPreview />
       </div>
@@ -118,7 +120,7 @@ function Identity({ services }: { services: Services }) {
   );
 }
 
-function StatCards() {
+function StatCards({ services }: { services: Services }) {
   const mine = useMyStats();
   const card = (value: string, label: string, look: string, testId: string) => (
     <div data-testid={testId} className={`flex flex-1 flex-col items-center rounded-[20px] border-4 border-white px-1 py-2.5 shadow-card ${look}`}>
@@ -126,11 +128,19 @@ function StatCards() {
       <span className="text-xs font-medium">{label}</span>
     </div>
   );
+  const badges = useBadges(services);
   return (
-    <div className="flex gap-2.5">
-      {card(levelName(mine.points), "سطح", "bg-lapis text-white", "stat-level")}
-      {card(persianDigits(mine.points, { grouped: true }), "امتیاز", "bg-amber text-ink", "stat-points")}
-      {card(`${persianDigits(mine.streak)} روز`, "پشت‌سرهم", "bg-fire text-white", "stat-streak")}
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2.5">
+        {card(levelName(mine.points), "سطح", "bg-lapis text-white", "stat-level")}
+        {card(persianDigits(mine.points, { grouped: true }), "امتیاز", "bg-amber text-ink", "stat-points")}
+        {card(`${persianDigits(mine.streak)} روز`, "پشت‌سرهم", "bg-fire text-white", "stat-streak")}
+      </div>
+      {mine.points === 0 && !badges.some((badge) => badge.earned) && (
+        <p data-testid="new-player-hint" className="text-center text-[13px] text-muted">
+          {newPlayerHint}
+        </p>
+      )}
     </div>
   );
 }
@@ -159,7 +169,7 @@ const emptyDivan = "هنوز بیتی نگه نداشتی. توی شعرها «�
 function DivanPreview() {
   const marks = useMarks();
   const kept = marks.keptItems();
-  const { entries } = useDivanEntries(kept.slice(0, 2));
+  const { entries, missing } = useDivanEntries(kept.slice(0, 2));
   const { value: data } = useLibraryData();
   return (
     <section className="flex flex-col gap-2.5">
@@ -189,6 +199,12 @@ function DivanPreview() {
               <span className="line-clamp-2 font-poem text-[15px] leading-[1.9]">{entry.couplet.m1}</span>
               <span className="text-[11px] text-muted">{data?.library.poet(entry.poetSlug)?.name ?? ""}</span>
             </Link>
+          ))}
+          {/* Couplets that haven't come to the browser fill the places left: the divan is not empty. */}
+          {missing.slice(0, Math.max(0, 2 - entries.length)).map((entry) => (
+            <div key={entry.key} className="min-w-0 flex-1">
+              <CoupletPlaceholder source={data?.library.poet(entry.poetSlug)?.name ?? ""} />
+            </div>
           ))}
         </div>
       )}

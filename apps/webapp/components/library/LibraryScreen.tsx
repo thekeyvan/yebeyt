@@ -8,6 +8,7 @@ import { contains, normalize } from "../../lib/library/normalize";
 import type { Last } from "../../lib/library/progress";
 import { bookHref } from "../../lib/library/routes";
 import { persianDigits } from "../../lib/persian";
+import { EmptyState } from "../empty/EmptyState";
 import { Screen } from "../shell/Screen";
 import { BookCover } from "./BookCover";
 import { ProgressBar, ScreenHeader, SearchBox } from "./chrome";
@@ -63,6 +64,19 @@ function Books({ data }: { data: LibraryData }) {
             <Chip key={kind.type} title={kind.title} on={type === kind.type} onClick={() => setType(kind.type)} />
           ))}
         </div>
+        {shown.length === 0 && (
+          <EmptyState
+            title="کتابی پیدا نشد"
+            message={`فعلاً ${persianDigits(library.books.length)} کتاب از ${persianDigits(library.poetCount)} شاعر کلاسیک داریم.`}
+            action={{
+              label: "همه‌ی کتاب‌ها رو ببین",
+              onClick: () => {
+                setQuery("");
+                setType(undefined);
+              },
+            }}
+          />
+        )}
         <div className="grid grid-cols-3 gap-x-3.5 gap-y-4">
           {shown.map((book) => (
             <BookTile key={book.id} book={book} poetName={library.poetOf(book)?.name ?? ""} />

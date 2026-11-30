@@ -9,6 +9,7 @@ import { FacePerson } from "../friends/FacePerson";
 import { GameCloseButton, GameLoading } from "../games/chrome";
 import { GameIcon } from "../games/GameIcon";
 import { TimerIcon } from "../ui/icons";
+import { GameWaiting } from "./GameWaiting";
 import { MoshEnd } from "./MoshEnd";
 import { MoshMoves } from "./MoshMoves";
 import { MoshPanel } from "./MoshPanel";
@@ -41,7 +42,7 @@ function Mosh({ services, gameId }: { services: Services; gameId: string }) {
     }
   }, [left, now]);
 
-  if (!state) return <GameLoading>{null}</GameLoading>;
+  if (!state) return <GameWaiting games={games} gameId={gameId} />;
   const time = state.timeLabel(now);
   const name = state.otherName;
   return (

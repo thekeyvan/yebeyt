@@ -1,18 +1,23 @@
 "use client";
 
 import { motion } from "motion/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Services } from "../../lib/account/services";
 import { isUsername } from "../../lib/api/proxy";
 import { useStore } from "../../lib/library/browser";
 import { messageCopy } from "../../lib/messages/copy";
+import type { ChatPerson } from "../../lib/messages/models";
+import { lobbyURL } from "../../lib/play/routes";
 import type { ChatModel, Entry } from "../../lib/messages/chat";
 import { bouncy, rowArrival, useVariant } from "../../lib/motion";
 import { useAccount } from "../account/AccountProvider";
+import { GuestCard, useDeclined } from "../account/GuestCard";
 import { useServices } from "../account/useServices";
 import { Busy, Note } from "../friends/chrome";
+import { EmptyState } from "../empty/EmptyState";
 import { BackButton } from "../library/chrome";
+import { Button } from "../ui/Button";
 import { toast } from "../ui/Toast";
 import { DayLabel } from "./Bubbles";
 import { ChatHeader } from "./ChatHeader";
@@ -34,6 +39,7 @@ function Opened({ services, username }: { services: Services; username: string }
   const account = useAccount();
   const status = useStore(services.session)?.status;
   const signedIn = status === "in";
+  const declined = useDeclined(services);
   // What was opened is kept for the address it was opened for: the session settling (loading, then in) asks again, and must not draw the chat anew (it would lose what is being typed).
   const [opened, setOpened] = useState<{ username: string; result: { chat: ChatModel } | { error: string } }>();
 
@@ -54,7 +60,7 @@ function Opened({ services, username }: { services: Services; username: string }
       <div className="lg:hidden">
         <BackButton fallback="/messages" />
       </div>
-      {result ? <Note top="pt-10">{result.error}</Note> : <Busy />}
+      {result ? <Note top="pt-10">{result.error}</Note> : declined ? <GuestCard services={services} /> : <Busy />}
     </div>
   );
 }
@@ -71,8 +77,26 @@ function Row({ entry, chat, services, hold }: { entry: Entry; chat: ChatModel; s
   return <GameCard message={message} other={other} myId={myId} />;
 }
 
+/** A chat with no message yet: the first one is up to me, with two ways to start (Messages/ChatScreen.swift `newChat`). The demo friend can't play, so only the couplet. */
+function NewChat({ other, pick }: { other: ChatPerson; pick: () => void }) {
+  const router = useRouter();
+  return (
+    <div data-testid="new-chat" className="flex flex-col items-center gap-2.5 pt-10">
+      <EmptyState className="pt-0" title="اولین پیام رو تو بده" message="یه بیت بفرست، یا یه بازی شروع کن:" />
+      <Button data-testid="start-couplet" onClick={pick}>
+        یه بیت از دیوانت بفرست
+      </Button>
+      {other.canPlay !== false && (
+        <Button variant="ghost" data-testid="start-mosh" onClick={() => router.push(lobbyURL({ game: "mosh", friend: other.username }))}>
+          مشاعره رو شروع کن
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function ChatView({ chat, services }: { chat: ChatModel; services: Services }) {
-  const { phase, hasOlder, toast: line } = useStore(chat)!;
+  const { phase, hasOlder, other, toast: line } = useStore(chat)!;
   const pathname = usePathname();
   const v = useVariant();
   const entries = chat.entries();
@@ -132,6 +156,7 @@ function ChatView({ chat, services }: { chat: ChatModel; services: Services }) {
           </div>
         )}
         {phase.kind === "loading" && <Busy />}
+        {phase.kind === "loaded" && entries.length === 0 && <NewChat other={other} pick={() => setPicking(true)} />}
         <div ref={scroll.topRef} aria-hidden className="h-px shrink-0" />
         {entries.map((entry) => (
           <motion.div

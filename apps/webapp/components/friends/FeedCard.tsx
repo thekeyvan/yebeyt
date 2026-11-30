@@ -10,6 +10,7 @@ import { persianDigits } from "../../lib/persian";
 import { routeURL } from "../../lib/reader/route";
 import { useDivanEntries } from "../me/useDivanEntries";
 import { useMarkActions } from "../reader/useCoupletActions";
+import { CoupletPlaceholder } from "../empty/CoupletPlaceholder";
 import { MarkButton } from "../ui/MarkButton";
 import { BookmarkIcon, HeartIcon, MessagesIcon, RepostIcon } from "../ui/icons";
 import { FacePerson } from "./FacePerson";
@@ -44,6 +45,7 @@ export function FeedCard({ item, counts, now }: { item: FeedItem; counts: Reacti
           </Link>
         )}
       </div>
+      {route && !entry && <CoupletPlaceholder source={[poet, data?.library.bookContaining(route.path)?.title].filter(Boolean).join(" · ")} />}
       {route && entry && (
         <Link href={routeURL(route.path, route.couplet, "couplet")} data-testid="feed-couplet" className="flex flex-col items-center rounded-2xl bg-board-paper px-3 py-2.5 text-center font-poem text-lg leading-[2.1] text-ink">
           <span>{entry.couplet.m1}</span>
@@ -60,7 +62,7 @@ export function FeedCard({ item, counts, now }: { item: FeedItem; counts: Reacti
             <MarkButton action="repost" label="بازنشر این بیت" selected={marks.reposted} onPress={marks.repost} className={`flex items-center gap-1 p-1 ${marks.reposted ? "text-lapis" : "text-ink"}`} caption={<Count n={counts && shown(counts.reposts, counts.repostedByMe, marks.reposted)} />}>
               <RepostIcon size={20} lineWidth={2.2} />
             </MarkButton>
-            <MarkButton action="send" label="بفرست این بیت" onPress={marks.send} className="p-1 text-ink">
+            <MarkButton action="send" label="بفرست این بیت" disabled={!entry} onPress={marks.send} className="p-1 text-ink">
               <MessagesIcon size={20} lineWidth={2.2} />
             </MarkButton>
           </div>

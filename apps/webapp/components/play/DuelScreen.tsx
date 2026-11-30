@@ -11,6 +11,7 @@ import { useGame } from "../games/GameCover";
 import { GameIcon } from "../games/GameIcon";
 import { RoundEnd } from "../games/RoundEnd";
 import { DuelQuestion } from "./DuelQuestion";
+import { GameWaiting } from "./GameWaiting";
 import { DuelScore } from "./DuelScore";
 import { useNow } from "./useNow";
 import { useSignedInServices } from "./useGuarded";
@@ -46,7 +47,7 @@ function Duel({ services, gameId }: { services: Services; gameId: string }) {
 
   const summary = state?.isEnded ? state.summary(otherName, (slug) => library?.poet(slug)?.name ?? slug) : undefined;
   if (summary) return <RoundEnd summary={summary} />;
-  if (!game || !me) return <GameLoading>{null}</GameLoading>;
+  if (!game || !me) return <GameWaiting games={games} gameId={gameId} />;
 
   const question = state?.question;
   return (

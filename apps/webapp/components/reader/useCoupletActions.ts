@@ -33,8 +33,10 @@ export function useMarkActions(target: ActionTarget | undefined, couplet: number
     kept: marks.contains("kept", path, couplet),
     like: react("liked"),
     repost: react("reposted"),
-    send(): true {
-      if (target && line) void send(shareText(line, target.poet, target.title), browserEnvironment(), copied);
+    /** True when the couplet went; nothing when it has no text yet. */
+    send(): true | undefined {
+      if (!target || !line) return undefined;
+      void send(shareText(line, target.poet, target.title), browserEnvironment(), copied);
       return true;
     },
     keep(): boolean {

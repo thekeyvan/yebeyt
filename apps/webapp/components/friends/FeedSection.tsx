@@ -6,6 +6,7 @@ import type { Services } from "../../lib/account/services";
 import { FeedModel } from "../../lib/friends/feed";
 import { useStore } from "../../lib/library/browser";
 import { useServices } from "../account/useServices";
+import { EmptyCard } from "../empty/EmptyState";
 import { FeedCard } from "./FeedCard";
 import { useEndOfList } from "./useEndOfList";
 
@@ -18,7 +19,7 @@ export function FriendsFeedSection() {
 
 function Feed({ services }: { services: Services }) {
   const model = useMemo(() => new FeedModel(services.session, services.api), [services]);
-  const { entries, counts } = useStore(model)!;
+  const { entries, counts, loaded, failed } = useStore(model)!;
   useStore(services.friends.blocked);
   const { blocked } = services.friends;
   const [now, setNow] = useState(() => new Date());
@@ -45,6 +46,8 @@ function Feed({ services }: { services: Services }) {
           پیدا کردن دوست
         </Link>
       </div>
+      {visible.length === 0 && failed && !loaded && <EmptyCard title="نرسید" message="دوستات الان نیومد. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: () => void model.refresh() }} />}
+      {visible.length === 0 && loaded && <EmptyCard title="اینجا جای دوستاته" message="هر چی دوستات بگن و بپسندن، همین‌جا می‌آد." action={{ label: "پیدا کردن دوست", href: "/people" }} />}
       {visible.map((entry) => (
         <FeedCard key={entry.id} item={entry.item} counts={entry.item.key ? counts[entry.item.key] : undefined} now={now} />
       ))}

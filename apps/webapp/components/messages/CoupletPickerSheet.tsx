@@ -9,6 +9,8 @@ import { maxNoteLength } from "../../lib/messages/chat";
 import { limited } from "../../lib/messages/copy";
 import { useServices } from "../account/useServices";
 import { useDivanEntries } from "../me/useDivanEntries";
+import { pickerState } from "../../lib/messages/pickerState";
+import { EmptyState } from "../empty/EmptyState";
 import { usePoetName } from "./useCouplet";
 import { SearchBox } from "../library/chrome";
 import { Button } from "../ui/Button";
@@ -38,8 +40,8 @@ function Card({ item }: { item: Item }) {
 export function CoupletPickerSheet({ open, onClose, title, action, choose }: { open: boolean; onClose: () => void; title: string; action: string; choose: (key: string, note: string) => void }) {
   const services = useServices();
   useStore(services?.marks);
-  const { entries } = useDivanEntries(services?.marks.keptItems() ?? []);
-  const { value: corpus } = useCorpus();
+  const { entries, loading: divanLoading } = useDivanEntries(services?.marks.keptItems() ?? []);
+  const { value: corpus, failed: corpusFailed, retry } = useCorpus();
   const poetName = usePoetName();
   const [query, setQuery] = useState("");
   const [settled, setSettled] = useState("");
@@ -63,6 +65,7 @@ export function CoupletPickerSheet({ open, onClose, title, action, choose }: { o
   const fromDivan: Item[] = entries.map((entry) => ({ key: entry.key, m1: entry.couplet.m1, m2: entry.couplet.m2, source: `${poetName(entry.poetSlug)} · ${entry.title}` }));
   const found: Item[] = searching && corpus ? corpus.search(settled, 30).map((entry: CoupletEntry) => ({ key: entry.id, m1: entry.couplet.m1, m2: entry.couplet.m2, source: `${poetName(entry.poet)} · ${entry.title}` })) : [];
   const items = searching ? found : fromDivan;
+  const state = pickerState({ searching, divanLoaded: !divanLoading, divanCount: fromDivan.length, searched: settled === query && corpus !== undefined, foundCount: found.length, corpusFailed });
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={title}>
@@ -100,9 +103,11 @@ export function CoupletPickerSheet({ open, onClose, title, action, choose }: { o
           </div>
           <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pb-2">
             {!searching && <h3 className="font-ui text-[13px] font-bold text-muted">از دیوانت</h3>}
-            {!searching && fromDivan.length === 0 && <p className="text-sm text-muted">دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.</p>}
-            {searching && corpus && found.length === 0 && <p className="text-sm text-muted">چیزی پیدا نشد.</p>}
-            {items.map((item) => (
+            {state === "divanEmpty" && <p data-testid="picker-divan-empty" className="text-sm text-muted">دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.</p>}
+            {state === "notFound" && <p data-testid="picker-not-found" className="text-sm text-muted">چیزی پیدا نشد.</p>}
+            {state === "failed" && <EmptyState className="pt-4" title="نرسید" message="بیت‌ها باز نشد. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: retry }} />}
+            {state === "loading" && <div aria-busy data-testid="picker-loading" className="h-16" />}
+            {state === "results" && items.map((item) => (
               <button key={item.key} type="button" data-testid={`pick-${item.key}`} onClick={() => setSelected(item)}>
                 <Card item={item} />
               </button>

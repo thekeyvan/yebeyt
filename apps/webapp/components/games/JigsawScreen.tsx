@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { statsStore } from "../../lib/games/browser";
 import type { GameCouplet, GameDeck } from "../../lib/games/couplet";
 import { loadOpening } from "../../lib/games/browser";
-import { roundSeed } from "../../lib/games/debug";
+import { jigsawFails, roundSeed } from "../../lib/games/debug";
 import { slotAt } from "../../lib/games/drop";
 import { attemptWords } from "../../lib/games/jigsawBoard";
 import { comboLength, JigsawRound } from "../../lib/games/jigsawRound";
@@ -17,7 +17,7 @@ import { useLoaded, useStore } from "../../lib/library/browser";
 import { persianDigits } from "../../lib/persian";
 import { CheckIcon, ShuffleIcon } from "../ui/icons";
 import { AnswerSheet } from "./AnswerSheet";
-import { BigButton, Bulb, GameCloseButton, GameLoading, GamePage, RoundAction, ScoreSticker, TimerCapsule } from "./chrome";
+import { BigButton, Bulb, GameCloseButton, GameEmpty, GameLoading, GamePage, RoundAction, ScoreSticker, TimerCapsule } from "./chrome";
 import { useGame } from "./GameCover";
 import { JigsawCard } from "./JigsawCard";
 import { ProgressDots } from "./ProgressDots";
@@ -40,12 +40,19 @@ function Opening({ deck, start }: { deck: GameDeck; start: JigsawStart }) {
 }
 
 function Round({ deck, opening }: { deck: GameDeck; opening: GameCouplet[] }) {
-  const [session] = useState(() => {
+  const [attempt, setAttempt] = useState(0);
+  const session = useMemo(() => {
+    if (jigsawFails()) return undefined;
     const seed = roundSeed();
     const round = JigsawRound.make(opening, deck, seed === undefined ? SeededGenerator.random() : new SeededGenerator(seed));
     return round && new JigsawSession(round, statsStore(), seed);
-  });
-  return session ? <Play session={session} /> : <GameLoading>{null}</GameLoading>;
+    // A new round only when «دوباره» is pressed.
+  }, [attempt]);
+  return session ? (
+    <Play session={session} />
+  ) : (
+    <GameEmpty title="این بازی الان باز نشد" message="نشد که بیت‌ها رو بچینم. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: () => setAttempt((count) => count + 1) }} />
+  );
 }
 
 function Play({ session }: { session: JigsawSession }) {

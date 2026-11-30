@@ -53,6 +53,16 @@ export class SharedDivanModel extends Store<State> {
     return filter.startsWith("poet:") ? items.filter((item) => poetOfKey(item.key) === filter.slice(5)) : items;
   }
 
+  /**
+   * The line for a chip that shows nothing though the divan has couplets («سارا هنوز بیتی نذاشته», «هنوز بیتی نذاشتی», «از این شاعر بیتی نیست»); undefined when the list is
+   * not empty or the divan itself is empty (the server's counts cover the whole divan, whatever the chip).
+   */
+  chipEmptyLine(name: string): string | undefined {
+    const { counts, filter } = this.snapshot();
+    if (this.visibleItems.length > 0 || !counts || counts.total === 0) return undefined;
+    return filter === "them" ? `${name} هنوز بیتی نذاشته` : filter === "me" ? "هنوز بیتی نذاشتی" : filter.startsWith("poet:") ? "از این شاعر بیتی نیست" : undefined;
+  }
+
   /** «۲۴ بیت · سارا ۱۳، تو ۱۱» */
   subtitle(name: string): string | undefined {
     const { counts } = this.snapshot();

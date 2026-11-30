@@ -1,5 +1,5 @@
 import { Store } from "../reader/store";
-import type { Api } from "../account/api";
+import { ApiError, type Api } from "../account/api";
 import type { LiveEvent } from "../messages/liveEvents";
 import { playCopy } from "./copy";
 import { DuelState } from "./duelState";
@@ -7,6 +7,12 @@ import { duelAnswerFrame } from "./liveGameEvents";
 import { MoshState } from "./moshState";
 import type { MoshCandidate } from "./moshSuggestions";
 import { otherThan, playerOf, type FriendGame, type GameCreated, type GameKind, type GameScore } from "./models";
+
+/** Why a game could not be opened: no way to the server (try again), or the server has no such game for me (gone, or ended). */
+export type GameLoadFailure = "offline" | "gone";
+
+/** The server could not be reached (status 0, the door's 502) or was busy (503): the game may well be there. */
+export const loadFailureOf = (error: unknown): GameLoadFailure => (error instanceof ApiError && [0, 502, 503].includes(error.status) ? "offline" : "gone");
 
 type GamesApi = Pick<Api, "createGame" | "joinGame" | "game" | "myGames" | "playMove" | "resign">;
 
@@ -26,6 +32,8 @@ export class FriendGames extends Store<number> {
   /** The ids of my games from the last read of `/v1/me/games`, newest first. */
   private mineIDs: string[] = [];
   private readonly duels = new Map<string, DuelState>();
+  /** Why a game that is not known could not be read (a game already known keeps showing when a later read fails). */
+  private readonly loadFailures = new Map<string, GameLoadFailure>();
   /** Sends a text over the live socket; false when it is not open. */
   sendLive?: (text: string) => boolean;
   /** A line to show for a moment over the tabs (a guest answered my challenge). */
@@ -84,15 +92,21 @@ export class FriendGames extends Store<number> {
     this.changed();
   }
 
-  /** One game with its couplets or rounds. Nothing changes when it can't be read. */
+  /** Why the game could not be read, when it is not known. */
+  loadFailure(id: string): GameLoadFailure | undefined {
+    return this.loadFailures.get(id);
+  }
+
+  /** One game with its couplets or rounds. Nothing changes when it can't be read, but a game I don't know yet says why. */
   async load(id: string): Promise<FriendGame | undefined> {
     const ticket = this.nextTick();
+    this.loadFailures.delete(id);
     try {
       this.store(await this.options.api.game(id), ticket);
-      this.changed();
-    } catch {
-      // What is known stays.
+    } catch (error) {
+      if (!this.games.has(id)) this.loadFailures.set(id, loadFailureOf(error));
     }
+    this.changed();
     return this.games.get(id);
   }
 

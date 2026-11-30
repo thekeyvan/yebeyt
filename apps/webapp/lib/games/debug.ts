@@ -18,3 +18,13 @@ export function roundSeed(storage: Pick<Storage, "getItem"> = sessionStorage): b
   const seed = devPagesEnabled() ? storage.getItem("beytSeed") : null;
   return seed !== null && /^\d{1,18}$/.test(seed) ? BigInt(seed) : undefined;
 }
+
+/** `sessionStorage.beytDailyMissing = "1"` (the phone's `-beytDailyMissing 1`): today's puzzle can't be picked, so the empty state can be looked at. Debug builds only. */
+export function dailyMissing(storage: Pick<Storage, "getItem"> = sessionStorage): boolean {
+  return devPagesEnabled() && storage.getItem("beytDailyMissing") === "1";
+}
+
+/** `sessionStorage.beytJigsawFails = "1"` (the phone's `-beytJigsawFails 1`): the جورچین round can't be made. Debug builds only. */
+export function jigsawFails(storage: Pick<Storage, "getItem"> = sessionStorage): boolean {
+  return devPagesEnabled() && storage.getItem("beytJigsawFails") === "1";
+}

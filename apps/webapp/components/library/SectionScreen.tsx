@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useBookIndex, useProgress, type LibraryData } from "../../lib/library/browser";
+import { useBookIndexLoad, useProgress, type LibraryData } from "../../lib/library/browser";
 import type { IndexedPoem } from "../../lib/library/bookIndex";
 import { subtreeIds, type BookSection, type LibraryBook } from "../../lib/library/models";
 import { normalize, plain } from "../../lib/library/normalize";
-import { bookHref, ganjoorPath, sectionHref } from "../../lib/library/routes";
+import { bookHref, ganjoorPath, searchHref, sectionHref } from "../../lib/library/routes";
 import { filtered, sectionSorts, sorted, type SectionSort } from "../../lib/library/sectionList";
 import { persianDigits } from "../../lib/persian";
 import { routeURL } from "../../lib/reader/route";
+import { EmptyState } from "../empty/EmptyState";
 import { Screen } from "../shell/Screen";
 import { Segmented } from "../ui/Segmented";
 import { SegmentPage } from "../ui/SegmentPage";
@@ -64,7 +65,7 @@ export function SectionScreen({ segments }: { segments: string[] }) {
 }
 
 function Section({ data, book, section }: { data: LibraryData; book: LibraryBook; section: BookSection }) {
-  const index = useBookIndex(data, book);
+  const { value: index, failed, retry } = useBookIndexLoad(data, book);
   const progress = useProgress();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SectionSort>("number");
@@ -83,6 +84,15 @@ function Section({ data, book, section }: { data: LibraryData; book: LibraryBook
           <span className="text-[13px] font-bold text-muted">ترتیب:</span>
           <Segmented look="divan" label="ترتیب" value={sort} onValueChange={setSort} options={sectionSorts.map(({ sort: value, title }) => ({ value, label: title }))} />
         </div>
+        {failed && <EmptyState title="نرسید" message="فهرست باز نشد. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: retry }} />}
+        {index && normalize(query) !== "" && shown.length === 0 && (
+          <EmptyState
+            title="پیدا نشد"
+            message={`توی «${section.title}» «${query.trim()}» نیومده. شاید توی کتاب‌های دیگه یا شاعرهای دیگه باشه.`}
+            action={{ label: "توی همه‌ی شعرها بگرد", href: searchHref(query.trim()) }}
+            link={{ label: "پاک کن", onClick: () => setQuery("") }}
+          />
+        )}
         {children.length > 0 && normalize(query) === "" && (
           <div className="pb-1">
             <SectionList>

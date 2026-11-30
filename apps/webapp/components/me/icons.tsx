@@ -77,3 +77,10 @@ export const StoryIcon = ({ size = 24, lineWidth = 2.2, fill }: LineIconProps) =
     <path d="M12 8.5v7M8.5 12h7" />
   </IconBox>
 );
+
+/** A cloud crossed out: a couplet whose text has not come to the browser (no internet). */
+export const CloudOffIcon = ({ size = 24, lineWidth = 2, fill }: LineIconProps) => (
+  <IconBox size={size} lineWidth={lineWidth} fill={fill}>
+    <path d="M18 10a6 6 0 0 0-11.3-2.7A4.5 4.5 0 0 0 7 17h10.5a3.5 3.5 0 0 0 .5-7zM3 3l18 18" />
+  </IconBox>
+);
