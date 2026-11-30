@@ -88,14 +88,30 @@ test.describe("the pages", () => {
     });
   }
 
-  test("every hemistich of the side-by-side couplets stays on one line", async ({ page }) => {
+  test("every hemistich of the side-by-side couplets stays on one line from 1024 to 1440 px", async ({ page, browserName }) => {
     test.skip(phone(page), "a phone stacks them");
-    for (const path of ["/hafez/ghazal/sh3", "/hafez/ghazal/sh1", "/hafez/ghazal/sh255"]) {
-      await page.goto(path);
-      const lines = await page.locator(".s-couplet-text span").evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight)));
-      expect(lines.length).toBeGreaterThan(10);
-      for (const count of lines) expect(count, path).toBeLessThan(1.5);
+    test.setTimeout(120_000); // twelve pages
+    // WebKit hangs when its window is resized in a test, so it is only checked at its own width; Chromium is resized.
+    for (const width of browserName === "chromium" ? [1024, 1180, 1280, 1440] : [1280]) {
+      if (browserName === "chromium") await page.setViewportSize({ width, height: 800 });
+      for (const path of ["/hafez/ghazal/sh3", "/hafez/ghazal/sh1", "/hafez/ghazal/sh255"]) {
+        await page.goto(path, { waitUntil: "domcontentloaded" });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const lines = await page.locator(".s-couplet-text span").evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight)));
+        expect(lines.length).toBeGreaterThan(10);
+        for (const count of lines) expect(count, `${path} at ${width}`).toBeLessThan(1.5);
+      }
     }
+  });
+
+  test("the poem column lines up with the breadcrumbs and the related list", async ({ page }) => {
+    test.skip(phone(page), "measured on a desktop");
+    await page.goto("/hafez/ghazal/sh3");
+    const edge = (selector: string) => page.locator(selector).first().evaluate((el) => Math.round(el.getBoundingClientRect().right));
+    const crumbs = await edge(".s-crumbs ol");
+    expect(await edge(".s-poem-h1")).toBeLessThanOrEqual(crumbs + 1);
+    expect(await edge(".s-poem-h1")).toBeGreaterThanOrEqual(crumbs - 40);
+    expect(await edge("#related-h")).toBeLessThanOrEqual(crumbs + 1);
   });
 
   test("a missing poem, section and poet answer 404 with the Persian page", async ({ page }) => {

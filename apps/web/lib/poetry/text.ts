@@ -11,6 +11,7 @@ export const stripMarks = (text: string): string => cleanText(text.replace(/[ً-
 
 /** The longest start of `text` of at most `max` characters that ends at a word boundary; "" when even the first word is too long. */
 export function cutWords(text: string, max: number): string {
+  if (max < 1) return "";
   if (text.length <= max) return text;
   const cut = text.slice(0, max + 1);
   const space = cut.lastIndexOf(" ");

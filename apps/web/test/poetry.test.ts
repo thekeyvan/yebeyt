@@ -97,6 +97,14 @@ describe("titles and descriptions of 200 poems", () => {
         expect(title).toContain(poet.slice(0, 6));
       }
     }
+    // A head of about 50 characters with spaces, and the Masnavi's first hemistich: no room is left, and the title still reads and fits.
+    const masnavi = poemTitle("بخش ۱ نی‌نامه شمارهٔ", "مولانا جلال‌الدین محمد", "بشنو این نی چون شکایت می‌کند", { meaning: true });
+    expect(masnavi.length, masnavi).toBeLessThanOrEqual(TITLE_MAX);
+    expect(masnavi).not.toMatch(/:\s*…|:\s*$/);
+    const wide = poemTitle("بخش نخست از دفتر یکم مثنوی", "مولانا جلال‌الدین محمد بلخی", "بشنو این نی چون شکایت می‌کند", { meaning: false });
+    expect(wide.length, wide).toBeLessThanOrEqual(TITLE_MAX);
+    expect(cutWords("بشنو این نی", -3)).toBe("");
+    expect(cutWords("بشنو این نی", 0)).toBe("");
     const huge = poemTitle("الف".repeat(80), "ب".repeat(20), "بیت", { meaning: true });
     expect(huge.length).toBeLessThanOrEqual(TITLE_MAX);
   });
