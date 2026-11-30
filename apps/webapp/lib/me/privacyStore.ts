@@ -74,8 +74,8 @@ export class PrivacyStore extends Store<Settings> {
 
   /** Sends what is unsent and waits for it (before signing out). */
   async flush(): Promise<void> {
+    if (this.session.isSignedIn) this.lastPush = this.lastPush.then(() => this.push()); // after the send on its way, not beside it
     await this.lastPush;
-    if (this.session.isSignedIn) await this.push();
   }
 
   /** After the account is deleted or signed out of: the defaults again. */

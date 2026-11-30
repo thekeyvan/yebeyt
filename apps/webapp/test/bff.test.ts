@@ -455,3 +455,65 @@ describe("the auth routes keep the tokens away from the page", () => {
     expect(up.calls).toEqual([]);
   });
 });
+
+describe("a deleted account's session is not set again", () => {
+  /** A request that meets an expired token and waits for its refresh while the account is deleted. */
+  async function race() {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const up = upstream(async (call) => {
+      if (call.path === "/v1/auth/refresh") {
+        await gate; // the server made the new pair before the deletion
+        return json(200, tokens(2));
+      }
+      if (call.method === "DELETE") return new Response(null, { status: 204 });
+      return call.credential === "access-2" ? json(200, { items: [] }) : json(401, { error: "unauthorized" });
+    });
+    const bff = createBff(up.send);
+    const racing = proxy(bff, request("GET", "/api/v1/me/divan", { cookie: signedIn }));
+    await vi.waitFor(() => expect(up.calls.some((call) => call.path === "/v1/auth/refresh")).toBe(true));
+    return { bff, up, racing, release };
+  }
+
+  it("clears the cookies with the answer to the deletion", async () => {
+    const up = upstream(() => new Response(null, { status: 204 }));
+    const response = await proxy(createBff(up.send), request("DELETE", "/api/v1/me", { cookie: signedIn }));
+    expect(response.status).toBe(204);
+    expect(setCookies(response).map((line) => line.split(";")[0])).toEqual(["yb_access=", "yb_refresh="]);
+  });
+
+  it("answers a request that was refreshing meanwhile as signed out, with the cookies cleared and not the new pair", async () => {
+    const { bff, up, racing, release } = await race();
+    const deleted = await proxy(bff, request("DELETE", "/api/v1/me", { cookie: signedIn }));
+    expect(deleted.status).toBe(204);
+    release();
+    const answer = await racing;
+    expect(answer.status).toBe(401);
+    expect(setCookies(answer).map((line) => line.split(";")[0])).toEqual(["yb_access=", "yb_refresh="]);
+    expect(up.calls.filter((call) => call.credential === "access-2")).toEqual([]);
+  });
+
+  it("does not ask the server again for a session that was deleted, and clears the cookies of the session route too", async () => {
+    const { bff, up, racing, release } = await race();
+    await proxy(bff, request("DELETE", "/api/v1/me", { cookie: signedIn }));
+    release();
+    await racing;
+    const before = up.calls.length;
+    const late = await proxy(bff, request("GET", "/api/v1/me/stats", { cookie: signedIn }));
+    expect(late.status).toBe(401);
+    const session = await bff.session(request("GET", "/auth/session", { cookie: signedIn }));
+    expect(await session.json()).toEqual({ signedIn: false });
+    expect(setCookies(session).map((line) => line.split(";")[0])).toEqual(["yb_access=", "yb_refresh="]);
+    expect(up.calls).toHaveLength(before);
+  });
+
+  it("keeps the cookies of a deletion the server refused", async () => {
+    const up = upstream(() => json(502, { error: "apple_revoke_failed" }));
+    const response = await proxy(createBff(up.send), request("DELETE", "/api/v1/me", { cookie: signedIn }));
+    expect(response.status).toBe(502);
+    expect(setCookies(response)).toEqual([]);
+    const next = await proxy(createBff(up.send), request("GET", "/api/v1/me/divan", { cookie: signedIn }));
+    expect(up.calls.at(-1)!.credential).toBe("access-1");
+    expect(next.status).toBe(502);
+  });
+});

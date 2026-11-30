@@ -16,6 +16,9 @@ const maxBody = 1_000_000;
 /** A token with less time left than this is not handed to a socket (the server closes the socket when its token expires): the session is refreshed first. */
 const minLiveSeconds = 60;
 
+/** How long the tokens of a deleted account stay refused here: longer than a request can wait for a refresh, and the cookies are gone by then. */
+const revokedMs = 10 * 60_000;
+
 /** What of the server's answer is passed on: the type and what lets the browser cache a picture and ask again. */
 const passed = ["content-type", "etag", "cache-control"];
 
@@ -58,17 +61,28 @@ type Run = { kind: "none" } | { kind: "signedOut" } | { kind: "offline" } | { ki
  * sees what the server's answers hold, never a token. `send` is how the server is asked.
  */
 export function createBff(send: Upstream) {
+  // The tokens of an account that was deleted here: no request may use them, or set the cookies again with a pair a refresh made before the deletion.
+  const deleted = new Map<string, ReturnType<typeof setTimeout>>();
+  const revoke = (...tokens: (string | undefined)[]) => {
+    for (const token of tokens) {
+      if (token === undefined) continue;
+      clearTimeout(deleted.get(token));
+      deleted.set(token, setTimeout(() => deleted.delete(token), revokedMs).unref?.() ?? undefined);
+    }
+  };
+  const isRevoked = (...tokens: (string | undefined)[]) => tokens.some((token) => token !== undefined && deleted.has(token));
   const refresh = createRefresher((token) => send({ method: "POST", path: "/v1/auth/refresh", credential: token, body: JSON.stringify({ refreshToken: token }) }));
 
   /** Runs `ask` with the access token; when the server refuses it, once more after a refresh (`renewFirst`: after a refresh at once). */
   async function withSession(request: Request, ask: (access: string) => Promise<Response>, renewFirst = false): Promise<Run> {
     const { access, refresh: refreshToken } = readSession(request);
     if (!access && !refreshToken) return { kind: "none" };
+    if (isRevoked(access, refreshToken)) return { kind: "signedOut" };
     try {
       let tokens: Tokens | undefined;
       const renew = async (): Promise<"ok" | Run> => {
         const result = refreshToken ? await refresh(refreshToken) : undefined;
-        if (!result) return { kind: "signedOut" };
+        if (!result || isRevoked(access, refreshToken)) return { kind: "signedOut" }; // or the account was deleted while the refresh was on its way
         if (!result.ok) return { kind: result.refused ? "signedOut" : "offline" };
         tokens = result.tokens;
         return "ok";
@@ -85,6 +99,7 @@ export function createBff(send: Upstream) {
         if (renewed !== "ok") return renewed;
         response = await ask(tokens!.accessToken);
       }
+      if (isRevoked(access, refreshToken)) return { kind: "signedOut" }; // the account was deleted while this was on its way: the new pair is not kept
       return { kind: "answer", response, tokens };
     } catch {
       return { kind: "offline" };
@@ -164,6 +179,11 @@ export function createBff(send: Upstream) {
       };
       if (route.auth === false) return await asGuest();
       const run = await withSession(request, (access) => send({ ...call, credential: access }));
+      if (run.kind === "answer" && request.method === "DELETE" && route.path === "/v1/me" && run.response.ok) {
+        const { access, refresh: refreshToken } = readSession(request);
+        revoke(access, refreshToken, run.tokens?.accessToken, run.tokens?.refreshToken);
+        return await answerOf(run.response, ended(request), true); // the account is gone: so is the sign-in
+      }
       return route.auth === "optional" && run.kind === "none" ? await asGuest() : await finish(run, request);
     },
 

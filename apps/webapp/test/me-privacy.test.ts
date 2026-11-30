@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrivacyPatch, PrivacySettings } from "../lib/account/api";
 import { defaultPrivacy, makePatch, mergePatch, parsePatch, parseSettings, removeSent, type Patch, type Settings } from "../lib/me/privacy";
 import { PrivacyStore, privacyKey, privacyUnsentKey } from "../lib/me/privacyStore";
-import { offline, sessionOf } from "./account";
+import { offline, sessionOf, settle } from "./account";
 import { memoryStorage } from "./storage";
 
 // Ported from apps/ios/YebeytTests/AvatarAndPrivacyTests.swift (PrivacyTests).
@@ -178,5 +178,30 @@ describe("the three-way rows and the older fields", () => {
     expect(store.settings.keptAudience).toBe("me");
     expect(Object.keys(store.settings)).not.toContain("keptVisibility");
     expect(store.hasUnsentChanges).toBe(true);
+  });
+
+  it("sends an unsent patch once when the screen opens while a change is on its way, and the next one goes after it, not beside it", async () => {
+    const api = { privacy: vi.fn<() => Promise<PrivacySettings>>(async () => ({ ...wire })), putPrivacy: vi.fn<(patch: PrivacyPatch) => Promise<PrivacySettings>>(async () => ({ ...wire })) };
+    const f = { api, store: new PrivacyStore(memoryStorage(), sessionOf(true, "u1"), api) };
+    const open = { release: () => {} };
+    let first = true;
+    const calls: string[] = [];
+    f.api.putPrivacy.mockImplementation(async (patch) => {
+      calls.push(JSON.stringify(patch));
+      if (first) {
+        first = false;
+        await new Promise<void>((resolve) => (open.release = resolve));
+      }
+      return { ...wire };
+    });
+    f.store.change("showOnline", false); // on its way, held
+    await settle();
+    const refreshing = f.store.refresh(); // the screen opens meanwhile
+    f.store.change("allowReposts", false);
+    open.release();
+    await refreshing;
+    await f.store.flush();
+    expect(calls).toEqual(['{"showOnline":false}', '{"allowReposts":false}']);
+    expect(f.store.hasUnsentChanges).toBe(false);
   });
 });
