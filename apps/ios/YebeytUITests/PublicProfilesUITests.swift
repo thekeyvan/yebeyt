@@ -45,6 +45,23 @@ final class PublicProfilesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["onbHome"].waitForExistence(timeout: 10), "the friends step follows")
     }
 
+    @MainActor func testChoosingPublicInOnboardingShowsLikesAndDailyToEveryoneAndKeepsTheDivan() {
+        let app = launch(["-beytOnboarding", "visibility"])
+        XCTAssertTrue(app.buttons["onbNext"].waitForExistence(timeout: 10))
+        app.buttons["onbNext"].tap()
+        XCTAssertTrue(app.buttons["onbHome"].waitForExistence(timeout: 10))
+        app.buttons["onbHome"].tap()
+        app.buttons["من"].tap()
+        app.buttons["settings"].tap()
+        let privacy = element(app, "settingsPrivacy")
+        XCTAssertTrue(privacy.waitForExistence(timeout: 10))
+        privacy.tap()
+        XCTAssertTrue(app.buttons["privacy-reactions-0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["privacy-reactions-0"].isSelected, "likes: همه")
+        XCTAssertTrue(app.buttons["privacy-daily-0"].isSelected, "daily: همه")
+        XCTAssertTrue(app.buttons["privacy-kept-1"].isSelected, "the divan stays دوستام")
+    }
+
     // MARK: A person's page
 
     @MainActor func testAPublicPageHasFollowTabsAndTheBadgesTheServerSent() {

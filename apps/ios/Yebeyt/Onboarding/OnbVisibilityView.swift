@@ -5,6 +5,7 @@ import SwiftUI
 struct OnbVisibilityView: View {
     @Environment(OnboardingModel.self) private var onboarding
     @Environment(AccountModel.self) private var account
+    @Environment(PrivacyStore.self) private var privacy
     @State private var choice = ProfileVisibility.public
     @State private var saving = false
     @State private var error: String?
@@ -49,6 +50,7 @@ struct OnbVisibilityView: View {
             error = await account.setVisibility(choice)
             saving = false
             if error == nil {
+                if choice == .public { privacy.showPublicActivity() }  // «بیت‌هات توی «تازه‌ها»ی بقیه هم میاد»
                 if let id = account.session.user?.id { VisibilityCardSeen.mark(userID: id) }  // they chose: no card later
                 onboarding.next()
             }

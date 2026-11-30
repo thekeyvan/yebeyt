@@ -300,3 +300,38 @@ struct PageVisibilityTests {
         #expect(!taste.isEmpty)
     }
 }
+
+@MainActor
+struct PublicChoiceShowsActivityTests {
+    private func puts(_ env: SignedInStub) -> [StubServer.Request] { env.stub.requests(to: "/v1/me/privacy").filter { $0.method == "PUT" } }
+
+    @Test func aPublicChoiceSendsOneUpdateOfLikesAndDailyToEveryoneAndLeavesTheDivan() async {
+        let env = SignedInStub { _ in .json(200, "{}") }
+        defer { env.cleanUp() }
+        await env.session.restore()
+        let store = PrivacyStore(session: env.session, defaults: env.defaults)
+        store.showPublicActivity()
+        await store.flush()
+        let sent = puts(env)
+        #expect(sent.count == 1)
+        #expect(sent.first?.json as? [String: String] == ["reactionsAudience": "everyone", "dailyAudience": "everyone"])
+        #expect(store.settings.keptAudience == .friends && !store.hasUnsentChanges)
+    }
+
+    @Test func aFailedSendIsKeptAndRetriedAndAskingAgainSendsNothingNew() async {
+        let env = SignedInStub { _ in .offline }
+        defer { env.cleanUp() }
+        await env.session.restore()
+        let store = PrivacyStore(session: env.session, defaults: env.defaults)
+        store.showPublicActivity()
+        await store.flush()
+        #expect(store.hasUnsentChanges)
+        env.respond { _ in .json(200, "{}") }
+        await store.flush()
+        #expect(!store.hasUnsentChanges)
+        let before = puts(env).count
+        store.showPublicActivity()  // already everyone: no change
+        await store.flush()
+        #expect(puts(env).count == before)
+    }
+}

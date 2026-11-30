@@ -140,6 +140,18 @@ final class PrivacyStore {
     func set<Value: Equatable>(_ keyPath: WritableKeyPath<PrivacySettings, Value>, to value: Value) {
         var new = settings
         new[keyPath: keyPath] = value
+        apply(new)
+    }
+
+    /// The person chose a public page: likes and reposts and the daily results show to everyone, in one update. The divan stays as it was.
+    func showPublicActivity() {
+        var new = settings
+        new.reactionsAudience = .everyone
+        new.dailyAudience = .everyone
+        apply(new)
+    }
+
+    private func apply(_ new: PrivacySettings) {
         let patch = PrivacyPatch(from: settings, to: new)
         guard !patch.isEmpty else { return }
         settings = new

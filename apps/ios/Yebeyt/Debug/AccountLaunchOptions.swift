@@ -120,7 +120,7 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         case ("PUT", "/v1/me/progress"): (200, #"{"points":0,"streakDays":0,"streakLastDate":null,"bestByGame":{}}"#)
         case (_, "/v1/me/divan") where Self.failsSync: (503, #"{"error":"unavailable"}"#)
         case (_, "/v1/me/divan"): (200, #"{"items":[]}"#)
-        case (_, "/v1/me/privacy"): (200, Self.privacyJSON)
+        case (_, "/v1/me/privacy"): (200, Self.privacy(request.httpMethod == "PUT" ? Self.bodyOf(request) : nil))
         case ("PUT", "/v1/me/avatar"): (200, Self.userJSON)
         case ("PUT", "/v1/me/visibility"): (200, Self.setVisibility(Self.bodyOf(request)))
         case ("PUT", "/v1/me/taste"): (204, "")
@@ -140,7 +140,23 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         client?.urlProtocolDidFinishLoading(self)
     }
 
-    private static let privacyJSON = #"{"keptVisibility":"friends","dailyVisibility":"friends","keptAudience":"friends","dailyAudience":"friends","reactionsAudience":"friends","findableByEmail":true,"showOnline":true,"inGlobalLeaderboard":false,"messagesFrom":"friends","gameInvitesFrom":"all","allowReposts":true}"#
+    /// The privacy settings, kept for the run as JSON: `PUT /v1/me/privacy` changes the fields it carries.
+    private static let privacyState = OSAllocatedUnfairLock(initialState: Data(
+        #"{"keptAudience":"friends","dailyAudience":"friends","reactionsAudience":"friends","findableByEmail":true,"showOnline":true,"inGlobalLeaderboard":false,"messagesFrom":"friends","gameInvitesFrom":"all","allowReposts":true}"#.utf8
+    ))
+
+    private static func privacy(_ patch: Data?) -> String {
+        let data = privacyState.withLock { state -> Data in
+            let fields = (patch.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }) ?? [:]
+            var settings = (try? JSONSerialization.jsonObject(with: state) as? [String: Any]) ?? [:]
+            settings.merge(fields) { _, new in new }
+            settings["keptVisibility"] = settings["keptAudience"] as? String == "me" ? "me" : "friends"  // the older fields, as the server also answers
+            settings["dailyVisibility"] = settings["dailyAudience"] as? String == "me" ? "me" : "friends"
+            state = (try? JSONSerialization.data(withJSONObject: settings)) ?? state
+            return state
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
 
     /// The news choice, kept for the run (`PUT /v1/me/news`), so a reopened screen still has it.
     private static let newsOptInLock = OSAllocatedUnfairLock(initialState: false)
