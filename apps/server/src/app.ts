@@ -15,6 +15,7 @@ import { divanRoutes } from "./routes/divan.js";
 import { feedRoutes } from "./routes/feed.js";
 import { feedbackRoutes, type UploadBudgets } from "./routes/feedback.js";
 import { feedbackAdminRoutes } from "./routes/feedbackAdmin.js";
+import { followRoutes } from "./routes/follows.js";
 import { friendRoutes } from "./routes/friends.js";
 import { gameRoutes } from "./routes/games.js";
 import { healthRoutes } from "./routes/health.js";
@@ -30,6 +31,7 @@ import { reactionRoutes } from "./routes/reactions.js";
 import { reportRoutes } from "./routes/reports.js";
 import { scoreRoutes } from "./routes/scores.js";
 import { sharedDivanRoutes } from "./routes/sharedDivans.js";
+import { suggestionRoutes } from "./routes/suggestions.js";
 import { usernameRoutes } from "./routes/usernames.js";
 
 export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
@@ -62,14 +64,14 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   app.use("/v1/me", user);
   app.use("/v1/me/*", user);
   app.use("/v1/usernames/*", user);
-  for (const path of ["/v1/friend-requests/*", "/v1/friends/*", "/v1/users/*", "/v1/scores", "/v1/daily", "/v1/daily/*", "/v1/leaderboard/*", "/v1/reactions/*", "/v1/feed"]) app.use(path, user);
+  for (const path of ["/v1/friend-requests/*", "/v1/friends/*", "/v1/users/*", "/v1/scores", "/v1/daily", "/v1/daily/*", "/v1/leaderboard/*", "/v1/reactions/*", "/v1/feed", "/v1/follows/*", "/v1/people/*"]) app.use(path, user);
   // Messages, blocks, reports, shared divans and games with friends are for people with a username.
   const messaging = ["/v1/blocks/*", "/v1/reports", "/v1/conversations", "/v1/conversations/*", "/v1/messages/*", "/v1/shared-divans", "/v1/shared-divans/*", "/v1/games", "/v1/games/*"];
   for (const path of messaging) app.use(path, user);
   const named = requireUsername(deps);
   // Making a challenge needs a username too; looking one up and answering one do not need an account (routes/challenges.ts).
   app.use("/v1/challenges", user);
-  for (const path of [...messaging, "/v1/friend-requests/*", "/v1/friends/*", "/v1/me/blocks", "/v1/me/friends", "/v1/me/friend-requests", "/v1/me/unread", "/v1/me/games", "/v1/me/challenges", "/v1/challenges"]) app.use(path, named);
+  for (const path of [...messaging, "/v1/friend-requests/*", "/v1/friends/*", "/v1/me/blocks", "/v1/me/friends", "/v1/me/friend-requests", "/v1/me/unread", "/v1/me/games", "/v1/me/challenges", "/v1/challenges", "/v1/follows/*"]) app.use(path, named);
   // The first request of a new week closes the leagues of the weeks before it (see src/leagues.ts), before anything reads tiers or standings.
   const closeWeeks = createWeekCloser(deps);
   const afterClose = createMiddleware(async (_c, next) => {
@@ -85,6 +87,8 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   app.route("/", divanRoutes(deps));
   app.route("/", feedRoutes(deps));
   app.route("/", friendRoutes(deps));
+  app.route("/", followRoutes(deps));
+  app.route("/", suggestionRoutes(deps));
   app.route("/", blockRoutes(deps));
   app.route("/", reportRoutes(deps));
   app.route("/", conversationRoutes(deps));

@@ -53,9 +53,9 @@ describe("GET /v1/feed", () => {
       ["like", "sara"],
     ]);
     expect(items[0]).toEqual({
-      type: "repost", user: { username: "sara", displayName: "سارا", avatar: null }, key: "/hafez/ghazal/sh3#0", at: "2026-06-01T12:00:03.000Z",
+      type: "repost", user: { username: "sara", displayName: "سارا", avatar: null }, key: "/hafez/ghazal/sh3#0", at: "2026-06-01T12:00:03.000Z", suggested: false,
     });
-    expect(items[1]).toEqual({ type: "daily", user: { username: "sara", displayName: "سارا", avatar: null }, date: "2026-06-01", tries: 2, at: "2026-06-01T12:00:02.000Z" });
+    expect(items[1]).toEqual({ type: "daily", user: { username: "sara", displayName: "سارا", avatar: null }, date: "2026-06-01", tries: 2, at: "2026-06-01T12:00:02.000Z", suggested: false });
     expect(items[2]!.key).toBe("/saadi/ghazal/sh1#4");
   });
 
@@ -98,14 +98,14 @@ describe("GET /v1/feed", () => {
     expect((await feed(ali)).items.map((i) => [i.type, i.user.username])).toEqual([["daily", "sara"]]);
   });
 
-  it("keeps the two switches apart: keptVisibility hides likes and reposts, dailyVisibility hides the daily", async () => {
+  it("keeps the two switches apart: reactionsVisibility hides likes and reposts, dailyVisibility hides the daily", async () => {
     const ali = await h.signUp("ali");
     const sara = await h.signUp("sara");
     const reza = await h.signUp("reza");
     await befriend(ali, sara);
     await befriend(ali, reza);
     await h.request("/v1/me/privacy", { method: "PUT", token: sara.token, json: { dailyVisibility: "me" } });
-    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { keptVisibility: "me" } });
+    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { reactionsVisibility: "me" } });
     for (const u of [sara, reza]) {
       await daily(u, true, 1);
       await react(u, "like", "/a/b#1");
@@ -113,7 +113,7 @@ describe("GET /v1/feed", () => {
     }
     const items = (await feed(ali)).items.map((i) => `${i.type}:${i.user.username}`).sort();
     expect(items).toEqual(["daily:reza", "like:sara", "repost:sara"]);
-    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { keptVisibility: "friends" } });
+    await h.request("/v1/me/privacy", { method: "PUT", token: reza.token, json: { reactionsVisibility: "friends" } });
     expect((await feed(ali)).items).toHaveLength(5);
   });
 

@@ -8,7 +8,9 @@ beforeEach(async () => {
 
 const DEFAULTS = {
   keptVisibility: "friends",
-  dailyVisibility: "friends",
+  reactionsVisibility: "everyone",
+  dailyVisibility: "everyone",
+  findableByEmail: true,
   showOnline: true,
   inGlobalLeaderboard: false,
   messagesFrom: "friends",
@@ -58,7 +60,9 @@ describe("privacy", () => {
     const { accessToken } = await h.signIn();
     for (const bad of [
       { keptVisibility: "all" },
-      { dailyVisibility: "everyone" },
+      { dailyVisibility: "public" },
+      { reactionsVisibility: "all" },
+      { findableByEmail: "yes" },
       { messagesFrom: "me" },
       { gameInvitesFrom: "me" },
       { showOnline: "yes" },

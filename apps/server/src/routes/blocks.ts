@@ -8,6 +8,7 @@ import { createRateLimiter } from "../rateLimit.js";
 import { newRouter } from "../router.js";
 import { usernameSchema } from "../schemas.js";
 import { lockPair, orderedPair } from "../social.js";
+import { removeFollowsBetween } from "../visibility.js";
 
 const security = [{ bearerAuth: [] }];
 const pageSchema = z
@@ -43,7 +44,7 @@ export function blockRoutes(deps: Deps) {
       tags: ["safety"],
       summary: "Block someone",
       description:
-        "Idempotent. Removes the friendship and the friend requests between the two. A blocked pair cannot send friend requests, message or share a divan with each other (and cannot invite each other to games), " +
+        "Idempotent. Removes the friendship, the friend requests and the follows (both ways) between the two. A blocked pair cannot send friend requests, message or share a divan with each other (and cannot invite each other to games), " +
         "and each is hidden from the other's profile lookup (404) and search. The blocked person is not told.",
       security,
       request,
@@ -58,6 +59,7 @@ export function blockRoutes(deps: Deps) {
         const { userLow, userHigh } = orderedPair(userId, other.id);
         await tx.delete(friendships).where(and(eq(friendships.userLow, userLow), eq(friendships.userHigh, userHigh)));
         await tx.delete(friendRequests).where(or(and(eq(friendRequests.fromId, userId), eq(friendRequests.toId, other.id)), and(eq(friendRequests.fromId, other.id), eq(friendRequests.toId, userId))));
+        await removeFollowsBetween(tx, userId, other.id);
       });
       return c.body(null, 204);
     },

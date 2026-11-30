@@ -5,11 +5,15 @@ import type { Deps } from "../deps.js";
 import { errorResponse } from "../errors.js";
 import { announcePresence } from "../presence.js";
 import { newRouter } from "../router.js";
+import { AUDIENCE_DEFAULTS } from "../visibility.js";
 
+const audienceSchema = z.enum(["everyone", "friends", "me"]).openapi("Audience", { description: "`everyone` shows it to anyone while my page is public, and to friends only while it is private." });
 const settingsSchema = z
   .object({
-    keptVisibility: z.enum(["friends", "me"]),
-    dailyVisibility: z.enum(["friends", "me"]),
+    keptVisibility: audienceSchema.openapi({ description: "Who sees my divan." }),
+    reactionsVisibility: audienceSchema.openapi({ description: "Who sees my likes and reposts." }),
+    dailyVisibility: audienceSchema.openapi({ description: "Who sees the daily puzzles I solved." }),
+    findableByEmail: z.boolean().openapi({ description: "Whether people who have my email in their contacts may find me." }),
     showOnline: z.boolean(),
     inGlobalLeaderboard: z.boolean(),
     messagesFrom: z.enum(["all", "friends"]),
@@ -22,8 +26,10 @@ const patchSchema = settingsSchema.partial().strict().openapi("PrivacyPatch");
 type Settings = z.infer<typeof settingsSchema>;
 
 export const PRIVACY_DEFAULTS: Settings = {
-  keptVisibility: "friends",
-  dailyVisibility: "friends",
+  keptVisibility: AUDIENCE_DEFAULTS.kept,
+  reactionsVisibility: AUDIENCE_DEFAULTS.reactions,
+  dailyVisibility: AUDIENCE_DEFAULTS.daily,
+  findableByEmail: true,
   showOnline: true,
   inGlobalLeaderboard: false,
   messagesFrom: "friends",

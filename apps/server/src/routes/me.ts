@@ -8,9 +8,10 @@ import { ApiError, errorResponse } from "../errors.js";
 import { leaveGames } from "../games.js";
 import { displayNameSchema, normalizeDisplayName } from "../profile.js";
 import { newRouter } from "../router.js";
-import { avatarSchema, userSchema, usernameSchema } from "../schemas.js";
+import { avatarSchema, userSchema, usernameSchema, visibilitySchema } from "../schemas.js";
 import { normalizeUsername, USERNAME_CHANGE_DAYS, usernameProblem } from "../usernames.js";
 import { getUserView } from "../users.js";
+import { setVisibility } from "../visibility.js";
 
 const security = [{ bearerAuth: [] }];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -137,9 +138,9 @@ export function meRoutes(deps: Deps) {
       path: "/v1/me/username",
       tags: ["me"],
       summary: "Set or change the username",
-      description: `Free the first time; later changes only ${USERNAME_CHANGE_DAYS} days after the last one.`,
+      description: `Free the first time; later changes only ${USERNAME_CHANGE_DAYS} days after the last one. The onboarding choice of the page, \`visibility\`, may be sent with it (as \`PUT /v1/me/visibility\`); it is applied even when the username is the same.`,
       security,
-      request: { body: { required: true, content: { "application/json": { schema: z.object({ username: usernameSchema }).openapi("SetUsernameRequest") } } } },
+      request: { body: { required: true, content: { "application/json": { schema: z.object({ username: usernameSchema, visibility: visibilitySchema.optional() }).openapi("SetUsernameRequest") } } } },
       responses: {
         200: { description: "The user with the new username.", content: { "application/json": { schema: userSchema } } },
         400: errorResponse("The name breaks the rules (username_too_short, username_too_long, username_bad_chars, username_reserved)."),
@@ -149,12 +150,16 @@ export function meRoutes(deps: Deps) {
     }),
     async (c) => {
       const userId = c.get("userId");
+      const { visibility } = c.req.valid("json");
       const username = normalizeUsername(c.req.valid("json").username);
       const problem = usernameProblem(username);
       if (problem) throw new ApiError(400, `username_${problem}`);
 
       const [user] = await db.select().from(users).where(eq(users.id, userId));
-      if (user!.username === username) return c.json((await getUserView(db, userId))!, 200);
+      if (user!.username === username) {
+        if (visibility) await setVisibility(db, userId, visibility);
+        return c.json((await getUserView(db, userId))!, 200);
+      }
 
       // The 30-day rule lives in the UPDATE itself, so two parallel changes cannot both pass it.
       const now = deps.now();
@@ -175,7 +180,55 @@ export function meRoutes(deps: Deps) {
         const allowedAt = new Date(current!.changedAt!.getTime() + USERNAME_CHANGE_DAYS * DAY_MS);
         throw new ApiError(409, "username_change_too_soon", { allowedAt: allowedAt.toISOString() });
       }
+      if (visibility) await setVisibility(db, userId, visibility);
       return c.json((await getUserView(db, userId))!, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/v1/me/visibility",
+      tags: ["me"],
+      summary: "Make my page public or private",
+      description:
+        "`public`: anyone signed in sees my page and what my settings show to everyone, and may follow me. `private`: only friends see it, and `everyone` in my settings acts as `friends`. " +
+        "Going private removes the follows of everyone who is not my friend. New accounts are private until they choose.",
+      security,
+      request: { body: { required: true, content: { "application/json": { schema: z.object({ visibility: visibilitySchema }).strict().openapi("SetVisibilityRequest") } } } },
+      responses: {
+        200: { description: "The user with the new visibility.", content: { "application/json": { schema: userSchema } } },
+        400: errorResponse("invalid_request: `visibility` is missing or not `public` or `private`."),
+        401: errorResponse("Not signed in."),
+      },
+    }),
+    async (c) => {
+      const userId = c.get("userId");
+      await setVisibility(db, userId, c.req.valid("json").visibility);
+      return c.json((await getUserView(db, userId))!, 200);
+    },
+  );
+
+  const tasteItems = z.array(z.string().regex(/^[a-z0-9_-]{1,40}$/)).max(30);
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/v1/me/taste",
+      tags: ["me"],
+      summary: "Tell the server the poets and moods I chose in onboarding",
+      description: "Replaces both lists (slugs, as the app names them). Used only to suggest people with the same taste (`GET /v1/people/suggestions`); it is never shown to others.",
+      security,
+      request: { body: { required: true, content: { "application/json": { schema: z.object({ poets: tasteItems, moods: tasteItems }).strict().openapi("SetTasteRequest") } } } },
+      responses: {
+        204: { description: "Saved." },
+        400: errorResponse("invalid_request: a list is missing, longer than 30 or holds something that is not a slug."),
+        401: errorResponse("Not signed in."),
+      },
+    }),
+    async (c) => {
+      const { poets, moods } = c.req.valid("json");
+      await db.update(users).set({ tastePoets: [...new Set(poets)], tasteMoods: [...new Set(moods)] }).where(eq(users.id, c.get("userId")));
+      return c.body(null, 204);
     },
   );
 

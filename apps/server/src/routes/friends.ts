@@ -9,6 +9,7 @@ import { createRateLimiter } from "../rateLimit.js";
 import { newRouter } from "../router.js";
 import { usernameSchema } from "../schemas.js";
 import { lockPair, orderedPair } from "../social.js";
+import { removeStrangerFollows } from "../visibility.js";
 
 const security = [{ bearerAuth: [] }];
 const cursorDescription = "Pass as `cursor` for the next page; null on the last page.";
@@ -179,7 +180,7 @@ export function friendRoutes(deps: Deps) {
       path: "/v1/friends/{username}",
       tags: ["friends"],
       summary: "Stop being friends",
-      description: "Idempotent and silent: they are not told, and either of us may send a new request.",
+      description: "Idempotent and silent: they are not told, and either of us may send a new request. Follows between us of a private page go too.",
       security,
       request: { params },
       responses: { 204: { description: "Done." }, 400: yourself, ...common },
@@ -188,7 +189,12 @@ export function friendRoutes(deps: Deps) {
       const me = c.get("userId");
       const other = await target(me, c.req.valid("param").username);
       const { userLow, userHigh } = orderedPair(me, other.id);
-      await db.delete(friendships).where(and(eq(friendships.userLow, userLow), eq(friendships.userHigh, userHigh)));
+      await db.transaction(async (tx) => {
+        await tx.delete(friendships).where(and(eq(friendships.userLow, userLow), eq(friendships.userHigh, userHigh)));
+        // A private page keeps no follower who is not a friend.
+        await removeStrangerFollows(tx, me);
+        await removeStrangerFollows(tx, other.id);
+      });
       return c.body(null, 204);
     },
   );

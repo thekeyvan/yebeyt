@@ -1,15 +1,23 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { and, inArray, or, type SQL, sql } from "drizzle-orm";
+import { inArray, type SQLWrapper, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import { dailyResults, reactions, users } from "../db/schema.js";
+import { type ActivityRow, cursorSchema, dailyRows, itemOf, nextCursorOf, PAGE_SIZE, parseCursor, reactionRows } from "../activity.js";
+import { reactions, users } from "../db/schema.js";
 import type { Deps } from "../deps.js";
 import { errorResponse } from "../errors.js";
 import { friendIds, shortPersonSchema } from "../people.js";
 import { newRouter } from "../router.js";
 import { coupletKeySchema } from "../schemas.js";
+import { notBlockedWith } from "../social.js";
 
 const security = [{ bearerAuth: [] }];
-const FEED_PAGE = 30;
+const FEED_PAGE = PAGE_SIZE;
+/** A page with fewer fresh items than this (from the last week) is filled up with suggestions. */
+const FILL_UP_BELOW = 10;
+const FRESH_DAYS = 7;
+const POPULAR_HOURS = 48;
+const CANDIDATES = 200;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const itemSchema = z
   .object({
@@ -19,24 +27,12 @@ const itemSchema = z
     date: z.string().optional().openapi({ example: "2026-06-01", description: "The Tehran day, for a daily result." }),
     tries: z.number().int().optional().openapi({ description: "Tries it took, for a daily result." }),
     at: z.iso.datetime(),
+    suggested: z.boolean().openapi({ description: "True for an item of someone I do not follow, added to fill up a quiet feed (the app tags it «پیشنهاد»)." }),
   })
   .openapi("FeedItem");
 const feedSchema = z
   .object({ items: z.array(itemSchema), nextCursor: z.string().nullable().openapi({ description: "Pass as `cursor` for the next page; null on the last page." }) })
   .openapi("Feed");
-
-/** The cursor is the last item's "<time>|<tie>", where `tie` tells apart items of the same time (user, kind and key or date). */
-function parseCursor(cursor: string): { at: Date; tie: string } | null {
-  const bar = cursor.indexOf("|");
-  if (bar < 0) return null;
-  const time = cursor.slice(0, bar);
-  const at = new Date(time);
-  const tie = cursor.slice(bar + 1);
-  // Re-printing the date must give the same text, which refuses dates that do not exist (30 February).
-  if (Number.isNaN(at.getTime()) || at.toISOString() !== time || tie.length === 0) return null;
-  return { at, tie };
-}
-const cursorSchema = z.string().max(400).refine((v) => parseCursor(v) !== null);
 
 export function feedRoutes(deps: Deps) {
   const app = newRouter();
@@ -47,10 +43,12 @@ export function feedRoutes(deps: Deps) {
       method: "get",
       path: "/v1/feed",
       tags: ["feed"],
-      summary: "What my friends did: the home «دوستات» feed",
+      summary: "What my friends and the people I follow did: the home «تازه‌ها» feed",
       description:
-        "Newest first, 30 a page, from friends only. A friend's likes and reposts are shown only when their `keptVisibility` is `friends` (the switch that also hides their divan). " +
-        "Their solved daily puzzles are shown only when their `dailyVisibility` is `friends`. Taking back a like, or ending the friendship, removes the item.",
+        "Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` " +
+        "(`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. " +
+        `On the first page, when fewer than ${FILL_UP_BELOW} items are from the last ${FRESH_DAYS} days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ` +
+        `ranked by the reactions their couplet got in the last ${POPULAR_HOURS} hours, one person once, after the others, with \`suggested: true\`.`,
       security,
       request: { query: z.object({ cursor: cursorSchema.optional() }) },
       responses: {
@@ -63,82 +61,60 @@ export function feedRoutes(deps: Deps) {
       const me = c.get("userId");
       const given = c.req.valid("query").cursor;
       const cursor = given ? parseCursor(given)! : null;
-      const friends = friendIds(me);
+      const followed = sql`(select followee_id from follows where follower_id = ${me})`;
 
-      // Both kinds of item come out as the same columns. `tie` is compared as bytes ("C"), so the order is the same everywhere.
-      const tieOf = (expr: SQL) => sql<string>`(${expr}) collate "C"`;
-      const reactionTie = tieOf(sql`${reactions.userId}::text || ':' || ${reactions.kind} || ':' || ${reactions.key}`);
-      const dailyTie = tieOf(sql`${dailyResults.userId}::text || ':daily:' || ${dailyResults.date}::text`);
-      const before = (at: SQL, tie: SQL) =>
-        cursor ? or(sql`${at} < ${cursor.at.toISOString()}::timestamptz`, and(sql`${at} = ${cursor.at.toISOString()}::timestamptz`, sql`${tie} < ${cursor.tie}`)) : undefined;
-
-      const fromReactions = db
-        .select({
-          kind: sql<string>`${reactions.kind}::text`.as("kind"),
-          userId: sql<string>`${reactions.userId}`.as("user_id"),
-          key: sql<string | null>`${reactions.key}::text`.as("key"),
-          date: sql<string | null>`null::text`.as("date"),
-          tries: sql<number | null>`null::int`.as("tries"),
-          happenedAt: sql<Date>`${reactions.createdAt}`.mapWith(reactions.createdAt).as("happened_at"),
-          tie: reactionTie.as("tie"),
-        })
-        .from(reactions)
-        .where(
-          and(
-            sql`${reactions.userId} in ${friends}`,
-            // The switch that keeps a friend's divan to themselves also keeps their likes and reposts out of the feed.
-            sql`not exists (select 1 from privacy_settings p where p.user_id = ${reactions.userId} and p.kept_visibility = 'me')`,
-            before(sql`${reactions.createdAt}`, reactionTie),
-          ),
-        );
-      const fromDaily = db
-        .select({
-          kind: sql<string>`'daily'::text`.as("kind"),
-          userId: sql<string>`${dailyResults.userId}`.as("user_id"),
-          key: sql<string | null>`null::text`.as("key"),
-          date: sql<string | null>`${dailyResults.date}::text`.as("date"),
-          tries: sql<number | null>`${dailyResults.tries}::int`.as("tries"),
-          happenedAt: sql<Date>`${dailyResults.createdAt}`.mapWith(dailyResults.createdAt).as("happened_at"),
-          tie: dailyTie.as("tie"),
-        })
-        .from(dailyResults)
-        .where(
-          and(
-            sql`${dailyResults.solved}`,
-            sql`${dailyResults.userId} in ${friends}`,
-            sql`not exists (select 1 from privacy_settings p where p.user_id = ${dailyResults.userId} and p.daily_visibility = 'me')`,
-            before(sql`${dailyResults.createdAt}`, dailyTie),
-          ),
-        );
-      const rows = await unionAll(fromReactions, fromDaily)
+      const query = { viewer: me, authors: (u: SQLWrapper) => sql`(${u} in ${friendIds(me)} or ${u} in ${followed})`, cursor };
+      const rows = await unionAll(reactionRows(db, query), dailyRows(db, query))
         .orderBy(sql`happened_at desc, tie desc`)
         .limit(FEED_PAGE + 1);
-
       const page = rows.slice(0, FEED_PAGE);
-      const people = page.length
+
+      const now = deps.now();
+      const fresh = page.filter((r) => r.happenedAt.getTime() >= now.getTime() - FRESH_DAYS * DAY_MS).length;
+      const suggested = !cursor && fresh < FILL_UP_BELOW ? await suggestedItems(me, FILL_UP_BELOW - fresh, now) : [];
+
+      const everyone = [...page, ...suggested];
+      const people = everyone.length
         ? await db
             .select({ id: users.id, username: users.username, displayName: users.displayName, avatar: users.avatar })
             .from(users)
-            .where(inArray(users.id, [...new Set(page.map((r) => r.userId))]))
+            .where(inArray(users.id, [...new Set(everyone.map((r) => r.userId))]))
         : [];
       const byId = new Map(people.map((p) => [p.id, { username: p.username!, displayName: p.displayName, avatar: p.avatar }]));
-      const last = page.at(-1);
-      return c.json(
-        {
-          items: page.map((r) => ({
-            type: r.kind as "like" | "repost" | "daily",
-            user: byId.get(r.userId)!,
-            ...(r.key ? { key: r.key } : {}),
-            ...(r.date ? { date: r.date } : {}),
-            ...(r.tries ? { tries: r.tries } : {}),
-            at: r.happenedAt.toISOString(),
-          })),
-          nextCursor: rows.length > FEED_PAGE && last ? `${last.happenedAt.toISOString()}|${last.tie}` : null,
-        },
-        200,
-      );
+      const toItem = (r: ActivityRow, isSuggested: boolean) => ({ ...itemOf(r), user: byId.get(r.userId)!, suggested: isSuggested });
+      return c.json({ items: [...page.map((r) => toItem(r, false)), ...suggested.map((r) => toItem(r, true))], nextCursor: nextCursorOf(rows, FEED_PAGE) }, 200);
     },
   );
+
+  /** `need` items of public people I neither follow nor am friends with: the couplets with the most reactions in the last 48 hours first, one item a person. */
+  async function suggestedItems(me: string, need: number, now: Date): Promise<ActivityRow[]> {
+    const strangers = (u: SQLWrapper) =>
+      sql`(${u} <> ${me} and exists (select 1 from users named where named.id = ${u} and named.username is not null) and ${u} not in ${friendIds(me)} and ${u} not in (select followee_id from follows where follower_id = ${me}) and ${notBlockedWith(me, u)})`;
+    const query = { viewer: me, authors: strangers, cursor: null, since: new Date(now.getTime() - FRESH_DAYS * DAY_MS) };
+    const candidates = await unionAll(reactionRows(db, query), dailyRows(db, query)).orderBy(sql`happened_at desc, tie desc`).limit(CANDIDATES);
+    const keys = [...new Set(candidates.flatMap((r) => (r.key ? [r.key] : [])))];
+    const popularity = new Map<string, number>();
+    if (keys.length) {
+      const since = new Date(now.getTime() - POPULAR_HOURS * 3_600_000).toISOString();
+      const counted = await db
+        .select({ key: reactions.key, n: sql<number>`count(*)::int` })
+        .from(reactions)
+        .where(sql`${inArray(reactions.key, keys)} and ${reactions.createdAt} >= ${since}::timestamptz`)
+        .groupBy(reactions.key);
+      for (const { key, n } of counted) popularity.set(key, n);
+    }
+    const score = (r: ActivityRow) => (r.key ? (popularity.get(r.key) ?? 0) : 0);
+    const ranked = [...candidates].sort((a, b) => score(b) - score(a) || b.happenedAt.getTime() - a.happenedAt.getTime() || (a.tie < b.tie ? 1 : -1));
+    const seen = new Set<string>();
+    const picked: ActivityRow[] = [];
+    for (const r of ranked) {
+      if (picked.length >= need) break;
+      if (seen.has(r.userId)) continue;
+      seen.add(r.userId);
+      picked.push(r);
+    }
+    return picked;
+  }
 
   return app;
 }

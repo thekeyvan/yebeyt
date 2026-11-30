@@ -34,6 +34,7 @@ describe("GET /v1/users/{username}", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       username: "sara", displayName: "سارا", avatar, friendsCount: 0, friendship: "none", isFriend: false, canMessage: false, league: null, weekPoints: null,
+      visibility: "private", following: false, canFollow: false, canSeeActivity: false, badges: [],
     });
   });
 

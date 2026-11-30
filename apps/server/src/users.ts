@@ -15,6 +15,7 @@ export async function getUserView(db: Db, id: string): Promise<UserView | null> 
   return {
     email: rows.find((r) => r.email !== null)?.email ?? null, // the newest sign-in method that has one
     newsOptIn: user.newsOptInAt !== null,
+    visibility: user.visibility,
     id: user.id,
     username: user.username,
     displayName: user.displayName,

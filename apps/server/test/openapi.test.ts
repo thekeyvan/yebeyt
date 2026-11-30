@@ -40,6 +40,7 @@ describe("OpenAPI document", () => {
       "/v1/feedback",
       "/v1/feedback/{id}/recording",
       "/v1/feedback/{id}/screenshot",
+      "/v1/follows/{username}",
       "/v1/friend-requests/{username}",
       "/v1/friend-requests/{username}/accept",
       "/v1/friend-requests/{username}/reject",
@@ -67,9 +68,12 @@ describe("OpenAPI document", () => {
       "/v1/me/progress",
       "/v1/me/reactions",
       "/v1/me/stats",
+      "/v1/me/taste",
       "/v1/me/unread",
       "/v1/me/username",
+      "/v1/me/visibility",
       "/v1/messages/{id}",
+      "/v1/people/suggestions",
       "/v1/poets/pictures",
       "/v1/poets/{slug}/picture",
       "/v1/public/games/{code}",
@@ -86,6 +90,7 @@ describe("OpenAPI document", () => {
       "/v1/usernames/suggestions",
       "/v1/users/search",
       "/v1/users/{username}",
+      "/v1/users/{username}/activity",
     ]);
   });
 });

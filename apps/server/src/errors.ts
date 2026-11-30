@@ -13,6 +13,7 @@ export const ERROR_CODES = [
   "unauthorized",
   "forbidden",
   "not_found",
+  "private",
   "rate_limited",
   "username_taken",
   "username_reserved",

@@ -36,6 +36,7 @@ import { mergeProgress } from "./routes/progress.js";
  * - identities (all of them, with their sealed Apple tokens), so account deletion still revokes them at Apple;
  * - progress, merged with the larger value of each field (as `PUT /v1/me/progress`);
  * - divan items, the later time of each key wins (as `PUT /v1/me/divan`);
+ * - follows, both ways (the ones that would point at the account itself are dropped);
  * - feedback reports (a signed-in person's reports belong to their account, so they follow it);
  * - privacy settings, only when the other account has none (its own choice stands); display name and avatar likewise.
  * Sessions go with the empty account (its refresh tokens stop working: the person signs in again and lands on the real one).
@@ -44,7 +45,7 @@ import { mergeProgress } from "./routes/progress.js";
  * account not empty: nothing is merged and both accounts stay. `test/email-linking.test.ts` checks that these lists
  * name every table with a foreign key to users, so a new table cannot be forgotten.
  */
-export const MERGED_TABLES = ["identities", "sessions", "progress", "divan_items", "privacy_settings", "feedback"];
+export const MERGED_TABLES = ["identities", "sessions", "progress", "divan_items", "privacy_settings", "feedback", "follows"];
 
 const blockers: [PgTable, PgColumn[]][] = [
   [friendships, [friendships.userLow, friendships.userHigh]],
@@ -127,6 +128,14 @@ export async function mergeEmptyAccount(db: Db, identityId: string, fromId: stri
       .set({ displayName: to.displayName ?? from.displayName, avatar: to.avatar ?? from.avatar })
       .where(eq(users.id, toId));
 
+    await tx.execute(sql`
+      insert into follows (follower_id, followee_id, created_at)
+      select ${toId}, followee_id, created_at from follows where follower_id = ${fromId} and followee_id <> ${toId}
+      on conflict do nothing`);
+    await tx.execute(sql`
+      insert into follows (follower_id, followee_id, created_at)
+      select follower_id, ${toId}, created_at from follows where followee_id = ${fromId} and follower_id <> ${toId}
+      on conflict do nothing`);
     await tx.update(feedback).set({ userId: toId }).where(eq(feedback.userId, fromId));
     await tx.update(identities).set({ userId: toId }).where(eq(identities.userId, fromId));
     await tx.delete(sessions).where(eq(sessions.userId, fromId)); // revoked: its refresh tokens are gone, its access tokens fail because the user is

@@ -37,6 +37,11 @@ export const users = pgTable(
     isHouse: boolean("is_house").notNull().default(false),
     /** When the person switched on «خبرهای یه بیت رو برام ایمیل کن» (news and offers by email); null is no. */
     newsOptInAt: timestamptz("news_opt_in_at"),
+    /** Who may see the page and follow: `public` or `private`. The database default is `private` on purpose (accounts made before profiles were public stay so); the app sends the onboarding choice with the username. */
+    visibility: text("visibility", { enum: ["public", "private"] }).notNull().default("private"),
+    /** The poets and moods chosen in onboarding (`PUT /v1/me/taste`), used to suggest people with the same taste. */
+    tastePoets: text("taste_poets").array().notNull().default(sql`'{}'::text[]`),
+    tasteMoods: text("taste_moods").array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -117,8 +122,13 @@ export const divanItems = pgTable(
 
 export const privacySettings = pgTable("privacy_settings", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
-  keptVisibility: text("kept_visibility", { enum: ["friends", "me"] }).notNull(),
-  dailyVisibility: text("daily_visibility", { enum: ["friends", "me"] }).notNull(),
+  /** Who sees my divan, my likes and reposts, and my solved daily puzzles. While the account is private, `everyone` acts as `friends`. */
+  keptVisibility: text("kept_visibility", { enum: ["everyone", "friends", "me"] }).notNull(),
+  dailyVisibility: text("daily_visibility", { enum: ["everyone", "friends", "me"] }).notNull(),
+  /** Split from `keptVisibility`; the migration copied it, so what was hidden stays hidden. */
+  reactionsVisibility: text("reactions_visibility", { enum: ["everyone", "friends", "me"] }).notNull().default("friends"),
+  /** Whether people with my email in their contacts may find me (slice 6). */
+  findableByEmail: boolean("findable_by_email").notNull().default(true),
   showOnline: boolean("show_online").notNull(),
   inGlobalLeaderboard: boolean("in_global_leaderboard").notNull(),
   messagesFrom: text("messages_from", { enum: ["all", "friends"] }).notNull(),
@@ -198,6 +208,21 @@ export const friendRequests = pgTable(
     check("friend_requests_not_self", sql`${t.fromId} <> ${t.toId}`),
     index("friend_requests_to_created").on(t.toId, t.createdAt, t.fromId),
     index("friend_requests_from_created").on(t.fromId, t.createdAt, t.toId),
+  ],
+);
+
+/** `followerId` follows `followeeId` (a public profile, or a friend): their public activity is in the follower's «تازه‌ها». One way, no approval. */
+export const follows = pgTable(
+  "follows",
+  {
+    followerId: userRef("follower_id"),
+    followeeId: userRef("followee_id"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followeeId] }),
+    check("follows_not_self", sql`${t.followerId} <> ${t.followeeId}`),
+    index("follows_followee").on(t.followeeId),
   ],
 );
 

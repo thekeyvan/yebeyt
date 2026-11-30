@@ -7,6 +7,8 @@ export const avatarSchema = z
   .strictObject({ face: part, eyes: part, hair: part, mouth: part, accessory: part, background: part })
   .openapi("Avatar");
 
+export const visibilitySchema = z.enum(["public", "private"]).openapi("Visibility", { description: "`public`: anyone signed in sees the page and may follow. `private`: only friends see it; others may ask to be friends." });
+
 export const userSchema = z
   .object({
     id: z.uuid(),
@@ -17,6 +19,7 @@ export const userSchema = z
     createdAt: z.iso.datetime(),
     providers: z.array(z.enum(["apple", "google"])),
     email: z.string().nullable().openapi({ description: "The verified email Apple or Google gave for this account (the newest sign-in method that has one; Apple's private relay address counts), or null." }),
+    visibility: visibilitySchema,
     newsOptIn: z.boolean().openapi({ description: "Whether the person chose to get news and offers by email. Off by default; `PUT /v1/me/news` changes it." }),
   })
   .openapi("User");
