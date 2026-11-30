@@ -45,7 +45,7 @@ struct AccountGateSheet: View {
                 .accessibilityHidden(true)
         case .messages, .invite, .games:
             GameIcon(kind: .mosh, size: 54)
-        case .profile, .leaderboard:
+        case .profile, .leaderboard, .follow:
             Circle().fill(Tokens.Colors.lapis)
                 .overlay { AvatarView(parts: .standard).padding(5) }
                 .overlay(Circle().strokeBorder(Tokens.Colors.white, lineWidth: 4))

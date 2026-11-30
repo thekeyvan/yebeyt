@@ -1,11 +1,24 @@
 import SwiftUI
 
-/// «دوستات» on the home tab (Calm): the heading with «پیدا کردن دوست», then what friends did, newest first. A guest sees nothing.
+/// «تازه‌ها» on the home tab (Calm): the heading with «پیدا کردن دوست», then what friends and the people followed did, newest
+/// first; while there is none, a line and the people to follow. A guest sees a card that asks for an account.
 struct FriendsFeedSection: View {
     @Environment(Session.self) private var session
+    @Environment(AccountModel.self) private var account
 
     var body: some View {
-        if session.isSignedIn { FeedSectionBody(session: session) }
+        if session.isSignedIn {
+            FeedSectionBody(session: session)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeading(title: "تازه‌ها").padding(.top, 4)
+                EmptyCard(
+                    title: "ببین بقیه چی می‌خونن", message: "با یه حساب، آدم‌ها رو دنبال کن و بیت‌هایی که می‌پسندن رو همین‌جا ببین.",
+                    action: EmptyAction("ورود یا ساخت حساب") { account.require(.follow) {} }
+                )
+            }
+            .accessibilityIdentifier("feedGuest")
+        }
     }
 }
 
@@ -22,9 +35,10 @@ private struct FeedSectionBody: View {
     var body: some View {
         // Lazy, so the next page is asked for only when the last card scrolls into view.
         LazyVStack(alignment: .leading, spacing: 10) {
-            SectionHeading(title: "دوستات", link: "پیدا کردن دوست", destination: .people)
+            SectionHeading(title: "تازه‌ها", link: "پیدا کردن دوست", destination: .people)
                 .padding(.top, 4)
             let visible = blocked.visible(feed.entries)
+            if feed.followsNobody(hiding: blocked) { quietFeed }
             if visible.isEmpty { emptyCard }
             ForEach(visible) { entry in
                 FeedCard(item: entry.item, counts: entry.item.key.flatMap { feed.counts[$0] })
@@ -41,20 +55,45 @@ private struct FeedSectionBody: View {
         }
     }
 
+    /// Nothing from friends or follows: «هنوز کسی رو دنبال نمی‌کنی…» and the people to follow, then the suggested items.
+    @ViewBuilder private var quietFeed: some View {
+        Text("هنوز کسی رو دنبال نمی‌کنی؛ اینا رو بقیه گذاشتن. هر کی رو دوست داشتی، دنبالش کن.")
+            .font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4)
+            .accessibilityIdentifier("feedFollowsNobody")
+        if !feed.suggestions.entries.isEmpty { carousel }
+    }
+
+    private var carousel: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                ForEach(feed.suggestions.entries) { entry in
+                    SuggestionCard(entry: entry, busy: feed.suggestions.pending.contains(entry.id)) { on in
+                        Task {
+                            if let line = await feed.suggestions.setFollowing(on, username: entry.id) {
+                                app.showToast(line)
+                            } else if on {
+                                await feed.refresh()  // what they did comes in now
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 6)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.horizontal, -18)
+        .accessibilityIdentifier("feedSuggestions")
+    }
+
+    /// The feed could not be read, or has nothing at all (not even people to suggest).
     @ViewBuilder private var emptyCard: some View {
         if feed.failed, !feed.loaded {
-            EmptyCard(title: "نرسید", message: "دوستات الان نیومد. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره") { Task { await feed.refresh() } })
-        } else if feed.loaded {
-            EmptyCard(title: "اینجا جای دوستاته", message: "هر چی دوستات بگن و بپسندن، همین‌جا می‌آد.", action: EmptyAction("پیدا کردن دوست") { app.homePath.append(.people) })
+            EmptyCard(title: "نرسید", message: "تازه‌ها الان نیومد. یه بار دیگه امتحان کن.", action: EmptyAction("دوباره") { Task { await feed.refresh() } })
+        } else if feed.loaded, feed.suggestions.entries.isEmpty {
+            EmptyCard(title: "اینجا جای تازه‌هاست", message: "هر چی دوستات و آدم‌هایی که دنبال می‌کنی بگن و بپسندن، همین‌جا می‌آد.", action: EmptyAction("پیدا کردن دوست") { app.homePath.append(.people) })
         }
     }
-}
-
-/// A couplet loaded for a card.
-private struct ShownCouplet {
-    var couplet: Couplet
-    var poet: String
-    var title: String
 }
 
 /// One thing a friend did: their face, «کیان یه بیت به اشتراک گذاشت» over how long ago, and for a couplet the couplet
@@ -85,17 +124,12 @@ private struct FeedCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("feedItem")
         .task(id: item.key) {
-            guard let route, let poem = try? await poetry.poem(path: route.path), poem.couplets.indices.contains(route.couplet) else { return }
-            let slug = route.path.split(separator: "/").first.map(String.init) ?? ""
-            shown = ShownCouplet(couplet: poem.couplets[route.couplet], poet: library.poet(slug: slug)?.name ?? "", title: ReaderText.shortTitle(poem.title))
+            guard let route else { return }
+            shown = await ShownCouplet.load(route, poetry: poetry, library: library)
         }
     }
 
-    /// «حافظ · دیوان حافظ», for a couplet whose poem has not come.
-    private func placeholderSource(_ route: ReaderRoute) -> String {
-        let slug = route.path.split(separator: "/").first.map(String.init) ?? ""
-        return [library.poet(slug: slug)?.name, library.book(containing: route.path)?.title].compactMap { $0 }.joined(separator: " · ")
-    }
+    private func placeholderSource(_ route: ReaderRoute) -> String { ShownCouplet.placeholderSource(route, library: library) }
 
     private var header: some View {
         HStack(spacing: 10) {
@@ -107,6 +141,12 @@ private struct FeedCard: View {
                 Text(FeedText.relativeTime(item.at)).font(.ui(12)).foregroundStyle(Tokens.Colors.muted)
             }
             Spacer(minLength: 0)
+            if item.suggested {
+                Text("پیشنهاد").font(.ui(11, weight: .bold)).foregroundStyle(Tokens.Colors.muted)
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(Capsule().fill(Tokens.Colors.trackLight))
+                    .accessibilityIdentifier("feedSuggestedTag")
+            }
             if FeedText.isTodaysDaily(item) {
                 Button { app.play(.daily) } label: {
                     Text("تو هم").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)

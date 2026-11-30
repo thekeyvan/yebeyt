@@ -90,6 +90,13 @@ struct MeBadge: Identifiable, Equatable, Sendable {
     let tilt: Double
     let earned: Bool
 
+    /// The badges of someone else's page: those whose ids the server sent, all earned (it sends only what it can tell).
+    static func earned(ids: [String]) -> [MeBadge] {
+        all(BadgeProgress()).filter { ids.contains($0.id) }.map {
+            MeBadge(id: $0.id, title: $0.title, rule: $0.rule, color: $0.color, tilt: $0.tilt, earned: true)
+        }
+    }
+
     static func all(_ progress: BadgeProgress) -> [MeBadge] {
         [
             MeBadge(id: "streak7", title: "۷ روز", rule: "۷ روز پشت‌سرهم معمای روز رو حل کن", color: .fire, tilt: -8, earned: progress.bestStreak >= 7),

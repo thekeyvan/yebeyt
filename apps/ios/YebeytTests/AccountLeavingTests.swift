@@ -97,7 +97,7 @@ struct AccountLeavingTests {
         f.marks.toggle(.kept, poemPath: "/a/b/c", couplet: 0)
         f.marks.toggle(.liked, poemPath: "/a/b/c", couplet: 1)
         f.marks.toggle(.reposted, poemPath: "/a/b/c", couplet: 2)
-        f.privacy.set(\.keptVisibility, to: .me)
+        f.privacy.set(\.keptAudience, to: .me)
         await f.privacy.flush()
         var face = AvatarParts.standard
         face.hair = "fire"
@@ -153,7 +153,7 @@ struct AccountLeavingTests {
         #expect(f.session.isSignedIn)
         #expect(f.marks.keys(.kept) == ["/a/b/c#0"])
         #expect(f.marks.keys(.liked) == ["/a/b/c#1"])
-        #expect(f.privacy.settings.keptVisibility == .me)
+        #expect(f.privacy.settings.keptAudience == .me)
         #expect(f.avatar.parts.hair == "fire")
     }
 

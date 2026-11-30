@@ -151,7 +151,7 @@ struct FalOpeningArt: View {
 
 extension EmptyPictures {
     /// No fal yet: a شاخ نبات between two empty places (`art_nabat_small()` of emptyart.py).
-    static func falHistory() -> some View {
+    @MainActor static func falHistory() -> some View {
         EmptyArt(height: 200) {
             ArtSlot(width: 70, height: 46, radius: 12).artPlaced(40, 70)
             ArtSlot(width: 60, height: 46, radius: 12).artPlaced(200, 100)

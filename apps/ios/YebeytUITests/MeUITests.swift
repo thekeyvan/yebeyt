@@ -229,11 +229,11 @@ final class MeUITests: XCTestCase {
 
     @MainActor func testPrivacyChoicesStick() {
         let app = launch(["-beytRoute", "privacy"])
-        let me = app.buttons["privacy-kept-1"]
+        let me = app.buttons["privacy-kept-2"]
         XCTAssertTrue(me.waitForExistence(timeout: 10))
         XCTAssertFalse(me.isSelected)
         me.tap()
         XCTAssertTrue(me.isSelected)
-        XCTAssertFalse(app.buttons["privacy-kept-0"].isSelected)
+        XCTAssertFalse(app.buttons["privacy-kept-1"].isSelected)
     }
 }

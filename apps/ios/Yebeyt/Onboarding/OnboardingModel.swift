@@ -3,20 +3,21 @@ import Observation
 
 /// The screens of onboarding, in order. The raw value is the name of the `-beytOnboarding` debug launch argument.
 enum OnboardingStep: String, CaseIterable, Sendable {
-    case welcome, taste, game, account, username, friends
+    case welcome, taste, game, account, username, visibility, friends
 
-    /// The place in the bar «سلیقه · اولین بازی · حساب»; the other screens have no bar.
+    /// The place in the bar «سلیقه · اولین بازی · حساب · صفحه‌ت»; the other screens have no bar.
     var barIndex: Int? {
         switch self {
         case .taste: 0
         case .game: 1
         case .account: 2
+        case .visibility: 3
         case .welcome, .username, .friends: nil
         }
     }
 }
 
-/// Where onboarding is: welcome → taste → a 30-second game → account → username → friends. «رد شو» goes one
+/// Where onboarding is: welcome → taste → a 30-second game → account → username → page (public or private) → friends. «رد شو» goes one
 /// step on; the account step ends it. Onboarding is shown on the first launch only, and only once.
 @MainActor @Observable
 final class OnboardingModel {
@@ -48,7 +49,8 @@ final class OnboardingModel {
         case .taste: step = .game
         case .game: step = .account
         case .account, .friends: finish()
-        case .username: step = .friends
+        case .username: step = .visibility
+        case .visibility: step = .friends
         case nil: break
         }
     }

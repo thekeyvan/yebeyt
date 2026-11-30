@@ -34,6 +34,8 @@ enum APIErrorCode: String, Sendable {
     case notYourTurn = "not_your_turn"
     case gameNotActive = "game_not_active"
     case gameFull = "game_full"
+    /// A page is private: it can't be followed or its activity read (a friend request is the way).
+    case pageIsPrivate = "private"
 }
 
 /// What went wrong with a call to the server.

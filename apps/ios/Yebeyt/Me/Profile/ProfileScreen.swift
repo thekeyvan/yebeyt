@@ -15,6 +15,8 @@ struct ProfileScreen: View {
     @Environment(PoetryStore.self) private var poetry
     @State private var divan = DivanModel()
     @State private var signInError: String?
+    /// The one-time card was answered just now (what is kept on the phone is read when the screen is built).
+    @State private var visibilityCardDone = false
 
     private var firstKept: [DivanItem] { Array(marks.keptItems.prefix(2)) }
 
@@ -24,6 +26,7 @@ struct ProfileScreen: View {
                 topBar
                 if session.isSignedIn {
                     identity
+                    if !visibilityCardDone, let user = session.user, VisibilityCardSeen.shows(for: user) { visibilityCard(user.id) }
                     statCards
                     badgesCard
                 } else {
@@ -112,6 +115,20 @@ struct ProfileScreen: View {
             }
             Spacer(minLength: 0)
         }
+    }
+
+    private func visibilityCard(_ userID: String) -> some View {
+        VisibilityCard(
+            open: {
+                VisibilityCardSeen.mark(userID: userID)
+                visibilityCardDone = true
+                model.mePath.append(.privacy)
+            },
+            close: {
+                VisibilityCardSeen.mark(userID: userID)
+                withAnimation(Motion.bouncy) { visibilityCardDone = true }
+            }
+        )
     }
 
     private var name: String {

@@ -34,6 +34,8 @@ final class Taste {
         moods = Set((defaults.stringArray(forKey: Self.moodsKey) ?? []).compactMap(TasteMood.init(rawValue:)))
     }
 
+    var isEmpty: Bool { poets.isEmpty && moods.isEmpty }
+
     /// The poet slugs picked, for code that has no `Taste` at hand.
     static func savedPoets(in defaults: UserDefaults) -> Set<String> {
         Set(defaults.stringArray(forKey: poetsKey) ?? [])

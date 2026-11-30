@@ -144,10 +144,10 @@ struct DivanScreen: View {
             Spacer(minLength: 0)
             Button { model.mePath.append(.privacy) } label: {
                 HStack(spacing: 5) {
-                    if privacy.settings.keptVisibility == .me {
+                    if privacy.settings.keptAudience == .me {
                         LineIcon(shape: LockIcon(), size: 14, lineWidth: 2.4, fill: nil)
                     }
-                    Text(privacy.settings.keptVisibility == .me ? "فقط من" : "دوستا").font(.ui(12, weight: .bold))
+                    Text(Self.audienceLabel(privacy.settings.keptAudience)).font(.ui(12, weight: .bold))
                 }
                 .foregroundStyle(Tokens.Colors.muted)
                 .padding(.horizontal, 11).frame(height: 32)
@@ -155,6 +155,14 @@ struct DivanScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("divanVisibility")
+        }
+    }
+
+    private static func audienceLabel(_ audience: PrivacySettings.ShownTo) -> String {
+        switch audience {
+        case .everyone: "همه"
+        case .friends: "دوستا"
+        case .me: "فقط من"
         }
     }
 

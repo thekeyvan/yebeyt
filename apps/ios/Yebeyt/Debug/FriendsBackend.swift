@@ -5,7 +5,9 @@ import Foundation
 /// the feed, so the screens can be seen without a network: friends (سارا, کیان, مهسا, and 74 more on two pages of the
 /// friends list), two requests waiting for me (آرین, بردیا), one I sent (پریا), رها with nothing yet, a league of
 /// eight, a feed of three items (30 on the first page and one more on a second). The requests and friendships move as on
-/// the server (`Relations`); the friends list stays as it is, so the pages can be counted.
+/// the server (`Relations`); the friends list stays as it is, so the pages can be counted. Public pages: نگار (`negar`, a
+/// stranger with a streak badge), آرمان and رها; a private page: پدرام (`pedram`, a stranger: no follow, 403 on his activity).
+/// Follows move too (`POST|DELETE /v1/follows/<username>`), and the suggestions are نگار, رها and آرمان.
 enum DebugFriendsBackend {
     /// Who I am a friend of, who asked me and whom I asked, in the order the server lists them (the requests newest first
     /// for the server; here the order they were made).
@@ -14,6 +16,10 @@ enum DebugFriendsBackend {
         private var friends: Set<String> = ["sara.ghazal", "kian_k", "mahsa.m"]
         private var received = ["aryan", "bardia"]
         private var sent = ["paria"]
+        private var following: Set<String> = []
+
+        func isFollowing(_ username: String) -> Bool { lock.withLock { following.contains(username) } }
+        func setFollowing(_ username: String, _ on: Bool) { lock.withLock { if on { following.insert(username) } else { following.remove(username) } } }
 
         func state(of username: String) -> Friendship {
             lock.withLock {
@@ -85,7 +91,12 @@ enum DebugFriendsBackend {
     private static let raha = #"{"username":"raha","displayName":"رها","avatar":\#(face("ivory", "lapis", "sky"))}"#
     /// The demo friend: in the friends list and the search like anyone, but it can't play.
     private static let house = #"{"username":"yebeyt","displayName":"یه بیت","avatar":null,"canPlay":false}"#
-    private static let everyone = [sara, kian, mahsa, aryan, bardia, paria, raha, house]
+    private static let negar = #"{"username":"negar","displayName":"نگار","avatar":\#(face("peach", "lapis", "rose"))}"#
+    private static let pedram = #"{"username":"pedram","displayName":"پدرام","avatar":null}"#
+    private static let arman = #"{"username":"arman","displayName":"آرمان","avatar":\#(face("tan", "amber", "mint"))}"#
+    private static let everyone = [sara, kian, mahsa, aryan, bardia, paria, raha, house, negar, pedram, arman]
+    /// The page nobody but a friend sees.
+    private static let privateUsernames: Set<String> = ["pedram"]
 
     private static func person(_ username: String) -> String {
         everyone.first { $0.contains("\"\(username)\"") } ?? sara
@@ -126,6 +137,12 @@ enum DebugFriendsBackend {
             (204, { relations.unfriend(usernameOf(path, after: "/v1/friends/")); return "" }())
         case ("GET", "/v1/me/friend-requests"):
             (200, requests(query.contains("outgoing") ? relations.outgoing : relations.incoming, now: now))
+        case ("GET", let path) where path.hasPrefix("/v1/users/") && path.hasSuffix("/activity"):
+            activity(username: usernameOf(path, after: "/v1/users/"), kind: query.contains("daily") ? .daily : .reactions, relations: relations, now: now)
+        case ("POST", let path) where path.hasPrefix("/v1/follows/"), ("DELETE", let path) where path.hasPrefix("/v1/follows/"):
+            follow(path: path, delete: method == "DELETE", relations: relations)
+        case ("GET", "/v1/people/suggestions"):
+            (200, #"{"items":[\#(suggestion(negar, "taste")),\#(suggestion(raha, "league")),\#(suggestion(arman, "friends"))]}"#)
         case ("GET", let path) where path.hasPrefix("/v1/users/"):
             (200, profile(username: String(path.dropFirst("/v1/users/".count)), relations: relations))
         case ("GET", "/v1/me/friends"):
@@ -159,12 +176,49 @@ enum DebugFriendsBackend {
         }
     }
 
-    /// A person's page: kian is a friend, so «پیام بده» shows on his page; رها has nothing, آرین asked me, پریا I asked.
+    /// A person's page: kian is a friend, so «پیام بده» shows on his page; رها has nothing, آرین asked me, پریا I asked; پدرام's
+    /// page is private (the lock), نگار's is public with a streak badge.
     private static func profile(username: String, relations: Relations) -> String {
         let state = relations.state(of: username)
         let count = username == "niloofar" ? served.friendsCount : 12
+        let isPrivate = privateUsernames.contains(username)
+        let canSee = !isPrivate || state == .friends
+        let badges = canSee && ["sara.ghazal", "negar"].contains(username) ? #"["streak7"]"# : "[]"
         return String(person(username).dropLast())
-            + #","friendsCount":\#(count),"friendship":"\#(state.rawValue)","isFriend":\#(state == .friends),"canMessage":\#(state == .friends),"league":{"tier":2},"weekPoints":2640}"#
+            + #","friendsCount":\#(count),"friendship":"\#(state.rawValue)","isFriend":\#(state == .friends),"canMessage":\#(state == .friends),"#
+            + #""league":\#(isPrivate ? "null" : #"{"tier":2}"#),"weekPoints":\#(isPrivate ? "null" : "2640"),"visibility":"\#(isPrivate ? "private" : "public")","#
+            + #""following":\#(relations.isFollowing(username)),"canFollow":\#(canSee),"canSeeActivity":\#(canSee),"badges":\#(badges)}"#
+    }
+
+    /// 409 `private` for a private page that is not a friend's, else done.
+    private static func follow(path: String, delete: Bool, relations: Relations) -> (Int, String) {
+        let username = usernameOf(path, after: "/v1/follows/")
+        if !delete, privateUsernames.contains(username), relations.state(of: username) != .friends { return (409, #"{"error":"private"}"#) }
+        relations.setFollowing(username, !delete)
+        return (204, "")
+    }
+
+    private static func suggestion(_ person: String, _ why: String) -> String {
+        String(person.dropLast()) + #","why":"\#(why)"}"#
+    }
+
+    /// Two likes or reposts and two solved days; a private page's activity is refused to anyone but a friend.
+    private static func activity(username: String, kind: ActivityKind, relations: Relations, now: Date) -> (Int, String) {
+        if privateUsernames.contains(username), relations.state(of: username) != .friends { return (403, #"{"error":"private"}"#) }
+        func day(_ back: Int) -> String { TehranDay(date: now.addingTimeInterval(-Double(back) * 86_400)).key }
+        let items = switch kind {
+        case .reactions:
+            [
+                #"{"type":"like","key":"/hafez/ghazal/sh3#0","at":"\#(iso(now.addingTimeInterval(-86_400)))"}"#,
+                #"{"type":"repost","key":"/hafez/ghazal/sh1#2","at":"\#(iso(now.addingTimeInterval(-3 * 86_400)))"}"#,
+            ]
+        case .daily:
+            [
+                #"{"type":"daily","date":"\#(day(0))","tries":2,"at":"\#(iso(now.addingTimeInterval(-3600)))"}"#,
+                #"{"type":"daily","date":"\#(day(1))","tries":1,"at":"\#(iso(now.addingTimeInterval(-86_400)))"}"#,
+            ]
+        }
+        return (200, #"{"items":[\#(items.joined(separator: ","))],"nextCursor":null}"#)
     }
 
     private static func row(_ rank: Int, _ person: String?, _ points: Int, me: Bool = false) -> String {

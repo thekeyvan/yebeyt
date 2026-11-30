@@ -66,7 +66,7 @@ enum FriendCopy {
 
     static func title(_ action: FriendAction) -> String {
         switch action {
-        case .send: "درخواست دوستی"
+        case .send: "دوستی بخواه"
         case .cancel: "درخواست فرستادی"
         case .accept: "قبول"
         case .reject: "رد"

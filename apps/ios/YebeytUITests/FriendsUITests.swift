@@ -36,7 +36,7 @@ final class FriendsUITests: XCTestCase {
 
         let ask = app.buttons["friend-raha"]
         XCTAssertTrue(ask.waitForExistence(timeout: 10))
-        XCTAssertEqual(ask.label, "درخواست دوستی")
+        XCTAssertEqual(ask.label, "دوستی بخواه")
         ask.tap()
         let sent = NSPredicate(format: "label == %@", "درخواست فرستادی")
         expectation(for: sent, evaluatedWith: ask)
@@ -51,7 +51,7 @@ final class FriendsUITests: XCTestCase {
         let confirm = app.buttons["cancelRequestConfirm"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
-        let again = NSPredicate(format: "label == %@", "درخواست دوستی")
+        let again = NSPredicate(format: "label == %@", "دوستی بخواه")
         expectation(for: again, evaluatedWith: ask)
         waitForExpectations(timeout: 10)
     }
@@ -59,7 +59,7 @@ final class FriendsUITests: XCTestCase {
     @MainActor func testAPersonsPageShowsTheButtonsOfTheirFriendship() {
         let none = launch(["-beytRoute", "person:raha"])
         XCTAssertTrue(none.buttons["person-send"].waitForExistence(timeout: 10))
-        XCTAssertEqual(none.buttons["person-send"].label, "درخواست دوستی")
+        XCTAssertEqual(none.buttons["person-send"].label, "دوستی بخواه")
         none.terminate()
 
         let incoming = launch(["-beytRoute", "person:aryan"])

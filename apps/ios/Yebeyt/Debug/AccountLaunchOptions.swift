@@ -3,12 +3,13 @@ import Foundation
 import os
 
 /// Debug launch arguments of the accounts slice, for simulator screenshots and UI tests:
-/// `-beytOnboarding welcome|taste|game|account|username|friends` starts onboarding at that screen (`account` as after
+/// `-beytOnboarding welcome|taste|game|account|username|visibility|friends` starts onboarding at that screen (`account` as after
 /// a won game, with «آفرین! +۵۰»; without the argument a
 /// debug launch skips onboarding; a release build shows it on the first launch), `-beytGate likes|messages` opens
 /// the account gate over the first screen, `-beytSignedIn 1` is a fake sign-in whose server is answered on the
 /// phone (no network), `-beytAPI <url>` points the app at another server, and `-beytFresh 1` also signs out and
-/// forgets the taste and the onboarding flag, and `-beytSyncFails 1` makes the fake server refuse the divan.
+/// forgets the taste and the onboarding flag, `-beytSyncFails 1` makes the fake server refuse the divan, and
+/// `-beytVisibility public|private` is the fake account's page (public without it; `private` shows the one-time card on the من tab).
 struct AccountLaunchOptions {
     let onboarding: OnboardingStep?
     let gate: AccountFeature?
@@ -25,6 +26,8 @@ struct AccountLaunchOptions {
     let feedbackFails: String?
     /// `-beytEmpty <BoardName>`: the fake server answers as that board needs.
     let empty: EmptyBoard?
+    /// `-beytVisibility public|private`: the page of the fake signed-in person.
+    let visibility: ProfileVisibility
 
     init(_ values: [String: Any]) {
         onboarding = (values["beytOnboarding"] as? String).flatMap(OnboardingStep.init(rawValue:))
@@ -37,6 +40,7 @@ struct AccountLaunchOptions {
         feedbackStub = values["beytFeedback"] != nil || feedbackFails != nil
         playStub = Self.flag(values["beytPlayStub"])
         empty = EmptyBoard(values)
+        visibility = (values["beytVisibility"] as? String).flatMap(ProfileVisibility.init(rawValue:)) ?? .public
     }
 
     private static func flag(_ value: Any?) -> Bool {
@@ -51,7 +55,7 @@ struct AccountLaunchOptions {
     static let debugUser = APIUser(
         id: "00000000-0000-0000-0000-000000000001", username: "niloofar", displayName: nil,
         usernameChangedAt: nil, createdAt: "2026-11-23T08:00:00.000Z", providers: [.apple],
-        email: "niloofar@example.com", newsOptIn: false
+        email: "niloofar@example.com", newsOptIn: false, visibility: .public
     )
 
     /// The client: the real server, `-beytAPI`, or with `-beytSignedIn` a stand-in on the phone.
@@ -60,6 +64,7 @@ struct AccountLaunchOptions {
             DebugBackend.failsSync = syncFails
             DebugBackend.feedbackFails = feedbackFails
             DebugBackend.empty = empty
+            DebugBackend.visibility.withLock { $0 = visibility }
             let configuration = URLSessionConfiguration.ephemeral
             configuration.protocolClasses = [DebugBackend.self]
             return API.configured(override: api, session: URLSession(configuration: configuration))
@@ -88,6 +93,9 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
     /// Set once at launch (`-beytEmpty`), before any request.
     nonisolated(unsafe) static var empty: EmptyBoard?
 
+    /// The fake person's page (`-beytVisibility`, then `PUT /v1/me/visibility`).
+    static let visibility = OSAllocatedUnfairLock(initialState: ProfileVisibility.public)
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
@@ -114,6 +122,8 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         case (_, "/v1/me/divan"): (200, #"{"items":[]}"#)
         case (_, "/v1/me/privacy"): (200, Self.privacyJSON)
         case ("PUT", "/v1/me/avatar"): (200, Self.userJSON)
+        case ("PUT", "/v1/me/visibility"): (200, Self.setVisibility(Self.bodyOf(request)))
+        case ("PUT", "/v1/me/taste"): (204, "")
         case ("PUT", "/v1/me/news"): (200, Self.setNews(Self.bodyOf(request)))
         case ("DELETE", "/v1/me"): (204, "")
         case (_, "/v1/poets/pictures"): (200, "[]")
@@ -130,13 +140,20 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         client?.urlProtocolDidFinishLoading(self)
     }
 
-    private static let privacyJSON = #"{"keptVisibility":"friends","dailyVisibility":"friends","showOnline":true,"inGlobalLeaderboard":false,"messagesFrom":"friends","gameInvitesFrom":"all","allowReposts":true}"#
+    private static let privacyJSON = #"{"keptVisibility":"friends","dailyVisibility":"friends","keptAudience":"friends","dailyAudience":"friends","reactionsAudience":"friends","findableByEmail":true,"showOnline":true,"inGlobalLeaderboard":false,"messagesFrom":"friends","gameInvitesFrom":"all","allowReposts":true}"#
 
     /// The news choice, kept for the run (`PUT /v1/me/news`), so a reopened screen still has it.
     private static let newsOptInLock = OSAllocatedUnfairLock(initialState: false)
 
     private static var userJSON: String {
-        #"{"id":"00000000-0000-0000-0000-000000000001","username":"niloofar","displayName":null,"usernameChangedAt":null,"createdAt":"2026-11-23T08:00:00.000Z","providers":["apple"],"email":"niloofar@example.com","newsOptIn":\#(newsOptInLock.withLock { $0 })}"#
+        #"{"id":"00000000-0000-0000-0000-000000000001","username":"niloofar","displayName":null,"usernameChangedAt":null,"createdAt":"2026-11-23T08:00:00.000Z","providers":["apple"],"email":"niloofar@example.com","visibility":"\#(visibility.withLock { $0 }.rawValue)","newsOptIn":\#(newsOptInLock.withLock { $0 })}"#
+    }
+
+    private static func setVisibility(_ body: Data) -> String {
+        if let value = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["visibility"] as? String, let new = ProfileVisibility(rawValue: value) {
+            visibility.withLock { $0 = new }
+        }
+        return userJSON
     }
 
     private static func setNews(_ body: Data) -> String {

@@ -102,7 +102,26 @@ extension API {
         try await call("GET", "/v1/leaderboard/global", query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [], token: token)
     }
 
+    /// The first page (no `cursor`) asks for the fill-up of suggested items too.
     func feed(cursor: String?, token: String) async throws -> Feed {
-        try await call("GET", "/v1/feed", query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [], token: token)
+        try await call("GET", "/v1/feed", query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [URLQueryItem(name: "suggest", value: "1")], token: token)
+    }
+
+    // MARK: Follows
+
+    /// Follows or stops following. 409 `private`: their page is private and we are not friends.
+    func setFollowing(_ on: Bool, username: String, token: String) async throws {
+        try await send(on ? "POST" : "DELETE", "/v1/follows/\(username)", token: token)
+    }
+
+    func suggestions(token: String) async throws -> [PersonSuggestion] {
+        let found: PersonSuggestions = try await call("GET", "/v1/people/suggestions", token: token)
+        return found.items
+    }
+
+    /// What a person shows on their page. 403 `private`: they don't show it to me.
+    func activity(username: String, kind: ActivityKind, cursor: String?, token: String) async throws -> ActivityPage {
+        let query = [URLQueryItem(name: "kind", value: kind.rawValue)] + (cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [])
+        return try await call("GET", "/v1/users/\(username)/activity", query: query, token: token)
     }
 }

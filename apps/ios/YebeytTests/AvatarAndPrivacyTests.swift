@@ -259,7 +259,7 @@ struct PrivacyTests {
         var defaults: UserDefaults
     }
 
-    private func fixture(signedIn: Bool, remote: String = #"{"keptVisibility":"me","dailyVisibility":"friends","showOnline":false,"inGlobalLeaderboard":true,"messagesFrom":"all","gameInvitesFrom":"friends","allowReposts":false}"#) -> Fixture {
+    private func fixture(signedIn: Bool, remote: String = #"{"keptVisibility":"me","dailyVisibility":"friends","keptAudience":"me","dailyAudience":"everyone","reactionsAudience":"friends","findableByEmail":false,"showOnline":false,"inGlobalLeaderboard":true,"messagesFrom":"all","gameInvitesFrom":"friends","allowReposts":false}"#) -> Fixture {
         let keychain = KeychainStore(service: "com.yebeyt.tests.\(UUID().uuidString)")
         if signedIn { keychain.write("r0") }
         let stub = StubServer { request in
@@ -275,8 +275,10 @@ struct PrivacyTests {
 
     @Test func theDefaultsAreTheBoardsSelection() {
         let settings = PrivacySettings()
-        #expect(settings.keptVisibility == .friends)
-        #expect(settings.dailyVisibility == .friends)
+        #expect(settings.keptAudience == .friends)
+        #expect(settings.dailyAudience == .friends)
+        #expect(settings.reactionsAudience == .friends)
+        #expect(settings.findableByEmail)
         #expect(settings.showOnline)
         #expect(!settings.inGlobalLeaderboard)
         #expect(settings.messagesFrom == .friends)
@@ -286,11 +288,11 @@ struct PrivacyTests {
 
     @Test func aChangeIsKeptOnThePhoneAndSurvivesARestart() {
         let f = fixture(signedIn: false)
-        f.store.set(\.keptVisibility, to: .me)
+        f.store.set(\.keptAudience, to: .me)
         f.store.set(\.showOnline, to: false)
-        #expect(f.store.settings.keptVisibility == .me)
+        #expect(f.store.settings.keptAudience == .me)
         let reopened = PrivacyStore(session: Session(api: f.stub.api, store: f.keychain), defaults: f.defaults)
-        #expect(reopened.settings.keptVisibility == .me)
+        #expect(reopened.settings.keptAudience == .me)
         #expect(!reopened.settings.showOnline)
         #expect(reopened.settings.messagesFrom == .friends)
         #expect(f.stub.requests.isEmpty)  // a guest sends nothing
@@ -316,7 +318,7 @@ struct PrivacyTests {
         defer { f.keychain.delete() }
         await f.store.refresh()
         #expect(f.store.settings == PrivacySettings(
-            keptVisibility: .me, dailyVisibility: .friends, showOnline: false, inGlobalLeaderboard: true,
+            keptAudience: .me, dailyAudience: .everyone, reactionsAudience: .friends, findableByEmail: false, showOnline: false, inGlobalLeaderboard: true,
             messagesFrom: .all, gameInvitesFrom: .friends, allowReposts: false
         ))
         #expect(f.stub.requests(to: "/v1/me/privacy").first?.method == "GET")
@@ -339,13 +341,13 @@ struct PrivacyTests {
     @Test func changesNotYetReceivedAreKeptSentFirstAndNotOverwrittenByTheServer() async throws {
         let f = fixture(signedIn: true)
         defer { f.keychain.delete() }
-        let remote = #"{"keptVisibility":"friends","dailyVisibility":"me","showOnline":true,"inGlobalLeaderboard":false,"messagesFrom":"friends","gameInvitesFrom":"all","allowReposts":true}"#
+        let remote = #"{"keptAudience":"friends","dailyAudience":"me","reactionsAudience":"friends","findableByEmail":true,"showOnline":true,"inGlobalLeaderboard":false,"messagesFrom":"friends","gameInvitesFrom":"all","allowReposts":true}"#
         f.stub.respond { _ in .offline }
-        f.store.set(\.keptVisibility, to: .me)
+        f.store.set(\.keptAudience, to: .me)
         f.store.set(\.showOnline, to: false)
         await f.store.refresh()
         #expect(f.store.hasUnsentChanges)
-        #expect(f.store.settings.keptVisibility == .me && !f.store.settings.showOnline)  // the server's values are not taken
+        #expect(f.store.settings.keptAudience == .me && !f.store.settings.showOnline)  // the server's values are not taken
         // The unsent changes survive a restart.
         let restarted = PrivacyStore(session: Session(api: f.stub.api, store: f.keychain), defaults: f.defaults)
         #expect(restarted.hasUnsentChanges)
@@ -361,9 +363,34 @@ struct PrivacyTests {
         let calls = f.stub.requests(to: "/v1/me/privacy").map(\.method)
         #expect(Array(calls.suffix(2)) == ["PUT", "GET"])
         let put = try #require(f.stub.requests(to: "/v1/me/privacy").last { $0.method == "PUT" })
-        #expect(put.json.count == 2 && put.json["keptVisibility"] as? String == "me" && put.json["showOnline"] as? Bool == false)
+        #expect(put.json.count == 2 && put.json["keptAudience"] as? String == "me" && put.json["showOnline"] as? Bool == false)
         #expect(!restarted.hasUnsentChanges)
-        #expect(restarted.settings.dailyVisibility == .me)  // from the server
+        #expect(restarted.settings.dailyAudience == .me)  // from the server
+    }
+
+    @Test func aServerThatSendsOnlyTheOlderFieldsIsReadFromThem() throws {
+        let old = #"{"keptVisibility":"me","dailyVisibility":"friends","showOnline":false,"inGlobalLeaderboard":true,"messagesFrom":"all","gameInvitesFrom":"friends","allowReposts":false}"#
+        let settings = try JSONDecoder().decode(PrivacySettings.self, from: Data(old.utf8))
+        #expect(settings.keptAudience == .me && settings.dailyAudience == .friends)
+        #expect(settings.reactionsAudience == .me)  // likes followed the divan before the split
+        #expect(settings.findableByEmail && !settings.showOnline)
+        let empty = try JSONDecoder().decode(PrivacySettings.self, from: Data(#"{}"#.utf8))
+        #expect(empty == PrivacySettings())
+    }
+
+    @Test func theThreeWayRowsAreSentAsTheNewFieldsAndNeverAsTheOlderOnes() throws {
+        var new = PrivacySettings()
+        new.keptAudience = .everyone
+        new.dailyAudience = .me
+        new.reactionsAudience = .everyone
+        new.findableByEmail = false
+        let patch = PrivacyPatch(from: PrivacySettings(), to: new)
+        let sent = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(patch)) as? [String: Any])
+        #expect(sent as? [String: AnyHashable] == ["keptAudience": "everyone", "dailyAudience": "me", "reactionsAudience": "everyone", "findableByEmail": false])
+        #expect(sent["keptVisibility"] == nil && sent["dailyVisibility"] == nil)
+        // What the phone keeps never writes the older fields either.
+        let saved = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(new)) as? [String: Any])
+        #expect(saved["keptVisibility"] == nil && saved["dailyVisibility"] == nil && saved["reactionsAudience"] as? String == "everyone")
     }
 
     @Test func aFieldChangedAgainWhileItWasBeingSentStaysUnsent() {

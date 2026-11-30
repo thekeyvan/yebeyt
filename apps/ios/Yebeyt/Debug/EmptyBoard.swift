@@ -108,6 +108,13 @@ enum EmptyBoard: String, CaseIterable {
         defaults.set(try? JSONEncoder().encode(settings), forKey: PrivacyStore.defaultsKey)
     }
 
+    /// A feed with nothing from friends or follows, and one item of a stranger added to fill it up (tagged «پیشنهاد»).
+    private static var suggestedFeed: String {
+        let kian = #"{"username":"kian_k","displayName":"کیان","avatar":null}"#
+        let at = ServerTime.string(from: .now.addingTimeInterval(-3600))
+        return #"{"items":[{"type":"repost","user":\#(kian),"key":"/hafez/ghazal/sh3#0","at":"\#(at)","suggested":true}],"nextCursor":null}"#
+    }
+
     /// What the fake server answers instead of its usual answer, nil to answer as usual.
     func answer(method: String = "GET", path: String) -> (Int, String)? {
         let week = #""week":"2026-W47""#
@@ -123,7 +130,7 @@ enum EmptyBoard: String, CaseIterable {
         case (.requests, "/v1/me/friend-requests"): return (200, #"{"items":[],"nextCursor":null}"#)
         case (.friends, "/v1/me/friends"): return (200, #"{"items":[],"nextCursor":null}"#)
         case (.inbox, "/v1/conversations") where method == "GET": return (200, #"{"items":[],"nextCursor":null}"#)
-        case (.homeFriends, "/v1/feed"): return (200, #"{"items":[],"nextCursor":null}"#)
+        case (.homeFriends, "/v1/feed"): return (200, Self.suggestedFeed)
         case (.boardNoPoints, "/v1/leaderboard/league"):
             return (200, #"{\#(week),"tier":0,"endsAt":"2026-12-05T20:30:00.000Z","rows":[],"promoteCount":5,"demoteCount":5}"#)
         case (.boardNoFriends, "/v1/leaderboard/friends"):

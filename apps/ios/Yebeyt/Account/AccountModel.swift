@@ -3,7 +3,7 @@ import Observation
 
 /// What needs an account: the first use of it shows the account gate.
 enum AccountFeature: String, Sendable {
-    case likes, messages, invite, profile, leaderboard, games
+    case likes, messages, invite, profile, leaderboard, games, follow
 
     /// Fits «برای … یه حساب لازمه».
     var title: String {
@@ -14,6 +14,7 @@ enum AccountFeature: String, Sendable {
         case .profile: "همگام کردن دیوان و امتیازهات"
         case .leaderboard: "دیدن رده‌بندی"
         case .games: "مشاعره با دوستات"
+        case .follow: "دنبال کردن آدم‌ها و دیدن تازه‌هاشون"
         }
     }
 }
@@ -43,13 +44,16 @@ final class AccountModel {
     private(set) var isSigningIn = false
     @ObservationIgnored private let credentials: CredentialSource
     @ObservationIgnored private let stats: GameStats
+    /// What was picked in onboarding: sent once an account exists, to suggest people with the same taste.
+    @ObservationIgnored private let taste: Taste?
     @ObservationIgnored private var pending: (@MainActor () -> Void)?
     @ObservationIgnored private var isLookingUp = false
 
-    init(session: Session, stats: GameStats, credentials: CredentialSource = SystemCredentialSource()) {
+    init(session: Session, stats: GameStats, credentials: CredentialSource = SystemCredentialSource(), taste: Taste? = nil) {
         self.session = session
         self.stats = stats
         self.credentials = credentials
+        self.taste = taste
     }
 
     var isSignedIn: Bool { session.isSignedIn }
@@ -127,6 +131,7 @@ final class AccountModel {
             self.provider = provider
             providerName = result.name
             if stats.claim(for: signedIn.user.id) { await carryOverProgress() }  // another account's points are not carried over
+            await sendTaste()
             return .signedIn(needsUsername: signedIn.user.username == nil)
         } catch SignInError.canceled {
             return .canceled
@@ -167,6 +172,26 @@ final class AccountModel {
         } catch {
             return APIError.badResponse.persianMessage
         }
+    }
+
+    /// «صفحه‌ی من»: makes the page public or private (onboarding and the privacy screen). Returns the line to show when it failed.
+    func setVisibility(_ visibility: ProfileVisibility) async -> String? {
+        let api = session.api
+        do {
+            session.update(user: try await session.authorized { try await api.setVisibility(visibility, token: $0) })
+            return nil
+        } catch {
+            return FeedbackLog.shared.shown(error as? APIError ?? .badResponse)
+        }
+    }
+
+    /// The taste picked before there was an account goes to the server (a failure is not shown: it only helps suggestions).
+    private func sendTaste() async {
+        guard let taste, !taste.isEmpty else { return }
+        let poets = taste.poets.sorted()
+        let moods = taste.moods.map(\.rawValue).sorted()
+        let api = session.api
+        try? await session.authorized { try await api.setTaste(poets: poets, moods: moods, token: $0) }
     }
 
     /// Guest progress is merged into the account (the server keeps the larger values, so repeating is harmless).

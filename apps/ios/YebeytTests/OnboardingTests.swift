@@ -16,7 +16,7 @@ struct OnboardingTests {
             seen.append(step)
             if step == .username { onboarding.next() } else if step == .account { onboarding.signedIn(needsUsername: true) } else { onboarding.next() }
         }
-        #expect(seen == [.welcome, .taste, .game, .account, .username, .friends])
+        #expect(seen == [.welcome, .taste, .game, .account, .username, .visibility, .friends])
         #expect(!onboarding.isRunning)
         #expect(defaults.bool(forKey: OnboardingModel.doneKey))
     }
@@ -46,6 +46,8 @@ struct OnboardingTests {
         let onboarding = model(start: .account)
         onboarding.signedIn(needsUsername: true)
         #expect(onboarding.step == .username)
+        onboarding.next()
+        #expect(onboarding.step == .visibility)
         onboarding.next()
         #expect(onboarding.step == .friends)
         onboarding.finish()
@@ -96,9 +98,9 @@ struct OnboardingTests {
         #expect(OnboardingModel.firstLaunchStep(defaults: defaults) == nil)
     }
 
-    @Test func theBarCoversTasteGameAndAccountOnly() {
-        #expect(OnboardingStep.allCases.map(\.barIndex) == [nil, 0, 1, 2, nil, nil])
-        #expect(OnbTopBar.labels == ["سلیقه", "اولین بازی", "حساب"])
+    @Test func theBarCoversTasteGameAccountAndPage() {
+        #expect(OnboardingStep.allCases.map(\.barIndex) == [nil, 0, 1, 2, nil, 3, nil])
+        #expect(OnbTopBar.labels == ["سلیقه", "اولین بازی", "حساب", "صفحه‌ت"])
     }
 }
 

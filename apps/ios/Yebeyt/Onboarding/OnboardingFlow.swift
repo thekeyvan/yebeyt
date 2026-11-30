@@ -13,6 +13,7 @@ struct OnboardingFlow: View {
             case .game: OnbGameView()
             case .account: OnbAccountView()
             case .username: UsernameStep(account: account, onSaved: { onboarding.next() })
+            case .visibility: OnbVisibilityView()
             case .friends: OnbFriendsView()
             case nil: EmptyView()
             }

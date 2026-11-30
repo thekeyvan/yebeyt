@@ -24,6 +24,16 @@ enum FeedText {
         return day == today.previous ? "دیروز" : day.shortLine
     }
 
+    /// What a line of someone's page says: «پسندید · دیروز», «بازنشر کرد · ۳ روز پیش», «معمای امروز رو با ۲ فرصت حل کرد».
+    static func activityLine(_ item: ActivityItem, now: Date = .now) -> String {
+        let when = relativeTime(item.at, now: now)
+        switch item.type {
+        case .like: return "پسندید · \(when)"
+        case .repost: return "بازنشر کرد · \(when)"
+        case .daily: return "معمای \(dailyDay(item.date, now: now)) رو با \(PersianDigits.string(item.tries ?? 1)) فرصت حل کرد"
+        }
+    }
+
     /// «تو هم» is for today's puzzle only.
     static func isTodaysDaily(_ item: FeedItem, now: Date = .now) -> Bool {
         item.type == .daily && TehranDay(key: item.date ?? "") == TehranDay(date: now)

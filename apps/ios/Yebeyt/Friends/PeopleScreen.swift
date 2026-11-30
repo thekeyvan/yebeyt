@@ -13,18 +13,21 @@ struct PeopleScreen: View {
 private struct PeopleScreenBody: View {
     @Environment(AppModel.self) private var app
     @State private var model: PeopleSearchModel
+    @State private var suggestions: SuggestionsModel
     @State private var text = ""
     @State private var toast: String?
     @FocusState private var focused: Bool
 
     init(session: Session, center: MessagesCenter) {
         _model = State(initialValue: PeopleSearchModel(session: session, center: center))
+        _suggestions = State(initialValue: SuggestionsModel(session: session))
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PeopleSearchSection(model: model, text: $text, opens: true, toast: $toast, focus: $focused)
+                if PeopleSearchModel.normalized(text).isEmpty { PeopleStart(model: suggestions, toast: $toast) }
             }
             .padding(.horizontal, 18)
             .padding(.top, 6)
@@ -36,6 +39,7 @@ private struct PeopleScreenBody: View {
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
         .toast($toast)
+        .task { await suggestions.load() }
         .task {
             focused = true
             text = app.peopleStart

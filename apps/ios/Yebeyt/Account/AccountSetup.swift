@@ -17,7 +17,9 @@ struct AccountSetup {
         let options = AccountLaunchOptions.fromProcess
         if options.fresh { Self.forgetEverything(in: defaults) }
         let api = options.makeAPI()
-        session = options.signedIn ? Session(api: api, store: KeychainStore(), fake: options.empty?.withoutUsername == true ? AccountLaunchOptions.debugUser.withoutUsername : AccountLaunchOptions.debugUser) : Session(api: api)
+        var fake = options.empty?.withoutUsername == true ? AccountLaunchOptions.debugUser.withoutUsername : AccountLaunchOptions.debugUser
+        fake.visibility = options.visibility
+        session = options.signedIn ? Session(api: api, store: KeychainStore(), fake: fake) : Session(api: api)
         start = options.onboarding
         #else
         let api = API.configured()
@@ -26,9 +28,9 @@ struct AccountSetup {
         session = Session(api: api)
         #endif
         self.session = session
-        account = AccountModel(session: session, stats: stats)
-        pictures = PoetPictures(api: session.api)
         taste = Taste(defaults: defaults)
+        account = AccountModel(session: session, stats: stats, taste: taste)
+        pictures = PoetPictures(api: session.api)
         #if DEBUG
         onboarding = OnboardingModel(start: start, gameWon: start == .account, defaults: defaults)  // the account screen as drawn: after a win
         #else

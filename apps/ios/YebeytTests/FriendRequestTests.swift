@@ -9,7 +9,7 @@ struct FriendshipStateTests {
         #expect(Friendship.requested.buttons == [.cancel])
         #expect(Friendship.incoming.buttons == [.accept, .reject])
         #expect(Friendship.friends.buttons.isEmpty)  // «دوستین» is a chip, not a button
-        #expect(Friendship.none.buttons.map(FriendCopy.title) == ["درخواست دوستی"])
+        #expect(Friendship.none.buttons.map(FriendCopy.title) == ["دوستی بخواه"])
         #expect(Friendship.requested.buttons.map(FriendCopy.title) == ["درخواست فرستادی"])
         #expect(Friendship.incoming.buttons.map(FriendCopy.title) == ["قبول", "رد"])
         #expect(FriendCopy.friends == "دوستین")

@@ -12,7 +12,7 @@ import Foundation
 /// With `poem:` the reader opens, and `-beytCouplet <n>` (0-based), `-beytMode scroll`, `-beytSheet text`,
 /// `-beytMeaning 1` and `-beytHold <n>` set its state. The من routes `-beytRoute me|divan|privacy|avatar|invite|settings|badges`
 /// open the من tab, with that screen pushed (`me` is the profile), `-beytRoute friends` pushes my friends there, and `-beytSeedDivan 1`
-/// first keeps some sample couplets. `-beytRoute people|people:<text>|person:<username>` open the خونه tab with that screen pushed and `-beytRoute leaderboard`
+/// first keeps some sample couplets. `-beytRoute people|people-start|people:<text>|person:<username>` open the خونه tab with that screen pushed and `-beytRoute leaderboard`
 /// the بازی tab with رده‌بندی (they want `-beytSignedIn 1`). `-beytFresh 1` first forgets what the phone has kept
 /// (reading progress, marks, follows, rejected couplets, game stats). `-beytDailyMissing 1` and `-beytJigsawFails 1` make today's puzzle
 /// and the جورچین round fail to start (their empty states). A `book:` route to a book that isn't there opens «این صفحه پیدا نشد».
@@ -91,6 +91,7 @@ struct LaunchOptions {
             case ("settings", nil): self = .settings
             case ("badges", nil): self = .badges
             case ("people", let text): self = .people(text ?? "")
+            case ("people-start", nil): self = .people("")
             case ("leaderboard", nil): self = .leaderboard
             case ("friends", nil): self = .friends
             case ("fal", nil): self = .fal
@@ -203,7 +204,7 @@ struct LaunchOptions {
     @MainActor static let savedStateKeys = [
         ReaderMarks.defaultsKey, ReaderMarks.divanKey, ReadingProgress.defaultsKey, Follows.defaultsKey, HomeModel.defaultsKey, GameStats.defaultsKey, GameStats.ownerKey, GameStats.claimedKey,
         FalHistory.defaultsKey, PrivacyStore.defaultsKey, PrivacyStore.unsentKey, AvatarStore.defaultsKey, AvatarStore.unsentKey, Achievements.defaultsKey,
-        FeedbackSettings.shakeKey,
+        FeedbackSettings.shakeKey, VisibilityCardSeen.defaultsKey,
     ]
 
     @MainActor static func resetSavedState(in defaults: UserDefaults = .standard) {

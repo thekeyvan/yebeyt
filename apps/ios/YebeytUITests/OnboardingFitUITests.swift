@@ -22,6 +22,7 @@ final class OnboardingFitUITests: XCTestCase {
         Step(name: "game", top: "onbSkip", bottom: ["onbCheck"]),
         Step(name: "account", top: "onbSkip", bottom: ["signInApple", "signInGoogle", "onbNoAccount"], pinnedWhenLarge: ["signInApple", "signInGoogle"]),
         Step(name: "username", top: "displayName", bottom: ["usernameDone"], arguments: ["-beytSignedIn", "1"]),
+        Step(name: "visibility", top: "onbVisibility-public", bottom: ["onbNext"], arguments: ["-beytSignedIn", "1"]),
         Step(name: "friends", top: "onbLater", bottom: ["onbHome"], arguments: ["-beytSignedIn", "1"]),
     ]
 

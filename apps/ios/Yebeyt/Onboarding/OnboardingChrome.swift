@@ -16,16 +16,16 @@ struct OnbButtonStyle: ButtonStyle {
     }
 }
 
-/// «سلیقه · اولین بازی · حساب» and «رد شو» at the end.
+/// «سلیقه · اولین بازی · حساب · صفحه‌ت» and «رد شو» at the end (the last step has none).
 struct OnbTopBar: View {
-    static let labels = ["سلیقه", "اولین بازی", "حساب"]
+    static let labels = ["سلیقه", "اولین بازی", "حساب", "صفحه‌ت"]
     /// A control at the top is 44 pt tall to touch; the screen's header gives that height back from its bottom padding.
     static let tapHeight: CGFloat = 44
     /// What the bar and its labels draw, without the touch area under «رد شو».
     static let drawnHeight: CGFloat = 28
 
     let current: Int
-    let skip: () -> Void
+    var skip: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -42,15 +42,17 @@ struct OnbTopBar: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("مرحله‌ی \(PersianDigits.string(current + 1)) از ۳، \(Self.labels[current])")
-            Button(action: skip) {
-                Text("رد شو").font(.ui(13, weight: .bold)).foregroundStyle(Color(hex: 0x8A8698))
-                    .padding(.top, 5)
-                    .frame(minHeight: Self.tapHeight, alignment: .top)
-                    .contentShape(Rectangle())
+            .accessibilityLabel("مرحله‌ی \(PersianDigits.string(current + 1)) از \(PersianDigits.string(Self.labels.count))، \(Self.labels[current])")
+            if let skip {
+                Button(action: skip) {
+                    Text("رد شو").font(.ui(13, weight: .bold)).foregroundStyle(Color(hex: 0x8A8698))
+                        .padding(.top, 5)
+                        .frame(minHeight: Self.tapHeight, alignment: .top)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("onbSkip")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("onbSkip")
         }
     }
 }

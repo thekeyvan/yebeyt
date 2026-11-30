@@ -83,6 +83,17 @@ struct API: Sendable {
         try await call("PUT", "/v1/me/privacy", body: patch, token: token)
     }
 
+    /// «صفحه‌ی من»: makes the page public or private; answers the user with it.
+    func setVisibility(_ visibility: ProfileVisibility, token: String) async throws -> APIUser {
+        try await call("PUT", "/v1/me/visibility", body: ["visibility": visibility.rawValue], token: token)
+    }
+
+    /// The poets and moods picked in onboarding, so people with the same taste can be suggested.
+    func setTaste(poets: [String], moods: [String], token: String) async throws {
+        struct Body: Encodable { var poets: [String]; var moods: [String] }
+        try await send("PUT", "/v1/me/taste", body: Body(poets: poets, moods: moods), token: token)
+    }
+
     func setAvatar(_ parts: AvatarParts, token: String) async throws -> APIUser {
         try await call("PUT", "/v1/me/avatar", body: parts, token: token)
     }

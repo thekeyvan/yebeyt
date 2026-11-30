@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// The home «دوستات» feed, newest first, a page at a time, with the counts of the couplets on each page.
+/// The home «تازه‌ها» feed (friends, the people followed, and on a quiet day suggested people), newest first, a page at a
+/// time, with the counts of the couplets on each page.
 @MainActor @Observable
 final class FeedModel {
     struct Entry: Identifiable, Equatable {
@@ -16,12 +17,20 @@ final class FeedModel {
     private(set) var loaded = false
     /// The last try to read a page failed: with nothing shown, the card says «نرسید», not «اینجا جای دوستاته».
     private(set) var failed = false
+    /// The people to follow, shown while nothing here comes from friends or follows.
+    let suggestions: SuggestionsModel
     @ObservationIgnored private let session: Session
     @ObservationIgnored private var nextCursor: String?
     @ObservationIgnored private var isLoading = false
 
     init(session: Session) {
         self.session = session
+        suggestions = SuggestionsModel(session: session)
+    }
+
+    /// Nothing comes from friends or the people followed (suggested items don't count): the feed says so and offers people.
+    func followsNobody(hiding blocked: BlockedPeople) -> Bool {
+        loaded && !blocked.visible(entries).contains { !$0.item.suggested }
     }
 
     var hasMore: Bool { nextCursor != nil }
@@ -42,6 +51,7 @@ final class FeedModel {
         entries = page.items.map(Self.entry)
         nextCursor = page.nextCursor
         await loadCounts(for: page.items)
+        if !page.items.contains(where: { !$0.suggested }) { await suggestions.load() }
     }
 
     /// The next page. When everything on it is hidden (the people on it were blocked), the page after it is asked for too, so

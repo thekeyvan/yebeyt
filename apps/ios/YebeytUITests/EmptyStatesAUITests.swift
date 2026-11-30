@@ -24,10 +24,9 @@ final class EmptyStatesAUITests: XCTestCase {
 
     @MainActor func testEmptyHomeFriends() {
         let app = launch("EmptyHomeFriends")
-        let card = app.otherElements["emptyCard"]
-        XCTAssertTrue(card.waitForExistence(timeout: 15))
-        XCTAssertTrue(card.staticTexts["اینجا جای دوستاته"].exists)
-        XCTAssertTrue(card.buttons["پیدا کردن دوست"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["feedFollowsNobody"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["suggestionFollow-negar"].waitForExistence(timeout: 10), "the people to follow")
+        XCTAssertTrue(app.descendants(matching: .any)["feedSuggestedTag"].exists)
         keepScreenshot(app, "EmptyHomeFriends")
     }
 

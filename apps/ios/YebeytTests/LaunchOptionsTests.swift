@@ -236,7 +236,8 @@ struct LaunchOptionsTests {
     }
 
     @Test func onlyTheFeedBoardChangesWhatTheFakeServerAnswers() {
-        #expect(EmptyBoard.homeFriends.answer(path: "/v1/feed")?.1 == #"{"items":[],"nextCursor":null}"#)
+        let feed = EmptyBoard.homeFriends.answer(path: "/v1/feed")?.1 ?? ""
+        #expect(feed.contains(#""suggested":true"#) && !feed.contains(#""suggested":false"#))  // nothing of friends or follows, one suggested item
         #expect(EmptyBoard.homeFriends.answer(path: "/v1/me/friends") == nil)
         #expect(EmptyBoard.offline.answer(path: "/v1/feed") == nil)
     }

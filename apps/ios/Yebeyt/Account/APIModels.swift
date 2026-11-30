@@ -18,6 +18,8 @@ struct APIUser: Codable, Equatable, Sendable {
     var email: String? = nil
     /// Whether the person chose news by email; nil from a server that does not say.
     var newsOptIn: Bool? = nil
+    /// Who sees the page; nil from a server that does not say.
+    var visibility: ProfileVisibility? = nil
 }
 
 /// `Divan` of the contract.
