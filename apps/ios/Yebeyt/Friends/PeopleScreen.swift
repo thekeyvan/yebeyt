@@ -54,6 +54,7 @@ struct PeopleSearchSection: View {
     /// Set to choose someone instead of asking them (the sheet of a new chat).
     var pick: ((FoundPerson) -> Void)?
     @Environment(BlockedPeople.self) private var blocked
+    @Environment(AppModel.self) private var app
     @State private var pending: PendingFriendAction?
 
     var body: some View {
@@ -80,7 +81,21 @@ struct PeopleSearchSection: View {
                 Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).frame(maxWidth: .infinity).padding(.top, 24)
             }
         case .loaded where blocked.visible(model.people).isEmpty:
-            NothingFound()
+            if opens, pick == nil {
+                // Board `EmptyPeopleNone`: nobody has that name, so the way on is to send them the link.
+                EmptyState(
+                    title: "کسی با @\(PeopleSearchModel.normalized(text)) نیست",
+                    message: "نام کاربری رو دقیق بنویس. اگه هنوز نیومده، براش لینک دعوت بفرست.",
+                    action: EmptyAction("لینک دعوت رو بفرست", icon: ArtIcon.link) { app.openInvite() }
+                ) {
+                    EmptyPictures.friends()
+                }
+                .feedbackPrivate()  // it repeats what was typed
+                .padding(.top, 24)
+                .accessibilityIdentifier("peopleNone")
+            } else {
+                NothingFound()
+            }
         default:
             PeopleCard {
                 ForEach(blocked.visible(model.people), id: \.username) { person in

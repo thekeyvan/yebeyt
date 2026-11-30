@@ -14,6 +14,7 @@ struct ProfileScreen: View {
     @Environment(Library.self) private var library
     @Environment(PoetryStore.self) private var poetry
     @State private var divan = DivanModel()
+    @State private var signInError: String?
 
     private var firstKept: [DivanItem] { Array(marks.keptItems.prefix(2)) }
 
@@ -21,9 +22,15 @@ struct ProfileScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 topBar
-                identity
-                statCards
-                badgesCard
+                if session.isSignedIn {
+                    identity
+                    statCards
+                    badgesCard
+                } else {
+                    guestCard
+                    guestStats
+                    if hasBadge { badgesCard }
+                }
                 divanSection
             }
             .padding(.horizontal, 18)
@@ -81,22 +88,18 @@ struct ProfileScreen: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(.title(28)).foregroundStyle(Tokens.Colors.ink).lineLimit(1)
                     .accessibilityIdentifier("profileName")
-                if session.isSignedIn {
-                    if let username = session.user?.username {
-                        HStack(spacing: 4) {
-                            Text("@\(username)").environment(\.layoutDirection, .leftToRight)
-                                .accessibilityIdentifier("profileUsername")
-                            if let friends = myStats.friendsCount {
-                                Text("·")
-                                Button { model.mePath.append(.friends) } label: { Text("\(PersianDigits.string(friends)) دوست") }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("profileFriends")
-                            }
+                if let username = session.user?.username {
+                    HStack(spacing: 4) {
+                        Text("@\(username)").environment(\.layoutDirection, .leftToRight)
+                            .accessibilityIdentifier("profileUsername")
+                        if let friends = myStats.friendsCount {
+                            Text("·")
+                            Button { model.mePath.append(.friends) } label: { Text("\(PersianDigits.string(friends)) دوست") }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("profileFriends")
                         }
-                        .font(.ui(13)).foregroundStyle(Tokens.Colors.muted)
                     }
-                } else {
-                    signInButton
+                    .font(.ui(13)).foregroundStyle(Tokens.Colors.muted)
                 }
                 if let poet = favouritePoet {
                     Text("شاعرِ محبوب: \(poet)")
@@ -112,19 +115,52 @@ struct ProfileScreen: View {
     }
 
     private var name: String {
-        guard session.isSignedIn else { return "مهمان" }
-        return session.user?.displayName ?? account.providerName ?? session.user?.username ?? "من"
+        session.user?.displayName ?? account.providerName ?? session.user?.username ?? "من"
     }
 
-    private var signInButton: some View {
-        Button { account.require(.profile) {} } label: {
-            Text("ورود").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.white)
-                .padding(.horizontal, 18).padding(.vertical, 5)
-                .background(Capsule().fill(Tokens.Colors.lapis))
+    // MARK: Guest
+
+    /// Someone with no account (board `EmptyProfileGuest`): what stays on this phone, and the two ways in.
+    private var guestCard: some View {
+        VStack(spacing: 8) {
+            ArtSlot(width: 84, height: 84, radius: 42, text: "؟").accessibilityHidden(true)
+            Text("مهمان").font(.title(24)).foregroundStyle(Tokens.Colors.ink).padding(.top, 4)
+                .accessibilityIdentifier("profileName")
+            Text("امتیاز، رشته و دیوانت فعلاً فقط روی همین گوشیه.\nبا یه حساب، روی هر گوشی‌ای باهات میاد.")
+                .font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4).multilineTextAlignment(.center)
+            SignInButtons(busy: account.isSigningIn, error: signInError) { provider in
+                signInError = nil
+                Task { signInError = await account.signInFromGate(with: provider) }
+            }
+            .padding(.top, 6)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("profileSignIn")
+        .padding(EdgeInsets(top: 20, leading: 18, bottom: 20, trailing: 18))
+        .frame(maxWidth: .infinity)
+        .meCard(radius: 26, shadow: 0.08)
     }
+
+    private var guestStats: some View {
+        HStack(spacing: 8) {
+            guestStat(PersianDigits.grouped(myStats.points), "امتیاز", quiet: myStats.points == 0)
+            guestStat("\(PersianDigits.string(myStats.streak)) روز", "رشته", quiet: myStats.streak == 0)
+            guestStat(Level.name(points: myStats.points), "سطح", quiet: myStats.points == 0)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func guestStat(_ value: String, _ label: String, quiet: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.title(22)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(quiet ? Color(hex: 0x8A8698) : Tokens.Colors.ink).padding(.top, 3)
+            Text(label).font(.ui(11)).foregroundStyle(Tokens.Colors.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12).padding(.horizontal, 4)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Tokens.Colors.white))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var hasBadge: Bool { MeBadge.all(BadgeProgress(stats: stats, achievements: achievements, reading: reading)).contains(where: \.earned) }
 
     private var favouritePoet: String? {
         FavouritePoet.slug(kept: Array(marks.keys(.kept)), read: Array(reading.finished))
@@ -136,7 +172,7 @@ struct ProfileScreen: View {
     private var statCards: some View {
         VStack(spacing: 8) {
             stats3
-            if myStats.points == 0, !MeBadge.all(BadgeProgress(stats: stats, achievements: achievements, reading: reading)).contains(where: \.earned) {
+            if myStats.points == 0, !hasBadge {
                 Text(NewPlayer.hint).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).accessibilityIdentifier("newPlayerHint")
             }
         }
@@ -203,11 +239,13 @@ struct ProfileScreen: View {
                 }
             }
             if marks.keptItems.isEmpty {
-                Text("هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.")
-                    .font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .meCard(radius: 18, shadow: 0.08)
+                // Board `EmptyProfileGuest` (and the profile of anyone with nothing kept).
+                EmptyStrip(
+                    title: "دیوانت هنوز خالیه", message: "توی هر شعر «نگه دار» رو بزن.",
+                    action: EmptyAction("برو کاوش") { model.select(.explore) }
+                ) {
+                    ArtDisc(size: 46, fill: Tokens.Colors.magenta, border: 3) { ArtGlyph(path: ArtIcon.bookmark, size: 20, width: 0, filled: true) }
+                }
             } else {
                 HStack(spacing: 10) {
                     ForEach(divan.entries.prefix(2)) { entry in

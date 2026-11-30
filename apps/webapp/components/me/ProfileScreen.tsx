@@ -20,6 +20,9 @@ import { MeCard } from "./chrome";
 import { BadgeTile } from "./BadgeSticker";
 import { FaceCircle } from "./FaceCircle";
 import { CoupletPlaceholder } from "../empty/CoupletPlaceholder";
+import { EmptyStrip } from "../empty/EmptyState";
+import { Glyph, icons } from "../empty/art";
+import { SignInButtons } from "../account/SignInButtons";
 import { GearIcon, PencilIcon } from "./icons";
 import { useAvatarParts } from "./useAvatarParts";
 import { useBadges } from "./useBadges";
@@ -34,6 +37,8 @@ export function ProfileScreen() {
 function Profile({ services }: { services: Services }) {
   const router = useRouter();
   const account = useAccount();
+  const status = useStore(services.session)?.status;
+  const badges = useBadges(services);
   return (
     <Screen
       header={
@@ -54,9 +59,19 @@ function Profile({ services }: { services: Services }) {
       }
     >
       <div className="flex flex-col gap-4">
-        <Identity services={services} />
-        <StatCards services={services} />
-        <BadgesCard services={services} />
+        {status === "guest" ? (
+          <>
+            <GuestCard services={services} />
+            <GuestStats />
+            {badges.some((badge) => badge.earned) && <BadgesCard services={services} />}
+          </>
+        ) : (
+          <>
+            <Identity services={services} />
+            <StatCards services={services} />
+            <BadgesCard services={services} />
+          </>
+        )}
         <DivanPreview />
       </div>
     </Screen>
@@ -64,7 +79,6 @@ function Profile({ services }: { services: Services }) {
 }
 
 function Identity({ services }: { services: Services }) {
-  const account = useAccount();
   const { status, user } = useStore(services.session) ?? { status: "loading" };
   const parts = useAvatarParts(services);
   const marks = useMarks();
@@ -104,11 +118,6 @@ function Identity({ services }: { services: Services }) {
               </>
             )}
           </p>
-        )}
-        {!signedIn && status !== "loading" && (
-          <button type="button" data-testid="profile-sign-in" onClick={() => account.require("profile")} className="rounded-full bg-lapis px-[18px] py-[5px] text-[13px] font-bold text-white">
-            ورود
-          </button>
         )}
         {poet && (
           <p data-testid="favourite-poet" className="mt-0.5 rounded-full bg-white px-2.5 py-[3px] text-xs font-bold text-ink">
@@ -164,7 +173,47 @@ function BadgesCard({ services }: { services: Services }) {
   );
 }
 
-const emptyDivan = "هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.";
+/** Someone with no account (board `EmptyProfileGuest`): what stays on this device, and the two ways in. */
+function GuestCard({ services }: { services: Services }) {
+  return (
+    <MeCard data-testid="guest-profile" className="flex flex-col items-center gap-2 rounded-[26px] px-[18px] py-5 text-center shadow-[0_3px_12px_rgba(20,17,43,0.08)]">
+      <Slot84 />
+      <p data-testid="profile-name" className="pt-1 font-title text-2xl leading-[1.3] text-ink">مهمان</p>
+      <p className="text-[13px] leading-[1.7] text-muted">
+        امتیاز، رشته و دیوانت فعلاً فقط روی همین گوشیه.
+        <br />
+        با یه حساب، روی هر گوشی‌ای باهات میاد.
+      </p>
+      <div className="flex w-full max-w-sm flex-col gap-2.5 pt-1.5">
+        <SignInButtons account={services.account} onOutcome={(outcome) => void services.account.afterGate(outcome)} />
+      </div>
+    </MeCard>
+  );
+}
+
+const Slot84 = () => (
+  <span aria-hidden className="grid size-[84px] place-items-center rounded-full border-[3px] border-dashed border-[#C9C5D3] pt-[3px] font-title text-[42px] leading-none text-[#C9C5D3]">
+    ؟
+  </span>
+);
+
+/** The guest's three numbers: white boxes, grey while they are zero (board `EmptyProfileGuest`). */
+function GuestStats() {
+  const mine = useMyStats();
+  const box = (value: string, label: string, quiet: boolean, testId: string) => (
+    <div data-testid={testId} className="flex flex-1 flex-col items-center gap-0.5 rounded-[18px] bg-white px-1 py-3">
+      <span className={`max-w-full truncate pt-[3px] font-title text-[22px] leading-[1.3] ${quiet ? "text-[#8A8698]" : "text-ink"}`}>{value}</span>
+      <span className="text-[11px] text-muted">{label}</span>
+    </div>
+  );
+  return (
+    <div className="flex gap-2">
+      {box(persianDigits(mine.points, { grouped: true }), "امتیاز", mine.points === 0, "stat-points")}
+      {box(`${persianDigits(mine.streak)} روز`, "رشته", mine.streak === 0, "stat-streak")}
+      {box(levelName(mine.points), "سطح", mine.points === 0, "stat-level")}
+    </div>
+  );
+}
 
 function DivanPreview() {
   const marks = useMarks();
@@ -186,7 +235,12 @@ function DivanPreview() {
         )}
       </div>
       {kept.length === 0 ? (
-        <MeCard className="rounded-[18px] p-3.5 text-[13px] leading-[1.9] text-muted">{emptyDivan}</MeCard>
+        <EmptyStrip
+          icon={<span className="grid size-[46px] place-items-center rounded-full border-[3px] border-white bg-magenta shadow-[0_3px_10px_rgba(20,17,43,0.18)]"><Glyph path={icons.bookmark} size={20} width={0} filled /></span>}
+          title="دیوانت هنوز خالیه"
+          message="توی هر شعر «نگه دار» رو بزن."
+          action={{ label: "برو کاوش", href: "/explore" }}
+        />
       ) : (
         <div className="flex gap-2.5">
           {entries.map((entry) => (

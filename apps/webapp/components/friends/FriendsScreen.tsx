@@ -9,7 +9,9 @@ import { GuestCard, useDeclined } from "../account/GuestCard";
 import { ScreenHeader } from "../library/chrome";
 import { WithServices } from "../me/WithServices";
 import { Screen } from "../shell/Screen";
-import { Busy, Note } from "./chrome";
+import { Busy } from "./chrome";
+import { EmptyState } from "../empty/EmptyState";
+import { FriendsArt, initialOf } from "../empty/art";
 import { PeopleCard, PersonRow } from "./PersonRow";
 import { useEndOfList } from "./useEndOfList";
 import { LoadFailed, offlineLine } from "../empty/OfflineState";
@@ -48,9 +50,16 @@ function Friends({ services }: { services: Services }) {
         ) : phase.kind === "failed" ? (
           <LoadFailed phase={phase} offlineMessage={offlineLine("دوستات")} retry={() => void model.load()} />
         ) : visible.length === 0 ? (
-          <Note testId="no-friends" top="pt-8">
-            هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.
-          </Note>
+          <div data-testid="no-friends">
+            <EmptyState
+              className="pt-6"
+              picture={<FriendsArt initial={initialOf(services.session.user?.displayName ?? services.session.user?.username)} />}
+              title="هنوز دوستی نداری"
+              message="با دوستات مشاعره کن، دیوان مشترک بساز و توی رده‌بندی با هم مسابقه بدید."
+              action={{ label: "پیدا کردن دوست", href: "/people" }}
+              link={{ label: "دعوت با لینک", href: "/me/invite" }}
+            />
+          </div>
         ) : (
           <PeopleCard>
             {visible.map((person) => (

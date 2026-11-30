@@ -15,6 +15,7 @@ private struct SharedDivanContent: View {
     @Environment(AvatarStore.self) private var avatar
     @Environment(PoetryStore.self) private var store
     @Environment(AppModel.self) private var app
+    @Environment(Session.self) private var session
     @Bindable var model: SharedDivanModel
     @State private var adding = false
     /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
@@ -161,7 +162,16 @@ private struct SharedDivanContent: View {
                 Text(line).font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)
                     .accessibilityIdentifier("sharedDivanChipEmpty")
             } else if model.visibleItems.isEmpty {
-                Text("هنوز بیتی توی این دیوان نیست. با «+» یکی اضافه کن.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)
+                // Board `EmptySharedDivan`.
+                EmptyState(
+                    title: "هنوز بیتی اینجا نیست",
+                    message: "هر بیتی تو یا \(name) بذارید، برای هر دوتون می‌مونه. اگه یکی‌تون بذاره، اون یکی خبردار می‌شه.",
+                    action: EmptyAction("اولین بیت رو بذار", icon: ArtIcon.plus) { adding = true }
+                ) {
+                    EmptyPictures.sharedDivan(initial: EmptyPictures.initial(of: session.user?.displayName ?? session.user?.username), friend: model.other?.avatar)
+                }
+                .frame(maxHeight: .infinity)
+                .accessibilityIdentifier("sharedDivanEmpty")
             } else {
                 ScrollView {
                     LazyVStack(spacing: 12) {

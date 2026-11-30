@@ -26,9 +26,28 @@ enum EmptyBoard: String, CaseIterable {
     case lobbyNoFriends = "EmptyLobbyNoFriends"
     case gamesFriends = "EmptyGamesFriends"
     case challengeGone = "EmptyChallengeGone"
+    case peopleNone = "EmptyPeopleNone"
+    case requests = "EmptyRequests"
+    case friends = "EmptyFriends"
+    case inbox = "EmptyInbox"
+    case inboxGuest = "EmptyInboxGuest"
+    case chatNew = "EmptyChatNew"
+    case sharedDivan = "EmptySharedDivan"
+    case pickerSheet = "EmptyPickerSheet"
+    case divan = "EmptyDivan"
+    case divanNone = "EmptyDivanNone"
+    case divanOffline = "EmptyDivanOffline"
+    case profileGuest = "EmptyProfileGuest"
+    case inviteNoName = "EmptyInviteNoName"
 
     /// The text the board's search field holds.
     static let searchText = "سمرقندو بخارا"
+    /// The name nobody has, for «پیدا کردن دوست».
+    static let missingUsername = "nilou_r"
+    /// The word the divan has no couplet with.
+    static let divanText = "ماه"
+    /// Couplets kept in poems that are not on the phone (the offline divan).
+    static let missingKept = ["/saadi/divan/ghazal/sh12#0", "/saadi/divan/ghazal/sh13#0", "/molana/masnavi/daftar1/sh1#0"]
     /// A poem the phone does not have (its book is not bundled), so it has to come from the network.
     static let missingPoem = "/saadi/divan/ghazal/sh12"
 
@@ -53,6 +72,18 @@ enum EmptyBoard: String, CaseIterable {
         case .lobbyNoFriends: ["beytRoute": "lobby", "beytSignedIn": "1"]
         case .gamesFriends: ["beytTab": "games", "beytSignedIn": "1"]
         case .challengeGone: ["beytRoute": "challenge:7KQ2", "beytSignedIn": "1"]
+        case .peopleNone: ["beytRoute": "people:\(Self.missingUsername)", "beytSignedIn": "1"]
+        case .requests: ["beytRoute": "requests", "beytSignedIn": "1"]
+        case .friends: ["beytRoute": "friends", "beytSignedIn": "1"]
+        case .inbox: ["beytRoute": "inbox", "beytSignedIn": "1"]
+        case .inboxGuest: ["beytTab": "messages", "beytFresh": "1"]
+        case .chatNew, .pickerSheet: ["beytRoute": "chat:sara.ghazal", "beytSignedIn": "1", "beytFresh": "1"]
+        case .sharedDivan: ["beytRoute": "shared:sara.ghazal", "beytSignedIn": "1"]
+        case .divan: ["beytRoute": "divan", "beytFresh": "1"]
+        case .divanNone: ["beytRoute": "divan", "beytSeedDivan": "1"]
+        case .divanOffline: ["beytRoute": "divan", "beytSeedDivan": "1"]
+        case .profileGuest: ["beytTab": "me", "beytFresh": "1"]
+        case .inviteNoName: ["beytRoute": "invite", "beytSignedIn": "1"]
         }
     }
 
@@ -60,6 +91,11 @@ enum EmptyBoard: String, CaseIterable {
     var libraryStart: String { self == .libraryNone ? "شاملو" : "" }
     /// What a section's search field starts with.
     var sectionStart: String { self == .sectionNone ? "کوسه" : "" }
+
+    /// What the divan's search field starts with.
+    var divanStart: String { self == .divanNone ? Self.divanText : "" }
+    /// The signed-in person made up for the board has not chosen a username.
+    var withoutUsername: Bool { self == .inviteNoName }
 
     /// The fake server cannot be reached.
     var serverOffline: Bool { self == .offline }
@@ -73,9 +109,20 @@ enum EmptyBoard: String, CaseIterable {
     }
 
     /// What the fake server answers instead of its usual answer, nil to answer as usual.
-    func answer(path: String) -> (Int, String)? {
+    func answer(method: String = "GET", path: String) -> (Int, String)? {
         let week = #""week":"2026-W47""#
+        let parts = path.split(separator: "/").map(String.init)
+        if method == "GET", parts.count >= 4, parts[1] == "conversations", parts[3] == "messages", self == .chatNew || self == .pickerSheet {
+            return (200, #"{"items":[],"nextBefore":null,"otherReadMessageId":null}"#)
+        }
+        if method == "GET", parts.count == 4, parts[1] == "shared-divans", parts[3] == "items", self == .sharedDivan {
+            return (200, #"{"items":[],"nextCursor":null,"counts":{"total":0,"mine":0,"theirs":0}}"#)
+        }
         switch (self, path) {
+        case (.peopleNone, "/v1/users/search"): return (200, #"{"items":[]}"#)
+        case (.requests, "/v1/me/friend-requests"): return (200, #"{"items":[],"nextCursor":null}"#)
+        case (.friends, "/v1/me/friends"): return (200, #"{"items":[],"nextCursor":null}"#)
+        case (.inbox, "/v1/conversations") where method == "GET": return (200, #"{"items":[],"nextCursor":null}"#)
         case (.homeFriends, "/v1/feed"): return (200, #"{"items":[],"nextCursor":null}"#)
         case (.boardNoPoints, "/v1/leaderboard/league"):
             return (200, #"{\#(week),"tier":0,"endsAt":"2026-12-05T20:30:00.000Z","rows":[],"promoteCount":5,"demoteCount":5}"#)
@@ -91,7 +138,7 @@ enum EmptyBoard: String, CaseIterable {
 
     /// The network of the poetry store: down for a poem that is not on the phone or a recitation, or never answering.
     var poetrySession: URLSession? {
-        guard self == .poemOffline || self == .readerLoading || self == .gameFailed else { return nil }
+        guard self == .poemOffline || self == .readerLoading || self == .gameFailed || self == .divanOffline else { return nil }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [self == .readerLoading ? NeverAnswers.self : NoNetwork.self]
         return URLSession(configuration: configuration)
@@ -105,6 +152,15 @@ enum EmptyBoard: String, CaseIterable {
             stats.record(DailyRecord(tries: [String(puzzle.letters)], outcome: .solved, points: Scoring.daily(solvedOnTry: 1, hints: 0)), on: TehranDay(number: stats.today.number - back))
         }
         stats.record(DailyRecord(tries: [wrong, String(puzzle.letters)], outcome: .solved, points: Scoring.daily(solvedOnTry: 2, hints: 0)), on: stats.today)
+    }
+
+    /// The couplets kept in poems that are not on the phone, on top of the sample divan (the phone cannot get them: `poetrySession`).
+    @MainActor func seed(marks: ReaderMarks) {
+        guard self == .divanOffline else { return }
+        let now = Date.now
+        marks.apply(Self.missingKept.enumerated().map { offset, key in
+            DivanItem(key: key, keptAt: DivanTime.milliseconds(of: now.addingTimeInterval(-Double(offset + 1) * 3600)), removedAt: nil)
+        })
     }
 
     init?(_ values: [String: Any]) {

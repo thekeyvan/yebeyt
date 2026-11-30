@@ -5,6 +5,8 @@ import type { Services } from "../../lib/account/services";
 import { useStore } from "../../lib/library/browser";
 import { inviteLink, inviteMessage, inviteOpener, inviteTones, type InviteTone } from "../../lib/me/invite";
 import { useAccount } from "../account/AccountProvider";
+import { EmptyState } from "../empty/EmptyState";
+import { InviteNoNameArt } from "../empty/art";
 import { Screen } from "../shell/Screen";
 import { Segmented } from "../ui/Segmented";
 import { MeCard, MeHeader } from "./chrome";
@@ -46,6 +48,23 @@ function Invite({ services }: { services: Services }) {
     setTone(next);
     setText(inviteTones.find((item) => item.id === next)!.body);
     setWriting(false);
+  }
+
+  // Signed in, but no username yet: the link can't be made (board `EmptyInviteNoName`).
+  if (state?.user && !username) {
+    return (
+      <Screen header={<MeHeader title="دوستاتو بیار" />}>
+        <div data-testid="invite-no-name">
+          <EmptyState
+            className="pt-6"
+            picture={<InviteNoNameArt />}
+            title="اول یه نام کاربری بساز"
+            message="لینک دعوتت با نام کاربریت ساخته می‌شه، مثل yebeyt.com/i/niloo. دوستات هم با همین پیدات می‌کنن."
+            action={{ label: "نام کاربری بساز", onClick: () => account.require("invite") }}
+          />
+        </div>
+      </Screen>
+    );
   }
 
   return (

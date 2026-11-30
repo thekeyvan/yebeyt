@@ -13,7 +13,9 @@ import { ScreenHeader } from "../library/chrome";
 import { WithServices } from "../me/WithServices";
 import { Screen } from "../shell/Screen";
 import { toast } from "../ui/Toast";
-import { Busy, Note } from "./chrome";
+import { Busy } from "./chrome";
+import { EmptyState } from "../empty/EmptyState";
+import { RequestsArt } from "../empty/art";
 import { FriendButton } from "./FriendControl";
 import { PeopleCard, PersonIdentity } from "./PersonRow";
 import { useFriendAsk } from "./useFriendAsk";
@@ -66,9 +68,9 @@ function Requests({ services }: { services: Services }) {
         ) : (
           <>
             {incoming.length === 0 && outgoing.length === 0 && (
-              <Note testId="no-requests" top="pt-8">
-                {friendCopy.noRequests}
-              </Note>
+              <div data-testid="no-requests">
+                <EmptyState className="pt-6" picture={<RequestsArt />} title="درخواستی نداری" message="وقتی کسی بخواد دوستت بشه، اینجا می‌بینی و یه خبر هم می‌گیری." action={{ label: "پیدا کردن دوست", href: "/people" }} />
+              </div>
             )}
             {incoming.length > 0 && (
               <PeopleCard>

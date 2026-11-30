@@ -63,7 +63,6 @@ enum FriendCopy {
     static let cancelSent = "لغو"
     static let confirmUnfriendButton = "حذف کن"
     static let slowDown = "یه کم بعد دوباره امتحان کن"
-    static let noRequests = "درخواستی نداری."
 
     static func title(_ action: FriendAction) -> String {
         switch action {

@@ -79,6 +79,8 @@ final class AppModel {
     var libraryStart = ""
     /// The text a section's search field starts with (a debug launch can fill it).
     var sectionStart = ""
+    /// The text the divan's search field starts with (a debug launch can fill it).
+    var divanStart = ""
     /// The tab of رده‌بندی that opens first (a debug launch can start on another).
     var leaderboardStart = LeaderboardModel.Tab.league
     #if DEBUG
@@ -131,6 +133,13 @@ final class AppModel {
         game = nil
         homePath = [.people]
         selectedTab = .home
+    }
+
+    /// «دعوت با لینک»: the invite screen on the من tab, whichever tab asked.
+    func openInvite() {
+        game = nil
+        selectedTab = .me
+        mePath = [.invite]
     }
 
     func openReader(_ route: ReaderRoute) {

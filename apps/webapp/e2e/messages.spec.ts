@@ -49,12 +49,12 @@ test.describe("the inbox", () => {
     await expect(page.getByTestId("chat-name")).toHaveText("مهسا");
   });
 
-  test("a guest gets the gate on the tab and on a chat", async ({ page }) => {
+  test("a guest sees why on the tab (no gate), and gets the gate on a chat", async ({ page }) => {
     await openAccountApp(page, "/messages");
-    await expect(gate(page)).toBeVisible();
-    await expect(gate(page)).toContainText("برای پیام دادن به دوستات");
-    await gate(page).getByRole("button", { name: "بعداً" }).click();
     await expect(gate(page)).toHaveCount(0);
+    const card = page.getByTestId("guest-card");
+    await expect(card.getByRole("heading", { name: "پیام‌ها مال دوستاست" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "ادامه با اپل" })).toBeVisible();
     await page.goto(sara);
     await expect(gate(page)).toBeVisible();
   });
@@ -171,7 +171,8 @@ test.describe("a chat", () => {
     await openSignedIn(page, sara);
     await page.getByTestId("quick-couplet").click();
     const picker = page.getByRole("dialog", { name: "بیت بفرست" });
-    await expect(picker).toContainText("دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.");
+    await expect(picker).toContainText("دیوانت هنوز خالیه");
+    await expect(picker.getByTestId("pick-today")).toBeVisible();
     await picker.getByRole("searchbox", { name: "یه تیکه از بیت…" }).fill("اگر آن ترک");
     await picker.getByTestId("pick-/hafez/ghazal/sh3#0").click();
     await picker.getByTestId("picker-note").fill("یاد تو");

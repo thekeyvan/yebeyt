@@ -34,6 +34,12 @@ enum ArtIcon {
     static let mute = "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5"
     static let medal = "M6.5 15a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0zM8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5"
     static let users = "M5.5 8.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 7.8M18.5 14.4A6.5 6.5 0 0 1 21.5 20"
+    static let plus = "M12 5v14M5 12h14"
+    static let wave = "M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4 14.5a1.6 1.6 0 0 1 2.6-1.8L7 13"
+    static let plane = "M21 3L10 14M21 3l-7 18-4-7-7-4z"
+    static let envelope = "M5.5 5.5h13a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5zM3.5 7l8.5 6 8.5-6"
+    static let bookmark = "M6 3.5h12v17l-6-4-6 4z"
+    static let lock = "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3"
     static let link = "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
 }
 
@@ -43,9 +49,11 @@ struct ArtGlyph: View {
     var size: CGFloat = 26
     var color: Color = Tokens.Colors.white
     var width: CGFloat = 2.4
+    /// Filled as well as drawn (the bookmark).
+    var filled = false
 
     var body: some View {
-        LineIcon(shape: SVGShape(d: path), size: size, lineWidth: width, fill: nil).foregroundStyle(color)
+        LineIcon(shape: SVGShape(d: path), size: size, lineWidth: width, fill: filled ? color : nil).foregroundStyle(color)
     }
 }
 
@@ -146,6 +154,24 @@ struct ArtPill: View {
 private extension Text {
     func artLetter(_ size: CGFloat, _ color: Color) -> some View {
         font(.title(size, scaled: false)).foregroundStyle(color).padding(.top, size / 5)
+    }
+}
+
+/// The dotted line the plane of `EmptyPictures.inbox` flies along (a 220×120 box).
+private struct FlightLine: View {
+    var body: some View {
+        FlightPath()
+            .stroke(Color(hex: 0xC9C5D3), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 9]))
+            .frame(width: 220, height: 120)
+    }
+}
+
+private struct FlightPath: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 10, y: 110))
+        path.addCurve(to: CGPoint(x: 200, y: 20), control1: CGPoint(x: 60, y: 40), control2: CGPoint(x: 120, y: 120))
+        return path
     }
 }
 
@@ -326,6 +352,106 @@ enum EmptyPictures {
             ArtSlot(width: 80, height: 30, radius: 10).artPlaced(40, 150)
             ArtSparkle().artPlaced(250, 140)
         }
+    }
+
+    /// Nobody has asked: the waving hand over two empty places.
+    static func requests() -> some View {
+        EmptyArt {
+            ArtDisc(size: 96, fill: Tokens.Colors.amber, border: 6, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.wave, size: 46, color: Tokens.Colors.ink, width: 2.2) }
+                .artPlaced(110, 30, rotate: 8)
+            ArtSlot(width: 110, height: 44, radius: 14).artPlaced(30, 136)
+            ArtSlot(width: 110, height: 44, radius: 14).artPlaced(160, 136)
+            ArtSparkle(color: Tokens.Colors.magenta).artPlaced(54, 40)
+        }
+    }
+
+    /// No chat yet: the plane that flies off along a dotted line, and an envelope waiting.
+    static func inbox() -> some View {
+        EmptyArt {
+            FlightLine().artPlaced(30, 70)
+            ArtDisc(size: 86, fill: Tokens.Colors.magenta, border: 6, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.plane, size: 40, width: 2.6) }
+                .artPlaced(180, 10, rotate: -12)
+            ArtTile(width: 78, height: 58, fill: Tokens.Colors.white, radius: 14) { ArtGlyph(path: ArtIcon.envelope, size: 34, color: Color(hex: 0x8A8698), width: 2.2) }
+                .artPlaced(24, 120, rotate: 6)
+            ArtSparkle().artPlaced(130, 40)
+        }
+    }
+
+    /// The messages tab for a guest: me and a friend with a line of poetry between us, and the plane.
+    static func guestInbox(initial: String?, friend: AvatarParts?) -> some View {
+        EmptyArt(height: 190) {
+            me(size: 76, initial: initial).artPlaced(36, 50, rotate: -6)
+            Face(parts: friend, size: 76, border: 4).artPlaced(188, 50, rotate: 6)
+            ArtWord(text: "الا یا ایها الساقی", fill: Tokens.Colors.white, color: Tokens.Colors.ink, size: 15, shadow: ArtShadow.lifted).artPlaced(96, 18, rotate: -4)
+            ArtDisc(size: 56, fill: Tokens.Colors.lapis, shadow: ArtShadow.lifted) { ArtGlyph(path: ArtIcon.plane, size: 24) }.artPlaced(112, 116)
+            ArtSparkle(size: 16).artPlaced(150, 170)
+        }
+    }
+
+    /// The divan with nothing kept: two empty lines, the magenta bookmark and two words waiting.
+    static func divan() -> some View {
+        EmptyArt {
+            ArtSlot(width: 190, height: 46, radius: 14).artPlaced(54, 44)
+            ArtSlot(width: 150, height: 46, radius: 14).artPlaced(54, 104)
+            bookmarkTile(width: 64, height: 84, radius: 16, border: 5, glyph: 32).artPlaced(196, 16, rotate: 10)
+            ArtWord(text: "دل", fill: Tokens.Colors.fire, size: 19).artPlaced(24, 150, rotate: -8)
+            ArtWord(text: "بیت", fill: Tokens.Colors.white, color: Tokens.Colors.ink, size: 18).artPlaced(92, 160, rotate: 5)
+            ArtSparkle().artPlaced(250, 140)
+        }
+    }
+
+    /// The same, smaller, for the sheet that picks a couplet.
+    static func pickerDivan() -> some View {
+        EmptyArt(height: 116) {
+            ArtSlot(width: 180, height: 40, radius: 12).artPlaced(60, 20)
+            ArtSlot(width: 140, height: 40, radius: 12).artPlaced(60, 70)
+            bookmarkTile(width: 52, height: 68, radius: 14, border: 4, glyph: 26).artPlaced(200, 6, rotate: 10)
+        }
+    }
+
+    /// The divan of two: the bookmark over two empty lines, and the two faces under them.
+    static func sharedDivan(initial: String?, friend: AvatarParts?) -> some View {
+        EmptyArt {
+            ArtSlot(width: 190, height: 46, radius: 14).artPlaced(54, 44)
+            ArtSlot(width: 150, height: 46, radius: 14).artPlaced(54, 104)
+            bookmarkTile(width: 64, height: 84, radius: 16, border: 5, glyph: 32).artPlaced(196, 18, rotate: 10)
+            Face(parts: friend, size: 56, border: 4).artPlaced(20, 140, rotate: -8)
+            me(size: 56, initial: initial).artPlaced(64, 146, rotate: 6)
+            ArtSparkle().artPlaced(250, 150)
+        }
+    }
+
+    /// The invite link whose name is still to be made: «yebeyt.com/i/» and a dashed place, and the lock.
+    static func inviteNoName() -> some View {
+        EmptyArt(height: 180) {
+            ArtTile(width: 220, height: 70, fill: Tokens.Colors.white, radius: 18, border: 5, shadow: ArtShadow.lifted) {
+                HStack(spacing: 4) {
+                    Text("yebeyt.com/i/").font(.ui(16, weight: .bold, scaled: false)).foregroundStyle(Tokens.Colors.ink)
+                    RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0xC9C5D3), style: StrokeStyle(lineWidth: 3, dash: [6, 4])).frame(width: 70, height: 26)
+                }
+            }
+            .artPlaced(40, 50, rotate: -4)
+            ArtDisc(size: 52, fill: Tokens.Colors.amber) { ArtGlyph(path: ArtIcon.lock, size: 22, color: Tokens.Colors.ink) }.artPlaced(222, 24, rotate: 10)
+            ArtSparkle(color: Tokens.Colors.magenta).artPlaced(50, 150)
+            ArtSparkle(color: Tokens.Colors.lapis, size: 16).artPlaced(240, 150)
+        }
+    }
+
+    private static func bookmarkTile(width: CGFloat, height: CGFloat, radius: CGFloat, border: CGFloat, glyph: CGFloat) -> some View {
+        ArtTile(width: width, height: height, fill: Tokens.Colors.magenta, radius: radius, border: border, shadow: ArtShadow.lifted) {
+            ArtGlyph(path: ArtIcon.bookmark, size: glyph, width: 0, filled: true)
+        }
+    }
+
+    /// Someone just became a friend: their face with «تازه دوست شدید» on it.
+    static func newFriend(_ parts: AvatarParts?) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            Face(parts: parts, size: 96, border: 5)
+            ArtPill(text: "تازه دوست شدید", size: 12).rotationEffect(.degrees(-10)).offset(x: -18, y: 6)
+        }
+        .frame(width: 96, height: 96)
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 
     /// The first letter of a name, for `friends` and `lobbyLink`.

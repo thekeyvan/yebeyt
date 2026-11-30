@@ -8,24 +8,22 @@ import { copied } from "./reader";
 const hairOf = (page: Page, where: "tab" | "draft") => (where === "tab" ? tabBar(page) : page.getByTestId("avatar-draft")).locator("path[d^='M47 104']");
 const gate = (page: Page, feature: string) => page.getByRole("dialog", { name: new RegExp(`برای ${feature} یه حساب لازمه`) });
 
-test("a guest's profile: the standard face, «مهمان», «ورود», nothing earned, an empty divan, and the gate for the invite", async ({ page }) => {
+test("a guest's profile: the standard face, «مهمان», the two sign-in buttons, nothing earned (no badges shown), an empty divan, and the gate for the invite", async ({ page }) => {
   await openMe(page);
   await expect(page.getByTestId("profile-name")).toHaveText("مهمان");
-  await expect(page.getByTestId("profile-sign-in")).toBeVisible();
+  await expect(page.getByTestId("guest-profile").getByRole("button", { name: "ادامه با اپل" })).toBeVisible();
   await expect(page.getByTestId("profile-username")).toHaveCount(0);
   await expect(page.getByTestId("stat-level")).toContainText("نوآموز");
   await expect(page.getByTestId("stat-points")).toContainText("۰");
   await expect(page.getByTestId("stat-streak")).toContainText("۰ روز");
-  for (const id of ["streak7", "firstMosh", "hafez", "read100"]) await expect(page.getByTestId(`badge-${id}`)).toHaveAttribute("data-earned", "false");
-  await expect(page.getByText("هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.")).toBeVisible();
+  await expect(page.getByTestId("badge-streak7")).toHaveCount(0);
+  await expect(page.getByTestId("empty-strip")).toContainText("دیوانت هنوز خالیه");
   await expect(hairOf(page, "tab")).toHaveAttribute("fill", "#3B2A2A"); // the tab bar shows the standard face
 
   await page.getByTestId("invite-friends").click();
   await expect(gate(page, "دعوت دوستات")).toBeVisible();
   await page.getByRole("button", { name: "بعداً" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByTestId("profile-sign-in").click();
-  await expect(gate(page, "همگام کردن دیوان و امتیازهات")).toBeVisible();
 });
 
 test("a signed-in profile: the account's name and username, the level, points and streak, the badges, and the first couplets of the divan", async ({ page }) => {
@@ -35,7 +33,7 @@ test("a signed-in profile: the account's name and username, the level, points an
   await openMe(page, "/me", { seed: true });
   await signInFromProfile(page, { displayName: "نیلوفر" });
   await expect(page.getByTestId("profile-name")).toHaveText("نیلوفر");
-  await expect(page.getByTestId("profile-sign-in")).toHaveCount(0);
+  await expect(page.getByTestId("guest-profile")).toHaveCount(0);
   await expect(page.getByTestId("stat-level")).toContainText("غزل‌باز");
   await expect(page.getByTestId("stat-points")).toContainText("۲٬۴۸۰");
   await expect(page.getByTestId("stat-streak")).toContainText("۷ روز");
@@ -72,7 +70,7 @@ test("the divan, seeded: by poet, with the day on every card; taking a couplet o
   await page.getByRole("searchbox").fill("خیام");
   await expect(page.getByTestId(/^divan-couplet-/)).toHaveCount(5);
   await page.getByRole("searchbox").fill("نیست چنین چیزی");
-  await expect(page.getByTestId("nothing-found")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "توی دیوانت «نیست چنین چیزی» نیست" })).toBeVisible();
   await page.getByRole("searchbox").fill("");
 
   // «تازه‌ترین»: one list, newest first.
@@ -96,7 +94,7 @@ test("the divan, seeded: by poet, with the day on every card; taking a couplet o
 
 test("an empty divan says so, and the visibility chip follows the privacy setting", async ({ page }) => {
   await openMe(page, "/me/divan");
-  await expect(page.getByTestId("divan-empty")).toHaveText("هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.");
+  await expect(page.getByTestId("divan-empty").getByRole("heading", { name: "دیوانت هنوز خالیه" })).toBeVisible();
   await page.getByTestId("divan-visibility").click();
   await page.getByTestId("privacy-kept").getByRole("radio", { name: "فقط من" }).click();
   await page.getByRole("button", { name: "برگشت" }).click();
@@ -120,7 +118,7 @@ test("the avatar editor: a guest changes the hair and the accessory, saves, and 
   expect(JSON.parse((await kept(page, "me.avatar"))!)).toEqual({ face: "peach", eyes: "round", hair: "fire", mouth: "smile", accessory: "rose", background: "sun" });
   await page.reload();
   await expect(hairOf(page, "tab")).toHaveAttribute("fill", "#FF4D24");
-  await page.getByTestId("edit-avatar").click();
+  await page.goto("/me/avatar"); // a guest's profile has no face to press (board EmptyProfileGuest): the editor is reached by its address
   await expect(hairOf(page, "draft")).toHaveAttribute("fill", "#FF4D24");
   await page.getByTestId("avatar-part-accessory").click();
   await expect(page.getByTestId("avatar-item-rose")).toHaveAttribute("aria-pressed", "true");
@@ -143,7 +141,7 @@ test("a locked accessory cannot be chosen, and the dice never picks one", async 
 
 test("leaving a face that was not saved asks first", async ({ page }) => {
   await openMe(page, "/me");
-  await page.getByTestId("edit-avatar").click();
+  await page.goto("/me/avatar"); // a guest's profile has no face to press (board EmptyProfileGuest)
   await page.getByTestId("avatar-part-eyes").click();
   await page.getByTestId("avatar-item-happy").click();
   await page.getByRole("button", { name: "برگشت" }).click();

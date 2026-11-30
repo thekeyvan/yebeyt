@@ -66,16 +66,13 @@ final class MeUITests: XCTestCase {
         XCTAssertTrue(rose.isSelected)
 
         app.buttons["avatarSave"].tap()
-        let edit = app.buttons["editAvatar"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10))
-        XCTAssertEqual(edit.value as? String, "چهره‌ی تو، با گل سرخِ حافظ")
+        // A guest's profile has no face to press (board `EmptyProfileGuest`): the tab bar's face is where the saved face shows.
+        XCTAssertTrue(app.staticTexts["profileName"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["من"].value as? String, "چهره‌ی تو، با گل سرخِ حافظ")
 
         app.terminate()
         let again = launch(["-beytRoute", "me"], fresh: false)
-        let editAgain = again.buttons["editAvatar"]
-        XCTAssertTrue(editAgain.waitForExistence(timeout: 10))
-        XCTAssertEqual(editAgain.value as? String, "چهره‌ی تو، با گل سرخِ حافظ")
+        XCTAssertTrue(again.buttons["من"].waitForExistence(timeout: 10))
         XCTAssertEqual(again.buttons["من"].value as? String, "چهره‌ی تو، با گل سرخِ حافظ")
     }
 
@@ -177,7 +174,7 @@ final class MeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["signOut"].exists)
         app.buttons["back"].tap()
         XCTAssertEqual(app.staticTexts["profileName"].label, "مهمان")
-        XCTAssertTrue(app.buttons["profileSignIn"].exists)
+        XCTAssertTrue(app.buttons["signInApple"].exists && app.buttons["signInGoogle"].exists)
     }
 
     @MainActor func testSettingsShowTheEmailAndTheNewsSwitchStaysOnAfterReopening() {

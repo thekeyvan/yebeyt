@@ -4,7 +4,7 @@ import { FriendsCenter } from "../lib/friends/center";
 import { MessagesCenter } from "../lib/messages/center";
 import { Store } from "../lib/reader/store";
 import { fakeServer, ok, refuse } from "./friends";
-import { FakeSockets, page, sara } from "./messages";
+import { FakeSockets, page, row, sara } from "./messages";
 
 // What is typed in the inbox's search and in a chat's composer is still there when the session settles (loading, then signed in): the chat was drawn anew and the chats
 // were forgotten while the session was still being asked about, which lost the text (and sent a message into a model nobody drew any more).
@@ -38,7 +38,8 @@ class FakeSession extends Store<{ status: Status }> {
 function services() {
   const server = fakeServer((request) => {
     if (request.path === "/v1/conversations" && request.method === "POST") return ok({ id: "c1", other: sara });
-    if (request.path === "/v1/conversations") return ok({ items: [], nextCursor: null });
+    // One chat, since an inbox with none has no search to type in (board `EmptyInbox`).
+    if (request.path === "/v1/conversations") return ok({ items: [row("c1", "sara", "سارا", "سلام")], nextCursor: null });
     if (request.path.endsWith("/messages")) return ok(page([]));
     return refuse(404, "not_found");
   });

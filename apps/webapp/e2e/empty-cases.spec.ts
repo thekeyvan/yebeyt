@@ -25,7 +25,7 @@ test.describe("the empty cases", () => {
     await expect(card.getByRole("heading", { name: "پیام‌ها مال دوستاست" })).toBeVisible();
     await expect(card.getByRole("button", { name: "ادامه با اپل" })).toBeVisible();
     await expect(page.getByRole("status", { name: "یه لحظه…" })).toHaveCount(0);
-    await card.getByTestId("guest-not-now").click();
+    await card.getByRole("link", { name: "فعلاً نه" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 

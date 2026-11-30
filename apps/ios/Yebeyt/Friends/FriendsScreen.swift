@@ -13,6 +13,8 @@ private struct FriendsScreenBody: View {
     @State private var model: FriendsListModel
     @Environment(BlockedPeople.self) private var blocked
     @Environment(MessagesCenter.self) private var messages
+    @Environment(AppModel.self) private var app
+    @Environment(Session.self) private var session
     /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
     @State private var retries = 0
 
@@ -44,10 +46,16 @@ private struct FriendsScreenBody: View {
         case .failed(let message):
             LoadFailed(offline: model.failedOffline, message: message, offlineMessage: OfflineState.line("دوستات")) { retries += 1 }
         case .loaded where blocked.visible(model.people).isEmpty:
-            Text("هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.")
-                .font(.ui(14)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity).padding(.top, 32)
-                .accessibilityIdentifier("noFriends")
+            // Board `EmptyFriends`.
+            EmptyState(
+                title: "هنوز دوستی نداری", message: "با دوستات مشاعره کن، دیوان مشترک بساز و توی رده‌بندی با هم مسابقه بدید.",
+                action: EmptyAction("پیدا کردن دوست") { app.mePath.append(.people) },
+                link: EmptyAction("دعوت با لینک") { app.openInvite() }
+            ) {
+                EmptyPictures.friends(initial: EmptyPictures.initial(of: session.user?.displayName ?? session.user?.username))
+            }
+            .padding(.top, 24)
+            .accessibilityIdentifier("noFriends")
         case .loaded:
             PeopleCard {
                 let visible = blocked.visible(model.people)

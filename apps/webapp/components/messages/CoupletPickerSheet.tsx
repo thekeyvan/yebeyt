@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { feedbackPrivate } from "../../lib/feedbackPrivate";
-import { useCorpus, useStore } from "../../lib/library/browser";
+import { useCorpus, useHome, useStore } from "../../lib/library/browser";
 import { normalize } from "../../lib/library/normalize";
 import type { CoupletEntry } from "../../lib/library/search";
 import { maxNoteLength } from "../../lib/messages/chat";
@@ -11,6 +11,8 @@ import { useServices } from "../account/useServices";
 import { useDivanEntries } from "../me/useDivanEntries";
 import { pickerState } from "../../lib/messages/pickerState";
 import { EmptyState } from "../empty/EmptyState";
+import { PickerDivanArt } from "../empty/art";
+import { pickId } from "../../lib/library/home";
 import { usePoetName } from "./useCouplet";
 import { SearchBox } from "../library/chrome";
 import { Button } from "../ui/Button";
@@ -65,6 +67,8 @@ export function CoupletPickerSheet({ open, onClose, title, action, choose }: { o
   const fromDivan: Item[] = entries.map((entry) => ({ key: entry.key, m1: entry.couplet.m1, m2: entry.couplet.m2, source: `${poetName(entry.poetSlug)} · ${entry.title}` }));
   const found: Item[] = searching && corpus ? corpus.search(settled, 30).map((entry: CoupletEntry) => ({ key: entry.id, m1: entry.couplet.m1, m2: entry.couplet.m2, source: `${poetName(entry.poet)} · ${entry.title}` })) : [];
   const items = searching ? found : fromDivan;
+  const todays = useHome().state?.pick;
+  const today: Item | undefined = todays && { key: pickId(todays), m1: todays.couplet.m1, m2: todays.couplet.m2, source: todays.poet };
   const state = pickerState({ searching, divanLoaded: !divanLoading, divanCount: fromDivan.length, searched: settled === query && corpus !== undefined, foundCount: found.length, corpusFailed });
 
   return (
@@ -102,8 +106,31 @@ export function CoupletPickerSheet({ open, onClose, title, action, choose }: { o
             <SearchBox round value={query} onChange={setQuery} placeholder="یه تیکه از بیت…" />
           </div>
           <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pb-2">
-            {!searching && <h3 className="font-ui text-[13px] font-bold text-muted">از دیوانت</h3>}
-            {state === "divanEmpty" && <p data-testid="picker-divan-empty" className="text-sm text-muted">دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.</p>}
+            {!searching && state !== "divanEmpty" && <h3 className="font-ui text-[13px] font-bold text-muted">از دیوانت</h3>}
+            {state === "divanEmpty" && (
+              <>
+                {/* Board `EmptyPickerSheet`: nothing kept yet, so today's couplet is offered. */}
+                <div data-testid="picker-divan-empty" className="flex flex-col items-center gap-1.5 text-center">
+                  <PickerDivanArt />
+                  <h3 className="font-title text-[21px] leading-[1.4] text-ink">دیوانت هنوز خالیه</h3>
+                  <p className="text-[13px] leading-[1.7] text-muted">بالا دنبال یه بیت بگرد، یا همین بیت امروز رو بفرست:</p>
+                </div>
+                {today && (
+                  <div className="flex w-full flex-col gap-2 rounded-[20px] bg-white px-4 pt-3 pb-2.5 shadow-[0_3px_6px_rgba(20,17,43,0.06)]">
+                    <span className="font-poem text-base leading-[2.1] text-ink">
+                      <span className="block text-start">{today.m1}</span>
+                      {today.m2 && <span className="block text-end">{today.m2}</span>}
+                    </span>
+                    <div className="flex items-center justify-between">
+                      <button type="button" data-testid="pick-today" onClick={() => setSelected(today)} className="rounded-full bg-lapis px-3.5 py-1.5 text-[13px] font-bold text-white">
+                        {action}
+                      </button>
+                      <span className="text-[11px] text-[#8A8698]">{today.source} · بیت امروز</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
             {state === "notFound" && <p data-testid="picker-not-found" className="text-sm text-muted">چیزی پیدا نشد.</p>}
             {state === "failed" && <EmptyState className="pt-4" title="نرسید" message="بیت‌ها باز نشد. یه بار دیگه امتحان کن." action={{ label: "دوباره", onClick: retry }} />}
             {state === "loading" && <div aria-busy data-testid="picker-loading" className="h-16" />}

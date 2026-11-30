@@ -25,6 +25,8 @@ struct CoupletPickerSheet: View {
     @State private var query = ""
     @State private var divan: [PickerItem] = []
     @State private var divanLoaded = false
+    /// Today's couplet, offered when the divan has nothing to pick from.
+    @State private var today: PickerItem?
     @State private var found: [PickerItem] = []
     /// The text `found` was made for, once the books answered; nil while it is not known.
     @State private var searchedQuery: String?
@@ -65,13 +67,12 @@ struct CoupletPickerSheet: View {
         )
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
-                if !searching {
+                if !searching, state != .divanEmpty {
                     Text("از دیوانت").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.muted)
                 }
                 switch state {
                 case .divanEmpty:
-                    Text("دیوانت هنوز خالیه؛ بالا دنبال یه بیت بگرد.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
-                        .accessibilityIdentifier("pickerDivanEmpty")
+                    divanEmpty
                 case .notFound:
                     Text("چیزی پیدا نشد.").font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
                         .accessibilityIdentifier("pickerNotFound")
@@ -91,6 +92,41 @@ struct CoupletPickerSheet: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// Board `EmptyPickerSheet`: nothing kept yet, so today's couplet is offered.
+    @ViewBuilder private var divanEmpty: some View {
+        VStack(spacing: 6) {
+            EmptyPictures.pickerDivan()
+            Text("دیوانت هنوز خالیه").font(.title(21)).foregroundStyle(Tokens.Colors.ink)
+            Text("بالا دنبال یه بیت بگرد، یا همین بیت امروز رو بفرست:").font(.ui(13)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pickerDivanEmpty")
+        if let today {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(spacing: 0) {
+                    Text(today.couplet.m1).frame(maxWidth: .infinity, alignment: .leading)
+                    if !today.couplet.m2.isEmpty { Text(today.couplet.m2).frame(maxWidth: .infinity, alignment: .trailing) }
+                }
+                .font(.poem(16)).lineSpacing(6)
+                .foregroundStyle(Tokens.Colors.ink)
+                HStack {
+                    Button { selected = today } label: {
+                        Text(action).font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.white)
+                            .padding(.horizontal, 14).padding(.vertical, 6)
+                            .background(Capsule().fill(Tokens.Colors.lapis))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pickToday")
+                    Spacer(minLength: 0)
+                    Text("\(today.source) · بیت امروز").font(.ui(11)).foregroundStyle(Color(hex: 0x8A8698))
+                }
+            }
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 10, trailing: 16))
+            .meCard(radius: 20, shadow: 0.06)
+        }
     }
 
     private func card(_ item: PickerItem) -> some View {
@@ -144,6 +180,10 @@ struct CoupletPickerSheet: View {
         await model.load(marks.keptItems, using: store)
         divan = model.entries.map { PickerItem(key: $0.key, couplet: $0.couplet, source: Self.source(slug: $0.poetSlug, title: $0.title, store: store)) }
         divanLoaded = true
+        guard divan.isEmpty else { return }
+        let home = HomeModel()
+        await home.load(poetry: store, library: library)
+        today = home.pick.map { PickerItem(key: $0.id, couplet: $0.couplet, source: $0.poet) }
     }
 
     private func search() async {

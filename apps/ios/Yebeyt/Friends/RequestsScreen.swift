@@ -4,6 +4,7 @@ import SwiftUI
 /// with «لغو». Accepting moves the person to my friends; rejecting just removes the row (they are not told).
 struct RequestsScreen: View {
     @Environment(MessagesCenter.self) private var center
+    @Environment(AppModel.self) private var app
     @State private var toast: String?
     @State private var pending: PendingFriendAction?
     /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
@@ -43,9 +44,15 @@ struct RequestsScreen: View {
             LoadFailed(offline: requests.failedOffline, message: message, offlineMessage: OfflineState.line("درخواست‌های دوستی")) { retries += 1 }
         case .loaded:
             if requests.incoming.isEmpty, requests.outgoing.isEmpty {
-                Text(FriendCopy.noRequests).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
-                    .frame(maxWidth: .infinity).padding(.top, 32)
-                    .accessibilityIdentifier("noRequests")
+                // Board `EmptyRequests`.
+                EmptyState(
+                    title: "درخواستی نداری", message: "وقتی کسی بخواد دوستت بشه، اینجا می‌بینی و یه خبر هم می‌گیری.",
+                    action: EmptyAction("پیدا کردن دوست") { app.messagesPath.append(.people) }
+                ) {
+                    EmptyPictures.requests()
+                }
+                .padding(.top, 24)
+                .accessibilityIdentifier("noRequests")
             }
             if !requests.incoming.isEmpty {
                 PeopleCard {

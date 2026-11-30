@@ -36,19 +36,14 @@ struct DivanScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if entries.isEmpty, divan.missing.isEmpty, !divan.isLoading {
-                    Text("هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.")
-                        .font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .meCard(radius: 20, shadow: 0.06)
-                        .accessibilityIdentifier("divanEmpty")
+                    emptyDivan
                 } else {
                     if !divan.missing.isEmpty { offlineBanner }
                     SearchBox(text: $query, placeholder: "توی دیوانت بگرد: یه کلمه، یه شاعر…")
                         .accessibilityIdentifier("divanSearch")
                     groupingRow
                     poetChips
-                    if shown.isEmpty, !entries.isEmpty, missing.isEmpty { NothingFound() }
+                    if shown.isEmpty, !entries.isEmpty, missing.isEmpty { nothingInDivan }
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(DivanLogic.sections(shown, grouping: grouping, moods: library.moods, poetName: poetName)) { section in
                             sectionView(section)
@@ -69,6 +64,71 @@ struct DivanScreen: View {
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
         .task(id: keptKeys) { await divan.load(marks.keptItems, using: poetry) }
+        .task {
+            guard !model.divanStart.isEmpty else { return }
+            query = model.divanStart
+            model.divanStart = ""  // only the first opening starts with text
+        }
+    }
+
+    // MARK: Nothing to show
+
+    /// Nothing kept yet (board `EmptyDivan`): what «نگه دار» looks like, and where to find a couplet.
+    private var emptyDivan: some View {
+        EmptyState(
+            title: "دیوانت هنوز خالیه",
+            message: "هر جا یه بیت به دلت نشست، «نگه دار» رو بزن تا اینجا بمونه؛ با معنیش، فقط برای خودت.",
+            action: EmptyAction("بیت امروز رو ببین") { model.goHome() },
+            link: EmptyAction("برو کاوش") { model.select(.explore) }
+        ) {
+            EmptyPictures.divan()
+        } extra: {
+            keepExample
+        }
+        .padding(.top, 8)
+        .accessibilityIdentifier("divanEmpty")
+    }
+
+    /// «بنی آدم اعضای یکدیگرند» with the «نگه دار» sticker, as it is under a couplet in the reader.
+    private var keepExample: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("بنی آدم اعضای یکدیگرند").font(.poem(15)).foregroundStyle(Tokens.Colors.ink)
+                Text("هر جا این رو دیدی ←").font(.ui(11)).foregroundStyle(Color(hex: 0x8A8698))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                LineIcon(shape: BookmarkIcon(), size: 15, lineWidth: 2.2, fill: nil)
+                Text("نگه دار").font(.ui(13, weight: .bold))
+            }
+            .foregroundStyle(Tokens.Colors.white)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .sticker(fill: Tokens.Colors.lapis, radius: 14, border: 3, shadow: ArtShadow.lifted)
+            .rotationEffect(.degrees(-4))
+            .accessibilityHidden(true)
+        }
+        .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+        .meCard(radius: 20, shadow: 0.06)
+        .padding(.vertical, 4)
+    }
+
+    /// A search none of the couplets answers (board `EmptyDivanNone`). It repeats what was typed, so a feedback screenshot blanks it.
+    private var nothingInDivan: some View {
+        let typed = query.trimmingCharacters(in: .whitespaces)
+        return EmptyState(
+            title: "توی دیوانت «\(typed)» نیست",
+            message: "\(PersianDigits.string(entries.count)) بیت داری، ولی هیچ‌کدوم این کلمه رو ندارن.",
+            action: EmptyAction("توی همه‌ی شعرها بگرد") {
+                model.select(.explore)
+                model.explorePath = [.search(typed)]
+            },
+            link: EmptyAction("پاک کن") { query = "" }
+        ) {
+            EmptyPictures.search()
+        }
+        .feedbackPrivate()
+        .padding(.top, 8)
+        .accessibilityIdentifier("nothingFound")
     }
 
     // MARK: Header
@@ -160,12 +220,16 @@ struct DivanScreen: View {
     // MARK: Couplets that have not come
 
     private var offlineBanner: some View {
-        Text("اینترنت نیست. متن \(PersianDigits.string(divan.missing.count)) تا از بیت‌هات هنوز روی این گوشی نیومده؛ وصل که بشی، خودش میاد.")
-            .font(.ui(13, weight: .medium)).foregroundStyle(Tokens.Colors.white).lineSpacing(4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 18).fill(Tokens.Colors.ink))
-            .accessibilityIdentifier("divanOffline")
+        HStack(spacing: 10) {
+            Text("اینترنت نیست. متن \(PersianDigits.string(divan.missing.count)) تا از بیت‌هات هنوز روی این گوشی نیومده؛ وصل که بشی، خودش میاد.")
+                .font(.ui(13, weight: .medium)).lineSpacing(4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("divanOffline")
+            ArtGlyph(path: ArtIcon.cloudOff, size: 22, width: 2.2)
+        }
+        .foregroundStyle(Tokens.Colors.white)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Tokens.Colors.ink))
     }
 
     private func placeholder(_ entry: MissingDivanEntry) -> some View {

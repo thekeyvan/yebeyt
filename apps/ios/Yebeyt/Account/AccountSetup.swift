@@ -17,7 +17,7 @@ struct AccountSetup {
         let options = AccountLaunchOptions.fromProcess
         if options.fresh { Self.forgetEverything(in: defaults) }
         let api = options.makeAPI()
-        session = options.signedIn ? Session(api: api, store: KeychainStore(), fake: AccountLaunchOptions.debugUser) : Session(api: api)
+        session = options.signedIn ? Session(api: api, store: KeychainStore(), fake: options.empty?.withoutUsername == true ? AccountLaunchOptions.debugUser.withoutUsername : AccountLaunchOptions.debugUser) : Session(api: api)
         start = options.onboarding
         #else
         let api = API.configured()

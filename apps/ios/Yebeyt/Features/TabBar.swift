@@ -47,8 +47,9 @@ struct TabBar: View {
     private func item(_ tab: Tab) -> some View {
         let on = model.selectedTab == tab
         return Button {
-            // The tap is felt when the tab opens, not when the account gate opens instead.
-            if tab == .messages {
+            // The tap is felt when the tab opens, not when the username step opens instead. A guest has no gate here:
+            // the tab itself says why it needs an account.
+            if tab == .messages, account.isSignedIn {
                 account.require(.messages) { open(tab, wasOpen: on) }
             } else {
                 open(tab, wasOpen: on)

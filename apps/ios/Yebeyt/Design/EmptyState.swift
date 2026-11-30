@@ -138,6 +138,37 @@ extension EmptyCard where Picture == EmptyView {
     }
 }
 
+/// The same as one row of a screen's section (the profile's divan): a picture disc, the words and a small button, in a
+/// dashed card.
+struct EmptyStrip<Icon: View>: View {
+    let title: String
+    let message: String
+    let action: EmptyAction
+    @ViewBuilder var icon: Icon
+
+    var body: some View {
+        HStack(spacing: 12) {
+            icon.accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.ui(15, weight: .bold)).foregroundStyle(Tokens.Colors.ink)
+                Text(message).font(.ui(12)).foregroundStyle(Tokens.Colors.muted).lineSpacing(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: action.run) {
+                Text(action.label).font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.white)
+                    .padding(.horizontal, 14).frame(height: 38)
+                    .background(Capsule().fill(Tokens.Colors.lapis))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 22).fill(Tokens.Colors.white))
+        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Color(hex: 0xC9C5D3), style: StrokeStyle(lineWidth: 3, dash: [8, 6])) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("emptyStrip")
+    }
+}
+
 private struct EmptyButtons: View {
     let action: EmptyAction?
     let link: EmptyAction?

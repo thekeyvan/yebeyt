@@ -55,17 +55,16 @@ final class AccountUITests: XCTestCase {
         XCTAssertFalse(app.buttons["پسند"].isSelected)
     }
 
-    @MainActor func testTheMessagesTabAsksForAnAccountAndStaysOnTheCurrentTab() {
+    @MainActor func testTheMessagesTabShowsAGuestWhyItNeedsAnAccountAndNotNowGoesHome() {
         let app = launch([])
         XCTAssertTrue(app.buttons["dailyCouplet"].waitForExistence(timeout: 10))
         app.buttons["پیام‌ها"].tap()
-        let title = app.staticTexts["gateTitle"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertTrue(title.label.contains("پیام دادن به دوستات"))
-        app.buttons["gateLater"].tap()
-        XCTAssertTrue(waitForDisappearance(of: title))
+        XCTAssertTrue(app.staticTexts["پیام‌ها مال دوستاست"].waitForExistence(timeout: 5), "the tab itself says it, there is no gate")
+        XCTAssertFalse(app.staticTexts["gateTitle"].exists)
+        XCTAssertTrue(app.buttons["پیام‌ها"].isSelected)
+        app.buttons["فعلاً نه"].tap()
+        XCTAssertTrue(app.buttons["dailyCouplet"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["خونه"].isSelected)
-        XCTAssertFalse(app.buttons["پیام‌ها"].isSelected)
     }
 
     @MainActor func testASignedInPersonLikesWithoutTheGate() {

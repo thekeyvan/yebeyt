@@ -12,10 +12,9 @@ export async function openMe(page: Page, path = "/me", { seed = false }: { seed?
   await openAccountApp(page, path);
 }
 
-/** From a guest's profile: «ورود» opens the gate, and the debug sign-in signs in as `account`. */
+/** From a guest's profile: the debug sign-in signs in as `account`, through the buttons of the guest card. */
 export async function signInFromProfile(page: Page, account: FakeAccount = {}) {
-  await page.getByTestId("profile-sign-in").click();
-  await page.getByRole("dialog", { name: /یه حساب لازمه/ }).waitFor();
+  await expect(page.getByTestId("guest-profile")).toBeVisible();
   await signInAs(page, { id: newId(), username: "niloofar", ...account });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("profile-username")).toContainText(`@${account.username ?? "niloofar"}`);

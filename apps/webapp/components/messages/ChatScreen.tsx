@@ -2,12 +2,12 @@
 
 import { motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Services } from "../../lib/account/services";
 import { isUsername } from "../../lib/api/proxy";
 import { useStore } from "../../lib/library/browser";
 import { messageCopy } from "../../lib/messages/copy";
-import type { ChatPerson } from "../../lib/messages/models";
+import { chatName, type ChatPerson } from "../../lib/messages/models";
 import { lobbyURL } from "../../lib/play/routes";
 import type { ChatModel, Entry } from "../../lib/messages/chat";
 import { bouncy, rowArrival, useVariant } from "../../lib/motion";
@@ -16,8 +16,9 @@ import { GuestCard, useDeclined } from "../account/GuestCard";
 import { useServices } from "../account/useServices";
 import { Busy, Note } from "../friends/chrome";
 import { EmptyState } from "../empty/EmptyState";
+import { Glyph, NewFriendArt, icons } from "../empty/art";
+import { GameIcon } from "../games/GameIcon";
 import { BackButton } from "../library/chrome";
-import { Button } from "../ui/Button";
 import { toast } from "../ui/Toast";
 import { DayLabel } from "./Bubbles";
 import { ChatHeader } from "./ChatHeader";
@@ -78,23 +79,45 @@ function Row({ entry, chat, services, hold }: { entry: Entry; chat: ChatModel; s
   return <GameCard message={message} other={other} myId={myId} />;
 }
 
-/** A chat with no message yet: the first one is up to me, with two ways to start (Messages/ChatScreen.swift `newChat`). The demo friend can't play, so only the couplet. */
+/** A chat with no message yet (board `EmptyChatNew`, Messages/ChatScreen.swift `newChat`): the friend, and the ways to start. The demo friend can't play, so only the couplet. «فال دونفره» comes with the fal. */
 function NewChat({ other, pick }: { other: ChatPerson; pick: () => void }) {
   const router = useRouter();
   return (
     <div data-testid="new-chat" className="flex flex-col items-center gap-2.5 pt-10">
-      <EmptyState className="pt-0" title="اولین پیام رو تو بده" message="یه بیت بفرست، یا یه بازی شروع کن:" />
-      <Button data-testid="start-couplet" onClick={pick}>
-        یه بیت از دیوانت بفرست
-      </Button>
-      {other.canPlay !== false && (
-        <Button variant="ghost" data-testid="start-mosh" onClick={() => router.push(lobbyURL({ game: "mosh", friend: other.username }))}>
-          مشاعره رو شروع کن
-        </Button>
-      )}
+      <EmptyState className="pt-0" picture={<NewFriendArt parts={other.avatar} />} title="اولین پیام رو تو بده" message="یه بیت بفرست، یا یه بازی شروع کن:" titleClassName="text-2xl" />
+      <div className="flex w-full flex-col gap-2 pt-1">
+        <Starter testId="start-couplet" title="یه بیت از دیوانت بفرست" detail="مثل کارت‌پستال، با معنیش" onClick={pick}>
+          <Disc fill="#2F35F5"><Glyph path={icons.bookmark} size={18} width={0} filled /></Disc>
+        </Starter>
+        {other.canPlay !== false && (
+          <Starter testId="start-mosh" title="مشاعره رو شروع کن" detail={`تو اول، ${chatName(other)} تا فردا وقت داره`} onClick={() => router.push(lobbyURL({ game: "mosh", friend: other.username }))}>
+            <GameIcon kind="mosh" size={42} />
+          </Starter>
+        )}
+      </div>
     </div>
   );
 }
+
+/** One way to start a chat: a round sticker, what it does and a line under it. */
+function Starter({ testId, title, detail, onClick, children }: { testId: string; title: string; detail: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" data-testid={testId} onClick={onClick} className="flex w-full items-center gap-3 rounded-[20px] bg-white px-3.5 py-3 text-start shadow-[0_2px_8px_rgba(20,17,43,0.06)]">
+      {children}
+      <span className="flex flex-col gap-px">
+        <span className="text-sm font-bold text-ink">{title}</span>
+        <span className="text-xs text-[#8A8698]">{detail}</span>
+      </span>
+    </button>
+  );
+}
+
+/** A round sticker with a white border, for a starter's icon. */
+const Disc = ({ fill, children }: { fill: string; children: ReactNode }) => (
+  <span aria-hidden className="grid size-[42px] shrink-0 place-items-center rounded-full border-[3px] border-white shadow-[0_3px_10px_rgba(20,17,43,0.18)]" style={{ background: fill }}>
+    {children}
+  </span>
+);
 
 function ChatView({ chat, services }: { chat: ChatModel; services: Services }) {
   const { phase, hasOlder, other, toast: line } = useStore(chat)!;

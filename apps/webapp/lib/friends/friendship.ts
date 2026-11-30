@@ -30,7 +30,6 @@ export const friendCopy = {
   cancelSent: "لغو",
   confirmUnfriendButton: "حذف کن",
   slowDown: "یه کم بعد دوباره امتحان کن",
-  noRequests: "درخواستی نداری.",
   /** The safe button of both questions. */
   keep: "نه",
 } as const;

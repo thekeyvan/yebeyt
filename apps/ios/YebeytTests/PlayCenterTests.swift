@@ -377,6 +377,14 @@ struct FriendGamesTests {
         #expect(games.game("g1") == nil && games.mineIDs.isEmpty)
     }
 
+    @Test func theListOfMyGamesIsAskedAgainAfterASignOut() async {
+        let (games, _) = rig { _ in .json(200, #"{"items":[]}"#) }
+        await games.refreshMine()
+        #expect(games.mineAsked && games.mineLoaded)
+        games.reset()
+        #expect(!games.mineAsked && !games.mineLoaded, "the next account must not see the first one's «no games» as its own")
+    }
+
     @Test func aGameIsMadeWithItsInvitationsAndKeptInMyList() async throws {
         let created = #"{"game":\#(GameJSON.game(status: "waiting", turn: nil)),"invited":["sara.ghazal"],"skipped":[]}"#
         let (games, stub) = rig { _ in .json(201, created) }

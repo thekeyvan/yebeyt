@@ -246,5 +246,7 @@ final class FriendGames {
         games = [:]
         mineIDs = []
         duels = [:]
+        mineAsked = false
+        mineLoaded = false
     }
 }

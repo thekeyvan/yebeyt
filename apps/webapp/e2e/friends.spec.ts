@@ -25,7 +25,7 @@ test.describe("finding people", () => {
     await expect(page.getByTestId("person-yebeyt")).toContainText("یه بیت");
     await expect(page.getByTestId("friends-yebeyt")).toHaveText("دوستین"); // a friend: the chip, no buttons
     await field.fill("zzz");
-    await expect(page.getByTestId("nothing-found")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "کسی با @zzz نیست" })).toBeVisible();
     await expectRightToLeftAndFits(page);
     expect(await clearOfTabBar(page)).toBe(true);
   });
@@ -171,7 +171,7 @@ test.describe("requests and friends", () => {
     await expect(asked(page, "درخواستت رو پس بگیری؟")).toBeVisible();
     await asked(page, /پس بگیری/).getByRole("button", { name: "پس بگیر" }).click();
     await expect(page.getByTestId("request-paria")).toHaveCount(0);
-    await expect(page.getByTestId("no-requests")).toHaveText("درخواستی نداری.");
+    await expect(page.getByTestId("no-requests").getByRole("heading", { name: "درخواستی نداری" })).toBeVisible();
     await page.goto("/messages"); // nothing waits any more: no row, no badge
     await expect(page.getByRole("heading", { name: "پیام‌ها" })).toBeVisible();
     await expect(page.getByTestId("requests-row")).toHaveCount(0);

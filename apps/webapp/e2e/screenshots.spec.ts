@@ -445,3 +445,158 @@ test.describe("the empty states, round B", () => {
     await expect(page).toHaveURL(/\/games$/);
   });
 });
+
+// Slice «feat/empty-states», round C (friends, messages, me): each board on a phone (Chromium at 390×844), its title and its main button asserted and the screen kept.
+test.describe("the empty states, round C", () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("chromium") || page.viewportSize()!.width !== 390, "one browser, the phone size");
+  });
+
+  const board = (page: Page, name: string) => page.addInitScript((value) => sessionStorage.setItem("beytEmpty", value), name);
+  const keep = async (page: Page, name: string) => {
+    await page.waitForTimeout(600);
+    await page.screenshot(shot(`empty-${name}`));
+  };
+
+  test("EmptyPeopleNone", async ({ page }) => {
+    await board(page, "EmptyPeopleNone");
+    await openSignedIn(page, "/people?q=nilou_r");
+    await expect(page.getByRole("heading", { name: "کسی با @nilou_r نیست" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "لینک دعوت رو بفرست" })).toBeVisible();
+    await keep(page, "EmptyPeopleNone");
+    await page.getByRole("link", { name: "لینک دعوت رو بفرست" }).click();
+    await expect(page).toHaveURL(/\/me\/invite/);
+  });
+
+  test("EmptyRequests", async ({ page }) => {
+    await board(page, "EmptyRequests");
+    await openSignedIn(page, "/messages/requests");
+    await expect(page.getByRole("heading", { name: "درخواستی نداری" })).toBeVisible();
+    await keep(page, "EmptyRequests");
+    await page.getByRole("link", { name: "پیدا کردن دوست" }).click();
+    await expect(page).toHaveURL(/\/people/);
+  });
+
+  test("EmptyFriends", async ({ page }) => {
+    await board(page, "EmptyFriends");
+    await openSignedIn(page, "/me/friends");
+    await expect(page.getByRole("heading", { name: "هنوز دوستی نداری" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "پیدا کردن دوست" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "دعوت با لینک" })).toBeVisible();
+    await keep(page, "EmptyFriends");
+    await page.getByRole("link", { name: "دعوت با لینک" }).click();
+    await expect(page).toHaveURL(/\/me\/invite/);
+  });
+
+  test("EmptyInbox", async ({ page }) => {
+    await board(page, "EmptyInbox");
+    await openSignedIn(page, "/messages");
+    await expect(page.getByRole("heading", { name: "هنوز گفتگویی نداری" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "دوستاتو پیدا کن" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "دعوت با لینک" })).toBeVisible();
+    await keep(page, "EmptyInbox");
+    await page.getByRole("link", { name: "دوستاتو پیدا کن" }).click();
+    await expect(page).toHaveURL(/\/people/);
+  });
+
+  test("EmptyInboxGuest shows the screen in the tab, not a gate", async ({ page }) => {
+    await openAccountApp(page, "/messages");
+    const card = page.getByTestId("guest-card");
+    await expect(card.getByRole("heading", { name: "پیام‌ها مال دوستاست" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "ادامه با اپل" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "ادامه با گوگل" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await keep(page, "EmptyInboxGuest");
+    await card.getByRole("link", { name: "فعلاً نه" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("EmptyChatNew", async ({ page }) => {
+    await board(page, "EmptyChatNew");
+    await openSignedIn(page, "/messages/sara.ghazal");
+    await expect(page.getByRole("heading", { name: "اولین پیام رو تو بده" })).toBeVisible();
+    await expect(page.getByTestId("start-couplet")).toBeVisible();
+    await expect(page.getByTestId("start-mosh")).toBeVisible();
+    await expect(page.getByText("فال دونفره بگیرید")).toHaveCount(0); // it comes with the fal
+    await keep(page, "EmptyChatNew");
+  });
+
+  test("EmptyPickerSheet offers today's couplet when the divan is empty", async ({ page }) => {
+    await board(page, "EmptyPickerSheet");
+    await openSignedIn(page, "/messages/sara.ghazal");
+    await page.getByTestId("start-couplet").click();
+    const picker = page.getByRole("dialog", { name: "بیت بفرست" });
+    await expect(picker.getByRole("heading", { name: "دیوانت هنوز خالیه" })).toBeVisible();
+    await expect(picker.getByTestId("pick-today")).toBeVisible();
+    await keep(page, "EmptyPickerSheet");
+    await picker.getByTestId("pick-today").click();
+    await expect(picker.getByTestId("picker-send")).toBeVisible();
+  });
+
+  test("EmptySharedDivan", async ({ page }) => {
+    await board(page, "EmptySharedDivan");
+    await openSignedIn(page, "/messages/sara.ghazal/divan");
+    await expect(page.getByRole("heading", { name: "هنوز بیتی اینجا نیست" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "اولین بیت رو بذار" })).toBeVisible();
+    await keep(page, "EmptySharedDivan");
+    await page.getByRole("button", { name: "اولین بیت رو بذار" }).click();
+    await expect(page.getByRole("dialog", { name: "یه بیت اضافه کن" })).toBeVisible();
+  });
+
+  test("EmptyDivan", async ({ page }) => {
+    await openAccountApp(page, "/me/divan");
+    await expect(page.getByRole("heading", { name: "دیوانت هنوز خالیه" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "بیت امروز رو ببین" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "برو کاوش" })).toBeVisible();
+    await keep(page, "EmptyDivan");
+    await page.getByRole("link", { name: "برو کاوش" }).click();
+    await expect(page).toHaveURL(/\/explore/);
+  });
+
+  test("EmptyDivanNone", async ({ page }) => {
+    await board(page, "EmptyDivanNone");
+    await page.addInitScript(() => sessionStorage.setItem("beytSeedDivan", "1"));
+    await openAccountApp(page, "/me/divan");
+    await expect(page.getByRole("heading", { name: "توی دیوانت «ماه» نیست" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "توی همه‌ی شعرها بگرد" })).toBeVisible();
+    await keep(page, "EmptyDivanNone");
+    await page.getByRole("button", { name: "پاک کن" }).click();
+    await expect(page.getByRole("heading", { name: "توی دیوانت «ماه» نیست" })).toHaveCount(0);
+  });
+
+  test("EmptyDivanOffline", async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem("beytSeedDivan", "1");
+      // Three couplets of poems the browser does not have (their books are not bundled), on top of the sample ones: they cannot come without the network.
+      const missing = ["/saadi/divan/ghazal/sh12#0", "/saadi/divan/ghazal/sh13#0", "/molana/masnavi/daftar1/sh1#0"];
+      localStorage.setItem("reader.divan", JSON.stringify(missing.map((key, n) => ({ key, keptAt: new Date(Date.now() - (n + 1) * 3_600_000).toISOString() }))));
+    });
+    await openAccountApp(page, "/me/divan");
+    await expect(page.getByTestId("divan-offline")).toContainText("اینترنت نیست");
+    await expect(page.getByTestId("divan-offline")).toContainText("۳ تا از بیت‌هات");
+    await keep(page, "EmptyDivanOffline");
+  });
+
+  test("EmptyProfileGuest", async ({ page }) => {
+    await openAccountApp(page, "/me");
+    await expect(page.getByTestId("profile-name")).toHaveText("مهمان");
+    await expect(page.getByRole("button", { name: "ادامه با اپل" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "ادامه با گوگل" })).toBeVisible();
+    await expect(page.getByTestId("empty-strip").getByRole("heading", { name: "دیوانت هنوز خالیه" })).toBeVisible();
+    await expect(page.getByTestId("empty-strip").getByRole("link", { name: "برو کاوش" })).toBeVisible();
+    await keep(page, "EmptyProfileGuest");
+  });
+
+  test("EmptyInviteNoName", async ({ page }) => {
+    await openSignedIn(page, "/me/invite", { username: null });
+    await expect(page.getByRole("heading", { name: "اول یه نام کاربری بساز" })).toBeVisible();
+    await expect(page.getByTestId("invite-link")).toHaveCount(0);
+    // The username step opens by itself over this screen; the screen is what is kept once it is put away, and its button brings the step back.
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await keep(page, "EmptyInviteNoName");
+    await page.getByRole("button", { name: "نام کاربری بساز" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+});

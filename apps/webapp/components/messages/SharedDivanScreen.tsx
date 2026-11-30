@@ -23,6 +23,8 @@ import { CoupletPickerSheet } from "./CoupletPickerSheet";
 import { SharedDivanCards } from "./SharedDivanCard";
 import { usePoetName } from "./useCouplet";
 import { LoadFailed, offlineLine } from "../empty/OfflineState";
+import { EmptyState } from "../empty/EmptyState";
+import { SharedDivanArt, icons, initialOf } from "../empty/art";
 
 /** دیوان من و <name>: the couplets two friends keep together (Messages/SharedDivanScreen.swift). It is opened from the chat's header by the person's username. */
 export function SharedDivanScreen({ username }: { username: string }) {
@@ -117,9 +119,15 @@ function Divan({ services, username }: { services: Services; username: string })
             {model.chipEmptyLine(name)}
           </p>
         ) : items.length === 0 ? (
-          <p data-testid="divan-empty" className="text-sm leading-[2] text-muted">
-            هنوز بیتی توی این دیوان نیست. با «+» یکی اضافه کن.
-          </p>
+          <div data-testid="divan-empty">
+            <EmptyState
+              className="pt-6"
+              picture={<SharedDivanArt initial={initialOf(services.session.user?.displayName ?? services.session.user?.username)} friend={divan?.other.avatar ?? null} />}
+              title="هنوز بیتی اینجا نیست"
+              message={`هر بیتی تو یا ${name} بذارید، برای هر دوتون می‌مونه. اگه یکی‌تون بذاره، اون یکی خبردار می‌شه.`}
+              action={{ label: "اولین بیت رو بذار", icon: icons.plus, onClick: () => account.require("messages", () => setAdding(true)) }}
+            />
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <SharedDivanCards items={items} name={name} otherFace={divan?.other.avatar ?? null} myFace={myFace} like={(item) => void model.toggleLike(item)} askRemove={setRemoving} />

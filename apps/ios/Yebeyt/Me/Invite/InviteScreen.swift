@@ -5,6 +5,7 @@ import UIKit
 /// It needs an account (the link has the username), so the gate comes before this screen.
 struct InviteScreen: View {
     @Environment(Session.self) private var session
+    @Environment(AccountModel.self) private var account
     @State private var tone: InviteTone? = .friendly
     @State private var text = InviteTone.friendly.body
     @State private var writing = false
@@ -16,11 +17,26 @@ struct InviteScreen: View {
     private var link: String { username.map(InviteLink.display(username:)) ?? "yebeyt.com" }
     private var message: String { InviteMessage.text(body: text, link: link) }
 
+    /// Signed in, but no username yet: the link can't be made (board `EmptyInviteNoName`).
+    private var needsUsername: Bool { session.user != nil && username == nil }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                hero
-                textCard
+                if needsUsername {
+                    EmptyState(
+                        title: "اول یه نام کاربری بساز",
+                        message: "لینک دعوتت با نام کاربریت ساخته می‌شه، مثل yebeyt.com/i/niloo. دوستات هم با همین پیدات می‌کنن.",
+                        action: EmptyAction("نام کاربری بساز") { account.prompt = .username }
+                    ) {
+                        EmptyPictures.inviteNoName()
+                    }
+                    .padding(.top, 24)
+                    .accessibilityIdentifier("inviteNoName")
+                } else {
+                    hero
+                    textCard
+                }
             }
             .padding(.horizontal, 18)
             .padding(.top, 6)

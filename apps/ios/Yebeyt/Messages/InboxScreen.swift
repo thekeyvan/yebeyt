@@ -1,7 +1,16 @@
 import SwiftUI
 
-/// پیام‌ها: the chats, newest first, with a search over them. Board: `Inbox`.
+/// پیام‌ها: the chats, newest first, with a search over them. Board: `Inbox`. A guest sees `InboxGuest` in the tab (board
+/// `EmptyInboxGuest`) instead of an account gate.
 struct InboxScreen: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if session.isSignedIn { SignedInInbox() } else { InboxGuest() }
+    }
+}
+
+private struct SignedInInbox: View {
     @Environment(MessagesCenter.self) private var center
     @Environment(AppModel.self) private var model
     @State private var composing = false
@@ -12,7 +21,7 @@ struct InboxScreen: View {
         @Bindable var inbox = center.inbox
         VStack(alignment: .leading, spacing: 16) {
             header
-            if !inbox.phase.isFailed {
+            if !inbox.phase.isFailed, !(inbox.phase == .loaded && inbox.rows.isEmpty) {
                 SearchBox(text: $inbox.query, placeholder: "جستجو بین دوستات", style: .round)
                     .accessibilityIdentifier("inboxSearch")
             }
@@ -68,7 +77,17 @@ struct InboxScreen: View {
                 .frame(maxHeight: .infinity, alignment: .top)
         case .loaded:
             if inbox.rows.isEmpty {
-                note("هنوز گفتگویی نداری.")
+                // Board `EmptyInbox`.
+                EmptyState(
+                    title: "هنوز گفتگویی نداری",
+                    message: "پیام‌ها با دوستاته. دوستات رو از مخاطبات پیدا کن، یا با لینک دعوتشون کن؛ بعد یه بیت براشون بفرست.",
+                    action: EmptyAction("دوستاتو پیدا کن", icon: ArtIcon.search) { model.messagesPath.append(.people) },
+                    link: EmptyAction("دعوت با لینک") { model.openInvite() }
+                ) {
+                    EmptyPictures.inbox()
+                }
+                .frame(maxHeight: .infinity)
+                .accessibilityIdentifier("inboxEmpty")
             } else if inbox.visibleRows.isEmpty {
                 note("کسی با این اسم پیدا نشد.")
             } else {
@@ -178,5 +197,42 @@ private struct RequestsRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(FriendCopy.requestsTitle)، \(PersianDigits.string(count))")
         .accessibilityIdentifier("requestsRow")
+    }
+}
+
+/// The پیام‌ها tab for someone with no account: what it is for, and the two ways in (board `EmptyInboxGuest`).
+private struct InboxGuest: View {
+    @Environment(AccountModel.self) private var account
+    @Environment(AppModel.self) private var model
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("پیام‌ها")
+                .font(.title(30)).foregroundStyle(Tokens.Colors.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 4)
+            EmptyState(
+                title: "پیام‌ها مال دوستاست",
+                message: "برای بیت فرستادن، مشاعره و دیوان مشترک یه حساب لازمه. هر چی تا الان جمع کردی، می‌مونه.",
+                link: EmptyAction("فعلاً نه") { model.select(.home) }
+            ) {
+                EmptyPictures.guestInbox(initial: nil, friend: nil)
+            } extra: {
+                SignInButtons(busy: account.isSigningIn, error: error) { provider in
+                    error = nil
+                    Task { error = await account.signInFromGate(with: provider) }
+                }
+                .padding(.top, 4)
+            }
+            .frame(maxHeight: .infinity)
+            .padding(.horizontal, -10)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .dottedPaper()
+        .toolbar(.hidden, for: .navigationBar)
+        .accessibilityIdentifier("inboxGuest")
     }
 }

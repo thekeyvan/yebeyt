@@ -68,6 +68,15 @@ struct AccountLaunchOptions {
     }
 }
 
+extension APIUser {
+    /// The same person before choosing a username (`EmptyInviteNoName`).
+    var withoutUsername: APIUser {
+        var user = self
+        user.username = nil
+        return user
+    }
+}
+
 /// The server as `-beytSignedIn` sees it: every name is free, three names are suggested, saves succeed, the divan
 /// is empty, the privacy settings are the defaults, deleting the account works, and no poet has a picture. Friends,
 /// scores, reactions, the leaderboard and the feed are in `DebugFriendsBackend`.
@@ -109,7 +118,7 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         case ("DELETE", "/v1/me"): (204, "")
         case (_, "/v1/poets/pictures"): (200, "[]")
         default:
-            Self.empty?.answer(path: path)
+            Self.empty?.answer(method: request.httpMethod ?? "GET", path: path)
                 ?? Self.messagesAnswer(request)
                 ?? Self.playAnswer(request)
                 ?? DebugFriendsBackend.answer(method: request.httpMethod ?? "GET", path: path, query: request.url?.query ?? "")

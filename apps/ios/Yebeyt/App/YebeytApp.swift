@@ -88,6 +88,7 @@ struct YebeytApp: App {
         appModel.peopleStart = options.peopleText
         appModel.libraryStart = options.empty?.libraryStart ?? ""
         appModel.sectionStart = options.empty?.sectionStart ?? ""
+        appModel.divanStart = options.empty?.divanStart ?? ""
         let stats = options.today.map { today in GameStats(now: { today.noon }) } ?? GameStats()
         options.empty?.seed(stats: stats, deck: gameDeck)
         #else
@@ -118,6 +119,7 @@ struct YebeytApp: App {
         _blocked = State(initialValue: BlockedPeople(session: accounts.session))
         #if DEBUG
         if options.seedDivan { marks.seedDivan() }
+        options.empty?.seed(marks: marks)
         let feedbackOptions = FeedbackLaunchOptions.fromProcess
         feedbackOpen = feedbackOptions.open
         let feedback = feedbackOptions.makeCenter(app: appModel, text: textSettings, session: accounts.session)

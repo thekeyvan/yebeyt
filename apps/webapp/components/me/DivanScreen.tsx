@@ -12,7 +12,9 @@ import { PoetCircle } from "../library/PoetCircle";
 import { SearchBox } from "../library/chrome";
 import { normalize } from "../../lib/library/normalize";
 import { CoupletPlaceholder } from "../empty/CoupletPlaceholder";
-import { NothingFound } from "../library/rows";
+import { EmptyState } from "../empty/EmptyState";
+import { DivanArt, SearchArt, Glyph, icons } from "../empty/art";
+import { startText } from "../../lib/emptyBoard";
 import { Screen } from "../shell/Screen";
 import { Segmented } from "../ui/Segmented";
 import { SegmentPage } from "../ui/SegmentPage";
@@ -32,7 +34,7 @@ function Divan({ services }: { services: Services }) {
   const marks = useMarks();
   const privacy = useStore(services.privacy);
   const { value: data } = useLibraryData();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => startText("EmptyDivanNone", "ماه"));
   const [grouping, setGrouping] = useState<DivanGrouping>("poet");
   const [poet, setPoet] = useState<string>();
   const kept = marks.keptItems();
@@ -61,15 +63,26 @@ function Divan({ services }: { services: Services }) {
     >
       <div className="flex flex-col gap-3.5">
         {entries.length === 0 && absent.length === 0 && !loading ? (
-          <MeCard data-testid="divan-empty" className="rounded-[20px] p-4 text-sm leading-[2] text-muted">
-            هنوز بیتی نگه نداشتی. توی شعرها «نگه دار» رو بزن.
-          </MeCard>
+          <div data-testid="divan-empty">
+            <EmptyState
+              className="pt-2"
+              picture={<DivanArt />}
+              title="دیوانت هنوز خالیه"
+              message="هر جا یه بیت به دلت نشست، «نگه دار» رو بزن تا اینجا بمونه؛ با معنیش، فقط برای خودت."
+              extra={<KeepExample />}
+              action={{ label: "بیت امروز رو ببین", href: "/" }}
+              link={{ label: "برو کاوش", href: "/explore" }}
+            />
+          </div>
         ) : (
           <>
             {absent.length > 0 && (
-              <p data-testid="divan-offline" className="rounded-[18px] bg-ink p-3.5 text-[13px] font-medium leading-[1.9] text-white">
-                اینترنت نیست. متن {persianDigits(absent.length)} تا از بیت‌هات هنوز روی این گوشی نیومده؛ وصل که بشی، خودش میاد.
-              </p>
+              <div className="flex items-center gap-2.5 rounded-[18px] bg-ink p-3.5 text-white">
+                <p data-testid="divan-offline" className="flex-1 text-[13px] font-medium leading-[1.9]">
+                  اینترنت نیست. متن {persianDigits(absent.length)} تا از بیت‌هات هنوز روی این گوشی نیومده؛ وصل که بشی، خودش میاد.
+                </p>
+                <Glyph path={icons.cloudOff} size={22} width={2.2} />
+              </div>
             )}
             <SearchBox value={query} onChange={setQuery} placeholder="توی دیوانت بگرد: یه کلمه، یه شاعر…" />
             <div className="flex items-center gap-2.5">
@@ -79,7 +92,17 @@ function Divan({ services }: { services: Services }) {
               </div>
             </div>
             <PoetChips entries={entries} poet={poet} onPoet={setPoet} library={data?.library} />
-            {shown.length === 0 && entries.length > 0 && placeholders.length === 0 && <NothingFound />}
+            {shown.length === 0 && entries.length > 0 && placeholders.length === 0 && (
+              <EmptyState
+                typed
+                className="pt-2"
+                picture={<SearchArt />}
+                title={`توی دیوانت «${query.trim()}» نیست`}
+                message={`${persianDigits(entries.length)} بیت داری، ولی هیچ‌کدوم این کلمه رو ندارن.`}
+                action={{ label: "توی همه‌ی شعرها بگرد", href: `/explore/search?q=${encodeURIComponent(query.trim())}` }}
+                link={{ label: "پاک کن", onClick: () => setQuery("") }}
+              />
+            )}
             <SegmentPage value={grouping} order={groupings.map(({ value }) => value)}>
               <div className="flex flex-col gap-[18px]">
                 {sections.map((section) => (
@@ -122,5 +145,21 @@ function Section({ section, onPoet, data, onUnkeep }: { section: DivanSection; o
       )}
       <DivanCards entries={section.entries} now={new Date()} onUnkeep={onUnkeep} />
     </section>
+  );
+}
+
+/** «بنی آدم اعضای یکدیگرند» with the «نگه دار» sticker, as it is under a couplet in the reader. */
+function KeepExample() {
+  return (
+    <MeCard className="flex w-full items-center gap-2.5 rounded-[20px] px-4 py-3 shadow-[0_2px_8px_rgba(20,17,43,0.06)]">
+      <div className="flex flex-1 flex-col text-start">
+        <span className="font-poem text-[15px] leading-[1.8] text-ink">بنی آدم اعضای یکدیگرند</span>
+        <span className="text-[11px] text-[#8A8698]">هر جا این رو دیدی ←</span>
+      </div>
+      <span aria-hidden className="flex -rotate-[4deg] items-center gap-1.5 rounded-[14px] border-[3px] border-white bg-lapis px-2.5 py-1 text-[13px] font-bold text-white shadow-[0_12px_20px_rgba(20,17,43,0.26)]">
+        <Glyph path={icons.bookmark} size={15} width={2.2} />
+        نگه دار
+      </span>
+    </MeCard>
   );
 }

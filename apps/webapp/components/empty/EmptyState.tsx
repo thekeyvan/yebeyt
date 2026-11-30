@@ -102,3 +102,22 @@ export function EmptyCard({ title, message, action, link, picture }: { title: st
     </div>
   );
 }
+
+/** The same as one row of a screen's section (the profile's divan): a picture disc, the words and a small button, in a dashed card. */
+export function EmptyStrip({ icon, title, message, action }: { icon: ReactNode; title: string; message: string; action: EmptyAction }) {
+  const pill = "inline-flex h-[38px] shrink-0 items-center rounded-full bg-lapis px-3.5 text-[13px] font-bold text-white";
+  return (
+    <div data-testid="empty-strip" className="flex items-center gap-3 rounded-[22px] border-[3px] border-dashed border-[#C9C5D3] bg-white p-3.5">
+      <span aria-hidden className="flex shrink-0">{icon}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 className="font-ui text-[15px] font-bold text-ink">{title}</h3>
+        <p className="text-xs leading-[1.6] text-muted">{message}</p>
+      </div>
+      {action.href ? (
+        <Link href={action.href} onClick={action.onClick} className={pill}>{action.label}</Link>
+      ) : (
+        <button type="button" onClick={action.onClick} className={pill}>{action.label}</button>
+      )}
+    </div>
+  );
+}

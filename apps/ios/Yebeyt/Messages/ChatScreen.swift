@@ -199,23 +199,49 @@ private struct ChatContent: View {
         }
     }
 
-    /// A chat with no message yet: the first one is up to me, with two ways to start.
+    /// A chat with no message yet (board `EmptyChatNew`): the friend, and the ways to start. «فال دونفره» comes with the fal.
     private var newChat: some View {
         VStack(spacing: 10) {
-            EmptyState(title: "اولین پیام رو تو بده", message: "یه بیت بفرست، یا یه بازی شروع کن:")
-            Button("یه بیت از دیوانت بفرست") {
-                Keyboard.dismiss()
-                picking = true
+            EmptyState(title: "اولین پیام رو تو بده", message: "یه بیت بفرست، یا یه بازی شروع کن:") {
+                EmptyPictures.newFriend(chat.other.avatar)
             }
-            .buttonStyle(.sticker(.primary))
-            .accessibilityIdentifier("startCouplet")
-            if chat.other.canPlay {
-                Button("مشاعره رو شروع کن") { model.play(.lobby(LobbyStart(game: .mosh, friend: person))) }
-                    .buttonStyle(.sticker(.secondary))
-                    .accessibilityIdentifier("startMosh")
+            VStack(spacing: 8) {
+                starter(
+                    title: "یه بیت از دیوانت بفرست", detail: "مثل کارت‌پستال، با معنیش", id: "startCouplet",
+                    icon: ArtDisc(size: 42, fill: Tokens.Colors.lapis, border: 3) { ArtGlyph(path: ArtIcon.bookmark, size: 18, width: 0, filled: true) }
+                ) {
+                    Keyboard.dismiss()
+                    picking = true
+                }
+                if chat.other.canPlay {
+                    starter(
+                        title: "مشاعره رو شروع کن", detail: "تو اول، \(chat.other.name) تا فردا وقت داره", id: "startMosh",
+                        icon: GameIcon(kind: .mosh, size: 42)
+                    ) { model.play(.lobby(LobbyStart(game: .mosh, friend: person))) }
+                }
             }
+            .padding(.top, 4)
         }
         .padding(.top, 40)
+    }
+
+    private func starter(title: String, detail: String, id: String, icon: some View, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                icon.accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.ink)
+                    Text(detail).font(.ui(12)).foregroundStyle(Color(hex: 0x8A8698))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 20).fill(Tokens.Colors.white).stickerShadow(ShadowToken(y: 2, blur: 8, opacity: 0.06)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
     }
 
     /// A chat that did not come at all says «اینترنت نیست» when the connection failed (else the refusal's line); one that has messages and could not be read again says it in a line.

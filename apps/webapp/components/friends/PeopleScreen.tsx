@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../lib/library/browser";
 import type { Services } from "../../lib/account/services";
-import { PeopleSearchModel } from "../../lib/friends/search";
+import { PeopleSearchModel, normalized } from "../../lib/friends/search";
 import { toast } from "../ui/Toast";
 import { useAccount } from "../account/AccountProvider";
 import { ScreenHeader, SearchBox } from "../library/chrome";
-import { NothingFound } from "../library/rows";
+import { EmptyState } from "../empty/EmptyState";
+import { FriendsArt, icons } from "../empty/art";
 import { Screen } from "../shell/Screen";
 import { WithServices } from "../me/WithServices";
 import { Busy } from "./chrome";
@@ -63,7 +64,8 @@ function People({ services, initial }: { services: Services; initial: string }) 
         ) : phase.kind === "loading" && visible.length === 0 ? (
           <Busy />
         ) : phase.kind === "loaded" && visible.length === 0 ? (
-          <NothingFound />
+          // Board `EmptyPeopleNone`: nobody has that name, so the way on is to send them the link. It repeats what was typed.
+          <EmptyState typed className="pt-6" picture={<FriendsArt />} title={`کسی با @${normalized(text)} نیست`} message="نام کاربری رو دقیق بنویس. اگه هنوز نیومده، براش لینک دعوت بفرست." action={{ label: "لینک دعوت رو بفرست", icon: icons.link, href: "/me/invite" }} />
         ) : (
           visible.length > 0 && (
             <PeopleCard>

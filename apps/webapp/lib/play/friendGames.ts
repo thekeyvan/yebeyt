@@ -291,6 +291,8 @@ export class FriendGames extends Store<number> {
     this.games.clear();
     this.mineIDs = [];
     this.duels.clear();
+    this.mineAsked = false;
+    this.mineLoaded = false;
     this.changed();
   }
 }

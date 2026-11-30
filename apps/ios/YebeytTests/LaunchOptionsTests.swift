@@ -228,6 +228,8 @@ struct LaunchOptionsTests {
             case .offline: #expect(MessagesLaunchOptions(values).route == .inbox && AccountLaunchOptions(values).signedIn && board.serverOffline)
             case .dailyDone, .dailyMissing, .gameFailed, .boardNoPoints, .boardNoFriends, .boardNewWeek, .badges, .lobbyNoFriends, .gamesFriends, .challengeGone:
                 break  // round B's boards are checked in EmptyStatesBTests
+            case .peopleNone, .requests, .friends, .inbox, .inboxGuest, .chatNew, .sharedDivan, .pickerSheet, .divan, .divanNone, .divanOffline, .profileGuest, .inviteNoName:
+                break  // round C's boards are checked in EmptyStatesCTests
             }
         }
         #expect(LaunchOptions([:]).empty == nil)
