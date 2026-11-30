@@ -1,4 +1,4 @@
-import { BRAND, docPath, type Lang } from "../lib/site";
+import { BRAND, docPath } from "../lib/site";
 
 /** The two small stickers beside the name. */
 export function Mark() {
@@ -10,11 +10,11 @@ export function Mark() {
   );
 }
 
-export function Brand({ lang = "fa" }: { lang?: Lang }) {
+export function Brand() {
   return (
-    <a className="brand" href={docPath(lang, "")}>
+    <a className="brand" href={docPath("fa", "")}>
       <Mark />
-      <span>{BRAND[lang]}</span>
+      <span>{BRAND.fa}</span>
     </a>
   );
 }

@@ -1,10 +1,7 @@
-/** The two fonts every page draws first (the title and the text); the poem fonts load when a page needs them. */
+import { preload } from "react-dom";
+
+/** The two fonts every page draws first (the title and the text); the poem fonts load when a page needs them. React puts the hints in <head> once. */
 export function FontPreloads() {
-  return (
-    <>
-      {["Lalezar-Regular", "Vazirmatn"].map((name) => (
-        <link key={name} rel="preload" href={`/fonts/${name}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
-      ))}
-    </>
-  );
+  for (const name of ["Lalezar-Regular", "Vazirmatn"]) preload(`/fonts/${name}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  return null;
 }

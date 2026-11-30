@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { metadata } from "../app/(fa)/page";
 import { HomePage } from "../components/home/HomePage";
 import { JsonLd } from "../components/site/JsonLd";
+import { Download } from "../components/home/Download";
+import { Today } from "../components/home/Today";
 import { Footer } from "../components/site/Footer";
 import { Qr, qrPath } from "../components/site/Qr";
 import { SoonLine } from "../components/site/SoonLine";
@@ -41,6 +43,28 @@ describe("the soon line", () => {
 
   it("names only Android once the app is on the store", () => {
     expect(html(<SoonLine storeId="6837700208" />)).toContain("رایگان · بدون ثبت‌نام شروع کن · اندروید: به‌زودی");
+  });
+});
+
+describe("the Today card's first button", () => {
+  const poet = { slug: "hafez", name: "حافظ", color: "#000" };
+  const couplet = (poem: string): DeckCouplet => ({ poem, index: 0, m1: "a", m2: "b", meaning: "", poet: "hafez" });
+  const label = (poem: string) => html(<Today couplet={couplet(poem)} poet={poet} dateLine="x" />);
+
+  it("says «کل غزل» for a ghazal and «کل شعر» for any other poem", () => {
+    expect(label("/hafez/ghazal/sh3")).toContain("کل غزل");
+    expect(label("/ferdousi/shahnameh/sh1/sh2")).toContain("کل شعر");
+    expect(label("/ferdousi/shahnameh/sh1/sh2")).not.toContain("کل غزل");
+    expect(label("/khayyam/robaee/sh4")).toContain("کل شعر");
+  });
+});
+
+describe("the download section", () => {
+  it("names the App Store only once there is an id", () => {
+    expect(html(<Download storeId="6837700208" />)).toContain("روی آیفون از اپ‌استور");
+    const without = html(<Download storeId="" />);
+    expect(without).not.toContain("از اپ‌استور");
+    expect(without).toContain("اپ آیفون به‌زودی");
   });
 });
 

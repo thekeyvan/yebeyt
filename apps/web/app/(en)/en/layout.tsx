@@ -19,10 +19,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function EnglishLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" dir="ltr">
-      <head>
+      <body>
         <FontPreloads />
-      </head>
-      <body>{children}</body>
+        {children}
+      </body>
     </html>
   );
 }

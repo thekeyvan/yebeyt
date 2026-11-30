@@ -95,6 +95,13 @@ describe("English pages", () => {
     expect(markup).toContain('class="s-logo" href="/en"');
   });
 
+  it("the English frame's download links reach an anchor the English home has", () => {
+    const markup = html(EnHome);
+    expect(markup).toContain('id="download"');
+    expect(markup).toContain('href="/en#download"');
+    expect(markup).not.toContain('href="/#download"');
+  });
+
   it("the English terms link to the English privacy policy", () => {
     expect(html(EnTerms)).toContain('<a href="/en/privacy">Privacy Policy</a>');
   });

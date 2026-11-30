@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-const Stroke = ({ size, width, children }: { size: number; width: number; children: ReactNode }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+const Stroke = ({ size, width, className, children }: { size: number; width: number; className?: string; children: ReactNode }) => (
+  <svg aria-hidden="true" className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
     {children}
   </svg>
 );
@@ -34,7 +34,7 @@ export const MenuIcon = () => (
 
 /** An arrow towards the reading direction's end, drawn pointing left (the site is right to left). */
 export const ChevronIcon = () => (
-  <Stroke size={16} width={2.6}>
+  <Stroke size={16} width={2.6} className="s-chevron">
     <path d="M15 5l-7 7 7 7" />
   </Stroke>
 );

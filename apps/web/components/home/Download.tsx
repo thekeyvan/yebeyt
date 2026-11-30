@@ -11,7 +11,10 @@ export function Download({ storeId }: { storeId: string }) {
       <div className="s-download-card">
         <div className="s-download-text">
           <h2 id="download-title">یه بیت رو نصب کن</h2>
-          <p>روی آیفون از اپ‌استور. روی اندروید و کامپیوتر، همه‌چیز توی مرورگر هم هست؛ بدون نصب.</p>
+          <p>
+            {storeId ? "روی آیفون از اپ‌استور. " : "اپ آیفون به‌زودی میاد. "}
+            روی اندروید و کامپیوتر، همه‌چیز توی مرورگر هم هست؛ بدون نصب.
+          </p>
           <div className="s-buttons">
             <StoreButton storeId={storeId} />
             <WebButton href={WEBAPP_URL}>روی وب بازی کن</WebButton>

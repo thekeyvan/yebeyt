@@ -233,11 +233,6 @@
   color: var(--color-white);
 }
 
-.s-web-amber {
-  background: var(--color-amber);
-  color: var(--color-ink);
-}
-
 .s-web-white {
   background: var(--color-white);
   color: var(--color-ink);
@@ -264,10 +259,6 @@
   margin: 0;
   font-size: 13px;
   color: var(--color-muted);
-}
-
-.s-soon-light {
-  color: rgba(255, 255, 255, 0.75);
 }
 
 /* Footer */
@@ -558,7 +549,7 @@
   }
 
   .s-has-bar {
-    padding-bottom: 84px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
   .s-bar {
@@ -586,4 +577,9 @@
   .s-faq summary h3 {
     font-size: 16px;
   }
+}
+
+/* The chevron is drawn pointing left; in English it points right. */
+[dir="ltr"] .s-chevron {
+  transform: scaleX(-1);
 }

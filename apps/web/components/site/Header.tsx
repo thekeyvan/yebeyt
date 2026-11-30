@@ -16,7 +16,7 @@ export function Header({ lang = "fa", current = "" }: { lang?: Lang; current?: C
     { key: "fal", label: t.fal, href: "/fal" },
     { key: "poets", label: t.poets, href: "/poets" },
     { key: "games", label: t.games, href: "/games" },
-    { key: "download", label: t.download, href: `${docPath("fa", "")}#download` },
+    { key: "download", label: t.download, href: `${docPath(lang, "")}#download` },
   ] as const;
   return (
     <header className="s-header s-wrap">

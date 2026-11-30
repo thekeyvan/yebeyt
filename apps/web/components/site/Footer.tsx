@@ -25,17 +25,17 @@ export function Footer({ lang = "fa", doc = "" }: { lang?: Lang; doc?: Doc }) {
         </div>
         {lang === "fa" && (
           <>
-            <nav className="s-footer-col" aria-label={t.poets}>
-              <h2>{t.poets}</h2>
+            <nav className="s-footer-col" aria-label={FRAME_TEXT.fa.poets}>
+              <h2>{FRAME_TEXT.fa.poets}</h2>
               {FOOTER_POETS.map(({ slug, name }) => (
                 <a key={slug} href={`/${slug}`}>
                   {name}
                 </a>
               ))}
-              <a href="/poets">{t.allPoets}</a>
+              <a href="/poets">همه‌ی شاعرها</a>
             </nav>
-            <nav className="s-footer-col s-footer-read" aria-label={t.read}>
-              <h2>{t.read}</h2>
+            <nav className="s-footer-col s-footer-read" aria-label="پرخواننده‌ها">
+              <h2>پرخواننده‌ها</h2>
               {FOOTER_READ.map(({ name, href }) => (
                 <a key={href} href={href}>
                   {name}
@@ -47,7 +47,7 @@ export function Footer({ lang = "fa", doc = "" }: { lang?: Lang; doc?: Doc }) {
         <nav className="s-footer-col" aria-label={t.brand}>
           <h2>{t.brand}</h2>
           <a href="/games">{t.games}</a>
-          <a href="/#download">{t.downloadApp}</a>
+          <a href={`${docPath(lang, "")}#download`}>{t.downloadApp}</a>
           <a href={docPath(lang, "support")}>{t.support}</a>
           <a href={docPath(lang, "privacy")}>{t.privacy}</a>
           <a href={docPath(lang, "terms")}>{t.terms}</a>
