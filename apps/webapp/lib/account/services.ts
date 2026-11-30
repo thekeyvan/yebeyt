@@ -56,6 +56,7 @@ function build() {
   games.sendLive = (text) => messages.sendLive(text);
   messages.onLive = (event) => games.handle(event);
   messages.onConnected = () => void games.reconnected();
+  const taste = new Taste(localStorage);
   const data = { marks, stats, reactions, scores, divan, privacy, avatar, friends, myStats };
   return {
     session,
@@ -75,8 +76,8 @@ function build() {
     messages,
     games,
     resolver: new CoupletResolver(poetryStore),
-    taste: new Taste(localStorage),
-    account: new AccountModel(session, stats, source, api),
+    taste,
+    account: new AccountModel(session, stats, source, api, taste),
     leaving: new AccountSignOut(session, data),
     deletion: new AccountDeletion(session, api, data),
   };

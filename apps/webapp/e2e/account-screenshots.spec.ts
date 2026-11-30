@@ -89,6 +89,10 @@ test("every onboarding step, and the home with the taste", async ({ page }) => {
   await page.getByTestId("username").fill("niloo.far");
   await page.getByTestId("username-available").waitFor();
   await page.getByTestId("username-done").click();
+  await page.getByTestId("onb-visibility-public").waitFor();
+  await settled(page);
+  await shot(page, "onb-visibility");
+  await page.getByTestId("onb-next").click();
   await page.getByTestId("onb-home").waitFor();
   await settled(page);
   await shot(page, "onb-friends");

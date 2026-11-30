@@ -14,6 +14,7 @@ export type Progress = components["schemas"]["Progress"];
 export type RemoteStats = components["schemas"]["Stats"];
 export type UsernameCheck = components["schemas"]["UsernameCheck"];
 export type Avatar = NonNullable<components["schemas"]["Avatar"]>;
+export type Visibility = components["schemas"]["Visibility"];
 export type PrivacySettings = components["schemas"]["PrivacySettings"];
 export type PrivacyPatch = components["schemas"]["PrivacyPatch"];
 export type ReactionKind = "like" | "repost";
@@ -128,6 +129,10 @@ export function createApi(onSignedOut: () => void = () => {}, send: Fetch = with
     setAvatar: (avatar: Avatar) => call<User>("PUT", "/v1/me/avatar", { body: avatar }),
     /** «خبرهای یه بیت رو برام ایمیل کن»: the person's own choice; answers the user with it. */
     setNews: (optIn: boolean) => call<User>("PUT", "/v1/me/news", { body: { optIn } }),
+    /** «صفحه‌ی من»: makes the page public or private; answers the user with it. */
+    setVisibility: (visibility: Visibility) => call<User>("PUT", "/v1/me/visibility", { body: { visibility } }),
+    /** The poets and moods picked in onboarding, to suggest people with the same taste (never shown to others). */
+    setTaste: (poets: string[], moods: string[]) => call<void>("PUT", "/v1/me/taste", { body: { poets, moods } }),
     privacy: () => call<PrivacySettings>("GET", "/v1/me/privacy"),
     putPrivacy: (patch: PrivacyPatch) => call<PrivacySettings>("PUT", "/v1/me/privacy", { body: patch }),
     /** Deletes the account and everything stored for it. */

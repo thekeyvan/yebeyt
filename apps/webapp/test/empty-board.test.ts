@@ -34,9 +34,9 @@ describe("the debug board hook", () => {
     expect((await asked("EmptyOffline", "/auth/session")).sent).toEqual(["/auth/session"]);
   });
 
-  it("EmptyHomeFriends finds an empty feed without asking the server", async () => {
+  it("EmptyHomeFriends finds a feed with one suggested item and nothing from friends, without asking the server", async () => {
     const feed = await asked("EmptyHomeFriends", "/api/v1/feed?limit=30");
-    expect(feed.body).toEqual({ items: [], nextCursor: null });
+    expect(feed.body).toMatchObject({ items: [{ type: "repost", user: { username: "kian_k" }, key: "/hafez/ghazal/sh3#0", suggested: true }], nextCursor: null });
     expect(feed.sent).toEqual([]);
     expect((await asked("EmptyHomeFriends", "/api/v1/me/friends")).sent).toEqual(["/api/v1/me/friends"]);
   });

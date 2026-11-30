@@ -1,15 +1,15 @@
 import { Store, type KeyValueStorage } from "../reader/store";
 
 /** The screens of onboarding, in order. The name is that of the phone's `-beytOnboarding` debug launch argument. */
-export const onboardingSteps = ["welcome", "taste", "game", "account", "username", "friends"] as const;
+export const onboardingSteps = ["welcome", "taste", "game", "account", "username", "visibility", "friends"] as const;
 export type OnboardingStep = (typeof onboardingSteps)[number];
 
-/** «سلیقه · اولین بازی · حساب»; the other screens have no bar. */
-export const barLabels = ["سلیقه", "اولین بازی", "حساب"] as const;
+/** «سلیقه · اولین بازی · حساب · صفحه‌ت»; the other screens have no bar. */
+export const barLabels = ["سلیقه", "اولین بازی", "حساب", "صفحه‌ت"] as const;
 
 /** The place in the bar of a step. */
 export function barIndex(step: OnboardingStep): number | undefined {
-  return step === "taste" ? 0 : step === "game" ? 1 : step === "account" ? 2 : undefined;
+  return step === "taste" ? 0 : step === "game" ? 1 : step === "account" ? 2 : step === "visibility" ? 3 : undefined;
 }
 
 export const onboardingDoneKey = "onboarding.done";
@@ -17,7 +17,7 @@ export const onboardingDoneKey = "onboarding.done";
 type State = { step?: OnboardingStep; gameWon: boolean };
 
 /**
- * Where onboarding is (Onboarding/OnboardingModel.swift): welcome → taste → a 30-second game → account → username → friends. «رد شو» goes one step on; the
+ * Where onboarding is (Onboarding/OnboardingModel.swift): welcome → taste → a 30-second game → account → username → page (public or private) → friends. «رد شو» goes one step on; the
  * account step ends it. Onboarding is shown on the first visit to the home only, and only once.
  */
 export class OnboardingModel extends Store<State> {
@@ -56,6 +56,8 @@ export class OnboardingModel extends Store<State> {
       case "game":
         return this.go("account");
       case "username":
+        return this.go("visibility");
+      case "visibility":
         return this.go("friends");
       case "account":
       case "friends":

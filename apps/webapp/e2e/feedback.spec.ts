@@ -302,6 +302,7 @@ test.describe("what is private", () => {
   test("the private views and the fields are blocks in the picture, and it is the same picture whatever they said", async ({ page }) => {
     await feedbackServer(page);
     await openApp(page, "/");
+    await expect(page.getByTestId("feed-guest")).toBeVisible(); // the home has all its parts (the guest's card comes once the session is known)
     const probe = (secret: string, open: string) =>
       page.evaluate(
         ([hidden, shown]) => {

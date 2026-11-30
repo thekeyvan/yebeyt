@@ -30,6 +30,8 @@ function fixture(options: { username?: string | null; signedIn?: boolean; noUser
     putProgress: vi.fn(async () => undefined),
     setDisplayName: vi.fn(async (displayName: string) => ({ ...user, displayName })),
     setUsername: vi.fn(async (name: string) => ({ ...user, username: name })),
+    setVisibility: vi.fn(async (visibility: "public" | "private") => ({ ...user, visibility })),
+    setTaste: vi.fn(async (_poets: string[], _moods: string[]) => undefined),
   };
   const stats = options.stats ?? new GameStats(memoryStorage(), () => new Date("2026-11-23T10:00:00Z"));
   const account = new AccountModel(session, stats, { apple: options.apple ?? (async () => apple) }, api);
@@ -137,7 +139,7 @@ describe("the gate (Account/AccountModel.swift)", () => {
 
   it("has the lead's titles", async () => {
     const { accountFeatures } = await import("../lib/account/features");
-    expect(Object.values(accountFeatures)).toEqual(["پسند و بازنشر", "پیام دادن به دوستات", "دعوت دوستات", "همگام کردن دیوان و امتیازهات", "دیدن رده‌بندی", "مشاعره با دوستات"]);
+    expect(Object.values(accountFeatures)).toEqual(["پسند و بازنشر", "پیام دادن به دوستات", "دعوت دوستات", "همگام کردن دیوان و امتیازهات", "دیدن رده‌بندی", "مشاعره با دوستات", "دنبال کردن آدم‌ها و دیدن تازه‌هاشون"]);
   });
 });
 

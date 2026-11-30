@@ -1,6 +1,6 @@
 import { TehranDay } from "../games/tehranDay";
 import { persianDigits } from "../persian";
-import type { FeedItem } from "./models";
+import type { ActivityItem, FeedItem } from "./models";
 
 const zone = "Asia/Tehran";
 
@@ -26,6 +26,19 @@ export function action(item: FeedItem, now: Date): string {
       return "یه بیت به اشتراک گذاشت";
     case "like":
       return "یه بیت پسندید";
+    case "daily":
+      return `معمای ${dailyDay(item.date, now)} رو با ${persianDigits(item.tries ?? 1)} فرصت حل کرد`;
+  }
+}
+
+/** What a line of someone's page says: «پسندید · دیروز», «بازنشر کرد · ۳ روز پیش», «معمای امروز رو با ۲ فرصت حل کرد» (Friends/Feed/FeedText.swift `activityLine`). */
+export function activityLine(item: ActivityItem, now: Date): string {
+  const when = relativeTime(item.at, now);
+  switch (item.type) {
+    case "like":
+      return `پسندید · ${when}`;
+    case "repost":
+      return `بازنشر کرد · ${when}`;
     case "daily":
       return `معمای ${dailyDay(item.date, now)} رو با ${persianDigits(item.tries ?? 1)} فرصت حل کرد`;
   }

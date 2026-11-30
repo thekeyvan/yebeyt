@@ -6,7 +6,7 @@ import { TabBar } from "../components/ui/TabBar";
 import type { Friendship } from "../lib/friends/models";
 
 describe("what a row shows for the friendship (FriendControl)", () => {
-  const states: [Friendship, string[]][] = [["none", ["درخواست دوستی"]], ["requested", ["درخواست فرستادی"]], ["incoming", ["قبول", "رد"]], ["friends", []]];
+  const states: [Friendship, string[]][] = [["none", ["دوستی بخواه"]], ["requested", ["درخواست فرستادی"]], ["incoming", ["قبول", "رد"]], ["friends", []]];
 
   for (const [friendship, titles] of states) {
     it(`${friendship}: ${titles.join(" و ") || "the chip «دوستین»"}`, () => {

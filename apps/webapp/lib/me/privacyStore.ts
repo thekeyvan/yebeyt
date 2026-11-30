@@ -1,30 +1,32 @@
-import type { Api, PrivacySettings } from "../account/api";
 import type { SessionLike } from "../account/session";
 import { readJSON, Store, writeJSON, type RemovableStorage } from "../reader/store";
-import { defaultPrivacy, isEmptyPatch, makePatch, mergePatch, parsePatch, parseSettings, removeSent, type Patch } from "./privacy";
+import { defaultPrivacy, isEmptyPatch, makePatch, mergePatch, parsePatch, parseSettings, removeSent, type Patch, type Settings } from "./privacy";
 
 /** Where the settings, and the changes the server has not taken yet, are kept in localStorage: the phone's names. */
 export const privacyKey = "me.privacy";
 export const privacyUnsentKey = "me.privacy.unsent";
 
+/** What the store asks of the server: the settings' reply is read by `parseSettings`, whatever fields it carries. */
+type PrivacyApi = { privacy(): Promise<unknown>; putPrivacy(patch: Patch): Promise<unknown> };
+
 /**
  * The privacy settings: kept in this browser, and with an account also on the server (Me/Privacy/PrivacyStore.swift). A change is saved at once and stays in an
  * «unsent» patch until the server has taken it. When the screen opens, the unsent changes are sent first; the server's settings are taken only when nothing is unsent.
  */
-export class PrivacyStore extends Store<PrivacySettings> {
+export class PrivacyStore extends Store<Settings> {
   private unsent: Patch;
   private lastPush: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly storage: RemovableStorage,
     private readonly session: SessionLike,
-    private readonly api: Pick<Api, "privacy" | "putPrivacy">,
+    private readonly api: PrivacyApi,
   ) {
     super(parseSettings(readJSON(storage, privacyKey)));
     this.unsent = parsePatch(readJSON(storage, privacyUnsentKey));
   }
 
-  get settings(): PrivacySettings {
+  get settings(): Settings {
     return this.snapshot();
   }
 
@@ -33,8 +35,16 @@ export class PrivacyStore extends Store<PrivacySettings> {
   }
 
   /** Changes one setting: saved at once, then sent to the server in the background. */
-  change<Field extends keyof PrivacySettings>(field: Field, value: PrivacySettings[Field]): void {
-    const next = { ...this.settings, [field]: value };
+  change<Field extends keyof Settings>(field: Field, value: Settings[Field]): void {
+    this.apply({ ...this.settings, [field]: value });
+  }
+
+  /** A public page was chosen: likes and reposts and the daily results show to everyone, in one update. The divan stays as it was. */
+  showPublicActivity(): void {
+    this.apply({ ...this.settings, reactionsAudience: "everyone", dailyAudience: "everyone" });
+  }
+
+  private apply(next: Settings): void {
     const patch = makePatch(this.settings, next);
     if (isEmptyPatch(patch)) return;
     this.unsent = mergePatch(this.unsent, patch);
@@ -47,7 +57,7 @@ export class PrivacyStore extends Store<PrivacySettings> {
     if (!this.session.isSignedIn) return;
     await this.flush();
     if (this.hasUnsentChanges) return;
-    let remote: PrivacySettings;
+    let remote: unknown;
     try {
       remote = await this.api.privacy();
     } catch {
@@ -88,7 +98,7 @@ export class PrivacyStore extends Store<PrivacySettings> {
     this.save();
   }
 
-  private keep(settings: PrivacySettings): void {
+  private keep(settings: Settings): void {
     this.set(settings);
     this.save();
   }

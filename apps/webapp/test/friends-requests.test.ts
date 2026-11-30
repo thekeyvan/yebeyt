@@ -17,7 +17,7 @@ describe("the states of a friendship (FriendshipStateTests)", () => {
     expect(buttonsOf("requested")).toEqual(["cancel"]);
     expect(buttonsOf("incoming")).toEqual(["accept", "reject"]);
     expect(buttonsOf("friends")).toEqual([]); // «دوستین» is a chip, not a button
-    expect(buttonsOf("none").map(titleOf)).toEqual(["درخواست دوستی"]);
+    expect(buttonsOf("none").map(titleOf)).toEqual(["دوستی بخواه"]);
     expect(buttonsOf("requested").map(titleOf)).toEqual(["درخواست فرستادی"]);
     expect(buttonsOf("incoming").map(titleOf)).toEqual(["قبول", "رد"]);
     expect(friendCopy.friends).toBe("دوستین");

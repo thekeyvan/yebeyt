@@ -39,6 +39,11 @@ export function FeedCard({ item, counts, now }: { item: FeedItem; counts: Reacti
           </p>
           <p className="text-xs text-muted">{relativeTime(item.at, now)}</p>
         </div>
+        {item.suggested && (
+          <span data-testid="feed-suggested-tag" className="rounded-full bg-track-light px-2.5 py-[3px] text-[11px] font-bold text-muted">
+            پیشنهاد
+          </span>
+        )}
         {isTodaysDaily(item, now) && (
           <Link href="/games/daily" data-testid="feed-join-daily" className="text-[13px] font-bold text-lapis">
             تو هم

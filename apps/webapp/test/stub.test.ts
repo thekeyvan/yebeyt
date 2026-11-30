@@ -116,8 +116,10 @@ describe("the debug server (only in a build with the debug pages)", () => {
     expect(((await (await call(session, "PUT", "/v1/me/avatar", face)).json()) as { avatar: unknown }).avatar).toEqual(face);
     expect(((await (await call(session, "GET", "/v1/me")).json()) as { avatar: unknown }).avatar).toEqual(face);
 
-    expect(await (await call(session, "GET", "/v1/me/privacy")).json()).toEqual({ keptVisibility: "friends", dailyVisibility: "friends", showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true });
-    expect(await (await call(session, "PUT", "/v1/me/privacy", { keptVisibility: "me" })).json()).toMatchObject({ keptVisibility: "me", showOnline: true });
+    expect(await (await call(session, "GET", "/v1/me/privacy")).json()).toEqual({ keptVisibility: "friends", dailyVisibility: "friends", keptAudience: "friends", dailyAudience: "friends", reactionsAudience: "friends", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true });
+    expect(await (await call(session, "PUT", "/v1/me/privacy", { keptAudience: "everyone", reactionsAudience: "me" })).json()).toMatchObject({ keptAudience: "everyone", keptVisibility: "friends", reactionsAudience: "me", dailyAudience: "friends", showOnline: true });
+    expect(await (await call(session, "PUT", "/v1/me/privacy", { keptVisibility: "me" })).json()).toMatchObject({ keptAudience: "me", reactionsAudience: "me", keptVisibility: "me" }); // an older field when the new one is not sent
+    expect((await call(session, "PUT", "/v1/me/privacy", { colour: "red" })).status).toBe(400); // strict
 
     expect((await call(session, "DELETE", "/v1/me")).status).toBe(204);
     expect((await call(session, "GET", "/v1/me")).status).toBe(401);

@@ -56,12 +56,12 @@ export function OnbButton({ disabled, onClick, testId, children }: { disabled?: 
   );
 }
 
-/** «سلیقه · اولین بازی · حساب» and «رد شو» at the end. */
-export function OnbTopBar({ step, skip }: { step: OnboardingStep; skip: () => void }) {
+/** «سلیقه · اولین بازی · حساب · صفحه‌ت» and «رد شو» at the end (the last step has none). */
+export function OnbTopBar({ step, skip }: { step: OnboardingStep; skip?: () => void }) {
   const current = barIndex(step) ?? 0;
   return (
     <div className="flex items-start gap-3.5">
-      <div role="img" aria-label={`مرحله‌ی ${persianDigits(current + 1)} از ۳، ${barLabels[current]}`} className="flex flex-1 gap-1.5 pt-1.5">
+      <div role="img" aria-label={`مرحله‌ی ${persianDigits(current + 1)} از ${persianDigits(barLabels.length)}، ${barLabels[current]}`} className="flex flex-1 gap-1.5 pt-1.5">
         {barLabels.map((label, index) => (
           <div key={label} className="flex flex-1 flex-col gap-[5px]">
             <div className={`h-1.5 rounded-[3px] ${index <= current ? "bg-lapis" : "bg-ring"}`} />
@@ -69,9 +69,11 @@ export function OnbTopBar({ step, skip }: { step: OnboardingStep; skip: () => vo
           </div>
         ))}
       </div>
-      <button type="button" onClick={skip} data-testid="onb-skip" className="min-h-11 px-1 text-[13px] font-bold text-[#8A8698]">
-        رد شو
-      </button>
+      {skip && (
+        <button type="button" onClick={skip} data-testid="onb-skip" className="min-h-11 px-1 text-[13px] font-bold text-[#8A8698]">
+          رد شو
+        </button>
+      )}
     </div>
   );
 }

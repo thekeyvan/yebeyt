@@ -18,7 +18,7 @@ describe("OnboardingModel (Onboarding/OnboardingModel.swift)", () => {
       if (onboarding.step === "account") onboarding.signedIn(true);
       else onboarding.next();
     }
-    expect(seen).toEqual(["welcome", "taste", "game", "account", "username", "friends"]);
+    expect(seen).toEqual(["welcome", "taste", "game", "account", "username", "visibility", "friends"]);
     expect(onboarding.isRunning).toBe(false);
     expect(storage.getItem(onboardingDoneKey)).toBe("true");
   });
@@ -43,10 +43,12 @@ describe("OnboardingModel (Onboarding/OnboardingModel.swift)", () => {
     expect(onboarding.step).toBeUndefined();
   });
 
-  it("lets a new account pick its username, then see the invite link", () => {
+  it("lets a new account pick its username, then its page, then see the invite link", () => {
     const { onboarding } = model("account");
     onboarding.signedIn(true);
     expect(onboarding.step).toBe("username");
+    onboarding.next();
+    expect(onboarding.step).toBe("visibility");
     onboarding.next();
     expect(onboarding.step).toBe("friends");
     onboarding.finish();
@@ -86,9 +88,9 @@ describe("OnboardingModel (Onboarding/OnboardingModel.swift)", () => {
     expect(OnboardingModel.firstStep(storage)).toBeUndefined();
   });
 
-  it("has a bar for taste, game and account only", () => {
-    expect(onboardingSteps.map(barIndex)).toEqual([undefined, 0, 1, 2, undefined, undefined]);
-    expect(barLabels).toEqual(["سلیقه", "اولین بازی", "حساب"]);
+  it("has a bar for taste, game, account and the page only", () => {
+    expect(onboardingSteps.map(barIndex)).toEqual([undefined, 0, 1, 2, undefined, 3, undefined]);
+    expect(barLabels).toEqual(["سلیقه", "اولین بازی", "حساب", "صفحه‌ت"]);
   });
 });
 

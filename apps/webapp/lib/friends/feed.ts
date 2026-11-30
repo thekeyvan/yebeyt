@@ -1,6 +1,7 @@
 import type { Api } from "../account/api";
 import { Store } from "../reader/store";
 import type { BlockedPeople } from "./blockedPeople";
+import { SuggestionsModel } from "./suggestions";
 import type { Feed, FeedItem, ReactionCounts } from "./models";
 
 export type FeedEntry = { id: string; item: FeedItem };
@@ -16,16 +17,26 @@ export const shown = (count: number, serverMine: boolean, localMine: boolean): n
 /** The server takes 50 keys at a time (a page has 30 items). */
 const countsBatch = 50;
 
-/** The home «دوستات» feed, newest first, a page at a time, with the counts of the couplets on each page (Friends/Feed/FeedModel.swift). */
+/** The home «تازه‌ها» feed (friends, the people followed, and on a quiet day suggested people), newest first, a page at a time, with the counts of the couplets on each page (Friends/Feed/FeedModel.swift). */
 export class FeedModel extends Store<State> {
   private nextCursor?: string;
   private isLoading = false;
 
   constructor(
     private readonly session: { readonly isSignedIn: boolean },
-    private readonly api: Pick<Api, "feed" | "reactionCounts">,
+    private readonly api: Pick<Api, "feed" | "reactionCounts" | "suggestions" | "follow">,
   ) {
     super({ entries: [], counts: {}, loaded: false, failed: false });
+    this.suggestions = new SuggestionsModel(session, api);
+  }
+
+  /** The people to follow, shown while nothing here comes from friends or follows. */
+  readonly suggestions: SuggestionsModel;
+
+  /** Nothing comes from friends or the people followed (suggested items don't count): the feed says so and offers people. */
+  followsNobody(blocked: Pick<BlockedPeople, "visible">): boolean {
+    const { entries, loaded } = this.snapshot();
+    return loaded && !blocked.visible(entries, (entry) => entry.item.user.username).some((entry) => !entry.item.suggested);
   }
 
   get hasMore(): boolean {
@@ -39,20 +50,21 @@ export class FeedModel extends Store<State> {
       this.nextCursor = undefined;
       return;
     }
-    const page = await this.fetch(undefined);
+    const page = await this.fetch(undefined, true);
     if (!page) {
       this.set({ ...this.snapshot(), failed: true });
       return;
     }
     this.set({ ...this.snapshot(), entries: page.items.map(entryOf), loaded: true, failed: false });
     this.nextCursor = page.nextCursor ?? undefined;
+    if (!page.items.some((item) => !item.suggested)) void this.suggestions.load();
     await this.loadCounts(page.items);
   }
 
   /** The next page. When everything on it is hidden (the people on it were blocked), the page after it is asked for too, so the list does not stop short of rows that are not on screen. */
   async loadMore(blocked: Pick<BlockedPeople, "visible">): Promise<void> {
     while (this.nextCursor !== undefined) {
-      const page = await this.fetch(this.nextCursor);
+      const page = await this.fetch(this.nextCursor, false);
       if (!page) return;
       const known = new Set(this.snapshot().entries.map((entry) => entry.id));
       const added = page.items.map(entryOf).filter((entry) => !known.has(entry.id));
@@ -77,11 +89,11 @@ export class FeedModel extends Store<State> {
   }
 
   /** One page; undefined when it failed (a failed refresh keeps what is shown) or one is already coming. */
-  private async fetch(cursor: string | undefined): Promise<Feed | undefined> {
+  private async fetch(cursor: string | undefined, suggest: boolean): Promise<Feed | undefined> {
     if (this.isLoading) return undefined;
     this.isLoading = true;
     try {
-      return await this.api.feed(cursor);
+      return await this.api.feed(cursor, suggest);
     } catch {
       return undefined;
     } finally {

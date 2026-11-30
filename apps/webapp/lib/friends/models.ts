@@ -17,6 +17,13 @@ export type LeagueStandings = Schemas["LeagueStandings"];
 export type FriendsStandings = Schemas["FriendsStandings"];
 /** `me` is my own rank, also when I am not on the list. */
 export type GlobalStandings = Omit<Schemas["GlobalStandings"], "me"> & { me: LeaderboardRow | null };
+export type Visibility = Schemas["Visibility"];
+/** Someone to follow, and why: a favourite poet in common (`taste`), the same league group (`league`), or a friend of a friend (`friends`). */
+export type PersonSuggestion = Schemas["PersonSuggestion"];
+export type ActivityItem = Schemas["ActivityItem"];
+export type ActivityPage = Schemas["Activity"];
+/** Which activity of a page a list asks for (`kind` of `GET /v1/users/{username}/activity`). */
+export type ActivityKind = "reactions" | "daily";
 export type FeedItem = Schemas["FeedItem"];
 export type Feed = Schemas["Feed"];
 export type ReactionCounts = Schemas["ReactionCounts"];

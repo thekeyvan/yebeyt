@@ -34,7 +34,7 @@ export const friendCopy = {
   keep: "نه",
 } as const;
 
-const titles: Record<FriendAction, string> = { send: "درخواست دوستی", cancel: "درخواست فرستادی", accept: "قبول", reject: "رد", unfriend: "حذف از دوستا" };
+const titles: Record<FriendAction, string> = { send: "دوستی بخواه", cancel: "درخواست فرستادی", accept: "قبول", reject: "رد", unfriend: "حذف از دوستا" };
 export const titleOf = (action: FriendAction): string => titles[action];
 
 type Question = { title: string; message?: string; confirm: string };

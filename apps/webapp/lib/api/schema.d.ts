@@ -654,6 +654,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make my page public or private
+         * @description `public`: anyone signed in sees my page and what my settings show to everyone, and may follow me. `private`: only friends see it, and `everyone` in my settings acts as `friends`. Going private removes the follows of everyone who is not my friend. New accounts are private until they choose.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetVisibilityRequest"];
+                };
+            };
+            responses: {
+                /** @description The user with the new visibility. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["User"];
+                    };
+                };
+                /** @description invalid_request: `visibility` is missing or not `public` or `private`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/taste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tell the server the poets and moods I chose in onboarding
+         * @description Replaces both lists (slugs, as the app names them). Used only to suggest people with the same taste (`GET /v1/people/suggestions`); it is never shown to others.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetTasteRequest"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: a list is missing, longer than 30 or holds something that is not a slug. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/progress": {
         parameters: {
             query?: never;
@@ -1255,6 +1375,295 @@ export interface paths {
                 };
                 /** @description No user with that username, or one of us blocked the other. */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{username}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a person shows on their page: their likes and reposts, or their solved daily puzzles
+         * @description Newest first, 30 a page. `kind=reactions` is their likes and reposts (their `reactionsAudience`), `kind=daily` the daily puzzles they solved (`dailyAudience`). `everyone` shows it to anyone while their page is public and to friends only while it is private; `me` shows it to nobody else; I always see my own.
+         */
+        get: {
+            parameters: {
+                query: {
+                    kind: "reactions" | "daily";
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of items. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                /** @description A malformed cursor or kind. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description private: they do not show this to me. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No user with that username, or one of us blocked the other. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/follows/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow someone
+         * @description One way, no approval: their public activity then shows in my «تازه‌ها». Idempotent. Only a public page can be followed (a friend can be followed on a private one too); a private page that is not a friend's answers 409 `private`. There are no follower counts.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: that is yourself. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description username_required: set a username first. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No user with that username, or one of us blocked the other. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description private: their page is private and we are not friends. Send a friend request instead. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too many requests (120 a minute per user). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /**
+         * Stop following someone
+         * @description Idempotent and silent. Works when their page turned private. A blocked pair answers 404, as everywhere (a block already removed the follows).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: that is yourself. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description username_required: set a username first. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No user with that username, or one of us blocked the other. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too many requests (120 a minute per user). */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/people/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People I may want to follow
+         * @description Up to 10 people with a public page whom I do not follow and am not friends with, never anyone blocked either way, myself or the house account. Each has a `why`: `taste` (a poet in common in the taste chosen in onboarding, `PUT /v1/me/taste`), else `league` (the same league group this week), else `friends` (a friend of a friend). Taste first, then league, then friends; newest accounts first within each.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonSuggestions"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2276,7 +2685,7 @@ export interface paths {
         };
         /**
          * What my friends and the people I follow did: the home «تازه‌ها» feed
-         * @description Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. With `suggest=1`, on the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.
+         * @description Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsAudience`, solved daily puzzles by `dailyAudience` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. With `suggest=1`, on the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.
          */
         get: {
             parameters: {
@@ -4370,6 +4779,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Activity: {
+            items: components["schemas"]["ActivityItem"][];
+            /** @description Pass as `cursor` for the next page; null on the last page. */
+            nextCursor: string | null;
+        };
+        ActivityItem: {
+            /** @enum {string} */
+            type: "like" | "repost" | "daily";
+            /**
+             * @description The couplet, for a like or a repost.
+             * @example /hafez/ghazal/sh3#0
+             */
+            key?: string;
+            /**
+             * @description The Tehran day, for a daily result.
+             * @example 2026-06-01
+             */
+            date?: string;
+            tries?: number;
+            /** Format: date-time */
+            at: string;
+        };
         AddSharedDivanItemRequest: {
             /**
              * @description <poemPath>#<coupletIndex>
@@ -4813,6 +5244,16 @@ export interface components {
             displayName: string | null;
             avatar: components["schemas"]["Avatar"];
         };
+        PersonSuggestion: components["schemas"]["PersonShort"] & {
+            /**
+             * @description `taste`: a favourite poet in common. `league`: the same league group this week. `friends`: a friend of a friend.
+             * @enum {string}
+             */
+            why: "taste" | "league" | "friends";
+        };
+        PersonSuggestions: {
+            items: components["schemas"]["PersonSuggestion"][];
+        };
         PoetPictureList: {
             /** @example hafez */
             slug: string;
@@ -4986,10 +5427,17 @@ export interface components {
              */
             displayName: string;
         };
+        SetTasteRequest: {
+            poets: string[];
+            moods: string[];
+        };
         SetUsernameRequest: {
             /** @example hafez_fan */
             username: string;
             visibility?: components["schemas"]["Visibility"];
+        };
+        SetVisibilityRequest: {
+            visibility: components["schemas"]["Visibility"];
         };
         SharedDivan: {
             /** Format: uuid */

@@ -37,3 +37,6 @@ export function allBadges(progress: BadgeProgress): Badge[] {
     { id: "read100", title: "۱۰۰ بیت", rule: "۱۰۰ بیت بخون", color: "green", tilt: 0, earned: progress.coupletsRead >= 100 },
   ];
 }
+
+/** The badges of someone else's page: those whose ids the server sent, all earned (it sends only what it can tell). */
+export const earnedBadges = (ids: readonly string[]): Badge[] => allBadges({ bestStreak: 0, hafezRight: 0, coupletsRead: 0 }).filter((badge) => ids.includes(badge.id)).map((badge) => ({ ...badge, earned: true }));

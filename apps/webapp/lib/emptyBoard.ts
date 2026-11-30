@@ -49,13 +49,16 @@ function boardAnswer(name: string | undefined, url: string): Response | undefine
   }
 }
 
-/** The door's client with the debug board's condition on it: `EmptyOffline` cannot reach the server, `EmptyHomeFriends` finds an empty feed, and the boards of the games are answered as above. */
+/** A feed with nothing from friends or follows, and one item of a stranger added to fill it up (the phone's `suggestedFeed`). */
+const suggestedFeed = () => ({ items: [{ type: "repost", user: { username: "kian_k", displayName: "کیان", avatar: null }, key: "/hafez/ghazal/sh3#0", at: new Date(Date.now() - 3_600_000).toISOString(), suggested: true }], nextCursor: null });
+
+/** The door's client with the debug board's condition on it: `EmptyOffline` cannot reach the server, `EmptyHomeFriends` finds a feed with nothing from friends or follows and one item of a stranger added to fill it up (tagged «پیشنهاد»), and the boards of the games are answered as above. */
 export function withEmptyBoard(send: Fetch, board: () => string | undefined = emptyBoard): Fetch {
   return async (input, init) => {
     const url = asUrl(input);
     const name = board();
     if (name === "EmptyOffline" && url.startsWith("/api/v1/")) throw new TypeError("Failed to fetch");
-    if (name === "EmptyHomeFriends" && url.startsWith("/api/v1/feed")) return Response.json({ items: [], nextCursor: null });
+    if (name === "EmptyHomeFriends" && url.startsWith("/api/v1/feed")) return Response.json(suggestedFeed());
     if ((init?.method ?? "GET") === "GET") {
       const answer = boardAnswer(name, url);
       if (answer) return answer;

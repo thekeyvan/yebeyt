@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "./browse";
 import { openAccountApp } from "./account";
 import { openSignedIn } from "./friends";
+import { openAtVisibilityStep } from "./public-profiles";
 import { answerCouplet, centreOf, coupletOnCard, daily, emptySlots, holdAndMove, openRound, tapKeys } from "./games";
 import { openListen } from "./listen";
 import { openGame, options } from "./quiz";
@@ -230,9 +231,10 @@ test.describe("the empty states, round A", () => {
   test("EmptyHomeFriends", async ({ page }) => {
     await board(page, "EmptyHomeFriends");
     await openSignedIn(page, "/");
-    const card = page.getByTestId("empty-card");
-    await expect(card.getByRole("heading", { name: "اینجا جای دوستاته" })).toBeVisible();
-    await expect(card.getByRole("link", { name: "پیدا کردن دوست" })).toBeVisible();
+    // With nothing from friends or follows the feed says so, offers the people to follow and shows one suggested item (the real board's answer).
+    await expect(page.getByTestId("feed-follows-nobody")).toContainText("هنوز کسی رو دنبال نمی‌کنی");
+    await expect(page.getByTestId("feed-suggestions").getByTestId("suggestion-follow-negar")).toHaveText("دنبال کن");
+    await expect(page.getByTestId("feed-suggested-tag")).toHaveText("پیشنهاد");
     await keep(page, "EmptyHomeFriends");
   });
 
@@ -389,7 +391,7 @@ test.describe("the empty states, round B", () => {
   test("EmptyBoardNewWeek", async ({ page }) => {
     await board(page, "EmptyBoardNewWeek");
     // The new week's board shows only for someone who is on the global list (the privacy settings the browser keeps).
-    await page.addInitScript(() => localStorage.setItem("me.privacy", JSON.stringify({ keptVisibility: "friends", dailyVisibility: "friends", showOnline: true, inGlobalLeaderboard: true, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true })));
+    await page.addInitScript(() => localStorage.setItem("me.privacy", JSON.stringify({ keptAudience: "friends", dailyAudience: "friends", reactionsAudience: "friends", findableByEmail: true, showOnline: true, inGlobalLeaderboard: true, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true })));
     await openSignedIn(page, "/games/leaderboard?tab=global");
     await expect(page.getByRole("heading", { name: "هفته‌ی تازه شروع شد" })).toBeVisible();
     await expect(page.getByRole("link", { name: "بزن بریم" })).toBeVisible();
@@ -590,5 +592,65 @@ test.describe("the empty states, round C", () => {
     await keep(page, "EmptyInviteNoName");
     await page.getByRole("button", { name: "نام کاربری بساز" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+  });
+});
+
+// Slice «feat/public-profiles», round C: the page choice, both person pages, the privacy screen, PeopleStart, the feed with suggestions and the one-time card, each on the
+// phone (Chromium at 375 wide), kept as the boards' names.
+test.describe("public profiles", () => {
+  test.beforeEach(async ({}, info) => {
+    test.skip(!info.project.name.startsWith("chromium") || info.project.use.viewport!.width !== 375, "one browser, the phone size");
+  });
+
+  const keep = async (page: Page, name: string) => {
+    await page.waitForTimeout(700);
+    await page.screenshot(shot(`slice5-${name}`));
+  };
+
+  test("OnbVisibility", async ({ page }) => {
+    await openAtVisibilityStep(page);
+    await expect(page.getByTestId("onb-visibility-public")).toBeChecked();
+    await keep(page, "OnbVisibility");
+  });
+
+  test("PersonPublic and PersonPrivate", async ({ page }) => {
+    await openSignedIn(page, "/u/negar");
+    await expect(page.getByTestId("activity-reactions").getByTestId("activity-couplet").first()).toBeVisible();
+    await keep(page, "PersonPublic");
+    await page.goto("/u/pedram");
+    await expect(page.getByTestId("person-lock")).toBeVisible();
+    await keep(page, "PersonPrivate");
+  });
+
+  test("PrivacyVisibility", async ({ page }) => {
+    await openSignedIn(page, "/me/privacy");
+    await expect(page.getByTestId("privacy-page")).toBeVisible();
+    await page.getByTestId("privacy-kept").getByRole("radio", { name: "فقط خودم" }).click();
+    await page.getByTestId("privacy-reactions").getByRole("radio", { name: "همه" }).click();
+    await page.getByTestId("privacy-daily").getByRole("radio", { name: "همه" }).click();
+    await keep(page, "PrivacyVisibility");
+  });
+
+  test("PeopleStart", async ({ page }) => {
+    await openSignedIn(page, "/people");
+    await expect(page.getByTestId("suggestion-follow-arman")).toBeVisible();
+    await page.getByTestId("suggestion-follow-arman").click();
+    await expect(page.getByTestId("suggestion-follow-arman")).toHaveText("دنبالش می‌کنی");
+    await keep(page, "PeopleStart");
+  });
+
+  test("FeedSuggestions", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("beytEmpty", "EmptyHomeFriends"));
+    await openSignedIn(page, "/");
+    await expect(page.getByTestId("feed-suggestions").getByTestId("suggestion-negar")).toBeVisible();
+    await page.getByTestId("friends-feed").evaluate((node) => node.scrollIntoView({ block: "start" }));
+    await expect(page.getByTestId("feed-suggested-tag")).toBeVisible();
+    await keep(page, "FeedSuggestions");
+  });
+
+  test("VisibilityCard", async ({ page }) => {
+    await openSignedIn(page, "/me", { visibility: "private" });
+    await expect(page.getByTestId("visibility-card")).toBeVisible();
+    await keep(page, "VisibilityCard");
   });
 });

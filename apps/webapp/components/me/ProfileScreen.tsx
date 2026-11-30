@@ -24,6 +24,7 @@ import { EmptyStrip } from "../empty/EmptyState";
 import { Glyph, icons } from "../empty/art";
 import { SignInButtons } from "../account/SignInButtons";
 import { GearIcon, PencilIcon } from "./icons";
+import { VisibilityCard } from "./VisibilityCard";
 import { useAvatarParts } from "./useAvatarParts";
 import { useBadges } from "./useBadges";
 import { useDivanEntries } from "./useDivanEntries";
@@ -68,6 +69,7 @@ function Profile({ services }: { services: Services }) {
         ) : (
           <>
             <Identity services={services} />
+            <VisibilityCard services={services} />
             <StatCards services={services} />
             <BadgesCard services={services} />
           </>

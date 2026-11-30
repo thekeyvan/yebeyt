@@ -4,30 +4,38 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import type { Services } from "../../lib/account/services";
 import { isUsername } from "../../lib/api/proxy";
-import { buttonsOf, friendCopy, isMain, titleOf } from "../../lib/friends/friendship";
-import { leagueName } from "../../lib/friends/leaderboardLayout";
 import { nameOf } from "../../lib/friends/models";
 import { PersonModel } from "../../lib/friends/person";
 import { useStore } from "../../lib/library/browser";
-import { standardParts } from "../../lib/me/avatarCatalogue";
 import { canGoBack } from "../../lib/nav";
-import { persianDigits } from "../../lib/persian";
 import { BackButton } from "../library/chrome";
-import { FaceCircle } from "../me/FaceCircle";
 import { WithServices } from "../me/WithServices";
 import { Screen } from "../shell/Screen";
-import { Button } from "../ui/Button";
 import { toast } from "../ui/Toast";
 import { Busy } from "./chrome";
+import { useAccount } from "../account/AccountProvider";
+import { EmptyState } from "../empty/EmptyState";
+import { PrivatePageArt } from "../empty/art";
+import { PersonCard } from "./PersonCard";
+import { PersonTabs } from "./PersonActivity";
 import { PersonMenu } from "./PersonMenu";
 import { useFriendAsk } from "./useFriendAsk";
 import { NotFoundState } from "../empty/NotFoundState";
 import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
+/** A page that is private to me: «این صفحه خصوصیه», and the way in is the friend request above (board `PersonPrivate`). */
+function Lock({ name }: { name: string }) {
+  return (
+    <div data-testid="person-lock">
+      <EmptyState className="pt-2" picture={<PrivatePageArt />} title="این صفحه خصوصیه" message={`${name} صفحه‌ش رو فقط به دوستاش نشون می‌ده. درخواست دوستی بفرست؛ اگه قبول کنه، بیت‌ها و معماهاش رو می‌بینی.`} />
+    </div>
+  );
+}
+
 /**
- * Another person's page: Profile without the private parts (Friends/PersonScreen.swift). Face, name, @username, «<n> دوست», the league, then the button of the
- * friendship («درخواست دوستی», «درخواست فرستادی», «قبول» with «رد», or the chip «دوستین») and a ⋯ menu with «حذف از دوستا» (for a friend), «بلاک» and «گزارش».
- * «پیام بده» (when the server says messages are allowed) opens the chat with them.
+ * Another person's page (boards `PersonPublic` and `PersonPrivate`, Friends/PersonScreen.swift): a card with face, name, @username, «<n> دوست», the league and favourite
+ * poets, «دنبال کن» and the button of the friendship («دوستی بخواه», «درخواست فرستادی», «قبول» with «رد», or the chip «دوستین»), then the tabs پسندیده‌ها · معماها · نشان‌ها;
+ * for a private page only the lock card. A ⋯ menu has «حذف از دوستا» (for a friend), «بلاک» and «گزارش». «پیام بده» (when the server says messages are allowed) opens the chat.
  */
 export function PersonScreen({ username }: { username: string }) {
   return <WithServices>{(services) => <Person services={services} username={username} />}</WithServices>;
@@ -36,7 +44,9 @@ export function PersonScreen({ username }: { username: string }) {
 function Person({ services, username }: { services: Services; username: string }) {
   const router = useRouter();
   const model = useMemo(() => new PersonModel(username, services.api, toast, services.friends), [services, username]);
-  const { profile, phase, isBusy } = useStore(model)!;
+  const { profile, phase, isBusy, isFollowBusy } = useStore(model)!;
+  const favouritePoets = model.favouritePoetSlugs;
+  const account = useAccount();
   const { status } = useStore(services.session)!;
   const { friendsRevision } = useStore(services.friends)!;
   const signedIn = status === "in";
@@ -77,45 +87,18 @@ function Person({ services, username }: { services: Services; username: string }
         <Busy />
       ) : (
         <div className="flex flex-col gap-[18px] pt-1.5">
-          <div className="flex items-center gap-4">
-            <FaceCircle parts={profile?.avatar ?? standardParts} size={104} padding={4} className="shadow-[0_4px_14px_rgba(20,17,43,0.18)]" />
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <h1 data-testid="person-name" className="max-w-full truncate text-[28px] leading-[1.3] text-ink">
-                {name}
-              </h1>
-              <p className="flex gap-1 text-[13px] text-muted">
-                <span dir="ltr">@{username}</span>
-                {profile && (
-                  <>
-                    <span>·</span>
-                    <span data-testid="person-friends">{persianDigits(profile.friendsCount)} دوست</span>
-                  </>
-                )}
-              </p>
-              {profile?.league && (
-                <p data-testid="person-league" className="mt-0.5 rounded-full bg-white px-2.5 py-[3px] text-xs font-bold text-ink">
-                  {leagueName(profile.league.tier)}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex gap-2.5">
-            {profile?.friendship === "friends" && (
-              <span data-testid="person-friend-chip" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-track-light text-[15px] font-bold text-muted">
-                {friendCopy.friends}
-              </span>
-            )}
-            {buttonsOf(profile?.friendship ?? "none").map((action) => (
-              <Button key={action} variant={isMain(action) ? "primary" : "ghost"} className="flex-1" disabled={isBusy} data-testid={`person-${action}`} onClick={() => ask(action, username)}>
-                {titleOf(action)}
-              </Button>
-            ))}
-            {profile?.canMessage && (
-              <Button variant="ghost" className="flex-1" data-testid="person-message" onClick={() => void openChat()}>
-                پیام بده
-              </Button>
-            )}
-          </div>
+          <PersonCard
+            profile={profile}
+            username={username}
+            name={name}
+            favouritePoets={favouritePoets}
+            isBusy={isBusy}
+            isFollowBusy={isFollowBusy}
+            onFollow={() => account.require("follow", () => void model.setFollowing(!profile?.following))}
+            onFriend={(action) => ask(action, username)}
+            onMessage={() => void openChat()}
+          />
+          {profile && (profile.canSeeActivity ? <PersonTabs model={model} profile={profile} name={name} /> : <Lock name={name} />)}
         </div>
       )}
       {sheet}

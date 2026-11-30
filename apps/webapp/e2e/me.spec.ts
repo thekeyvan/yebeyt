@@ -96,7 +96,7 @@ test("an empty divan says so, and the visibility chip follows the privacy settin
   await openMe(page, "/me/divan");
   await expect(page.getByTestId("divan-empty").getByRole("heading", { name: "دیوانت هنوز خالیه" })).toBeVisible();
   await page.getByTestId("divan-visibility").click();
-  await page.getByTestId("privacy-kept").getByRole("radio", { name: "فقط من" }).click();
+  await page.getByTestId("privacy-kept").getByRole("radio", { name: "فقط خودم" }).click();
   await page.getByRole("button", { name: "برگشت" }).click();
   await expect(page.getByTestId("divan-visibility")).toHaveText("فقط من");
 });
@@ -386,8 +386,8 @@ test("deleting the account: «نه» changes nothing; «پاک کن» deletes it
   await page.getByTestId("avatar-item-fire").click();
   await page.getByTestId("avatar-save").click();
   await page.goto("/me/privacy");
-  await page.getByTestId("privacy-kept").getByRole("radio", { name: "فقط من" }).click();
-  await expect.poll(async () => (await page.evaluate(async () => (await (await fetch("/api/v1/me/privacy")).json()) as { keptVisibility: string })).keptVisibility).toBe("me");
+  await page.getByTestId("privacy-kept").getByRole("radio", { name: "فقط خودم" }).click();
+  await expect.poll(async () => (await page.evaluate(async () => (await (await fetch("/api/v1/me/privacy")).json()) as { keptAudience: string })).keptAudience).toBe("me");
   await page.evaluate(() => localStorage.setItem("reader.marks", JSON.stringify({ liked: ["/a/b/c#1"], reposted: [] })));
   await openSettings(page);
 
@@ -431,7 +431,7 @@ test("deleting an account that the server cannot delete says so and keeps everyt
 test("the privacy settings are kept here and, with an account, sent to it as a partial update", async ({ page }) => {
   await openMe(page, "/me/privacy");
   const kept1 = page.getByTestId("privacy-kept");
-  await expect(kept1.getByRole("radio", { name: "دوستا" })).toBeChecked();
+  await expect(kept1.getByRole("radio", { name: "دوستام" })).toBeChecked();
   await expect(page.getByTestId("privacy-online")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("privacy-leaderboard")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText("بیت‌هایی که نگه می‌داری رو فقط دوستات می‌بینن، اگه بخوای.")).toBeVisible();
@@ -440,7 +440,7 @@ test("the privacy settings are kept here and, with an account, sent to it as a p
   await page.reload();
   await expect(page.getByTestId("privacy-online")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("privacy-messages").getByRole("radio", { name: "همه" })).toBeChecked();
-  expect(JSON.parse((await kept(page, "me.privacy"))!)).toMatchObject({ showOnline: false, messagesFrom: "all", keptVisibility: "friends" });
+  expect(JSON.parse((await kept(page, "me.privacy"))!)).toMatchObject({ showOnline: false, messagesFrom: "all", keptAudience: "friends" });
 
   await page.goto("/me");
   await signInFromProfile(page);
@@ -451,7 +451,7 @@ test("the privacy settings are kept here and, with an account, sent to it as a p
   await expect.poll(() => puts).toEqual([{ showOnline: false, messagesFrom: "all" }]);
   await page.getByTestId("privacy-reposts").click();
   await expect.poll(() => puts.at(-1)).toEqual({ allowReposts: false });
-  await expect.poll(async () => page.evaluate(async () => (await (await fetch("/api/v1/me/privacy")).json()) as unknown)).toMatchObject({ allowReposts: false, showOnline: false, messagesFrom: "all", keptVisibility: "friends" });
+  await expect.poll(async () => page.evaluate(async () => (await (await fetch("/api/v1/me/privacy")).json()) as unknown)).toMatchObject({ allowReposts: false, showOnline: false, messagesFrom: "all", keptAudience: "friends" });
 });
 
 test("the licences and the badges render, with their rules", async ({ page }) => {

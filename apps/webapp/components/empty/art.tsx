@@ -31,6 +31,7 @@ export const icons = {
   bookmark: "M6 3.5h12v17l-6-4-6 4z",
   lock: "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3",
   plus: "M12 5v14M5 12h14",
+  globe: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 } as const;
 
@@ -365,6 +366,16 @@ export const SharedDivanArt = ({ initial, friend }: { initial?: string; friend?:
     <At x={20} y={140} rotate={-8}><ChatFace parts={friend ?? null} size={56} padding={4} /></At>
     <At x={64} y={146} rotate={6}><Me size={56} initial={initial} /></At>
     <Sparkle x={250} y={150} />
+  </Art>
+);
+
+/** A page that is private to me (board `PersonPrivate`): two empty places and the lock. */
+export const PrivatePageArt = () => (
+  <Art height={190}>
+    <At x={40} y={30}><Slot w={170} h={50} r={14} /></At>
+    <At x={40} y={96}><Slot w={170} h={50} r={14} /></At>
+    <At x={186} y={8} rotate={8}><Disc size={76} fill="#14112B" border={5} up><Glyph path={icons.lock} size={32} width={2.2} /></Disc></At>
+    <Sparkle x={34} y={160} />
   </Art>
 );
 

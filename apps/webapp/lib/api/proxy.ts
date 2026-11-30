@@ -100,7 +100,7 @@ export const maxRecordingBytes = 25 * MB;
  * The only paths the web app's `/api` route passes on, each with its methods: the poet pictures (W2, no session) and, from W4, what the account, the
  * divan, the reactions and the scores use, which go with the session's access token, from W5 the avatar, the privacy settings, the choice of news by email (`PUT /v1/me/news`) and the deletion
  * of the account (only `DELETE /v1/me`: reading the account is `/auth/session`'s), from W6 the friends: searching people, a person's profile, the friend
- * requests and friends, blocking and reporting, the leaderboard, the feed, the reactions' counts and the unread count (not unblocking, not the blocks list), and from W7
+ * requests and friends, blocking and reporting, the leaderboard, the feed (`suggest=1` too), the reactions' counts and the unread count (not unblocking, not the blocks list), and from slice 5 the public profiles: following and unfollowing, what a person shows (`/v1/users/<name>/activity`), the suggestions, the page choice (`PUT /v1/me/visibility`) and the taste (`PUT /v1/me/taste`), and from W7
  * the messages: the chats, their messages and read marks, deleting a message, and the shared divans with their couplets and likes, and from W8 the games with friends
  * (making one, reading, joining, a move, giving up, my list; not joining by code) and the challenges (making one; reading one and leaving a result need no session: they go with it when there is one, and a guest's result has the name), and from W9 the feedback: a report (with the session when there is one) and its two files, a screenshot and a recording, which go with the upload token and no session and are the only bodies that may be more than 1 MB. The sign-in routes are not here (`/auth/*` makes them). Every part of the path is checked on its own and the address is built from the checked parts, so
  * nothing a visitor sends can make it point anywhere else on the server.
@@ -115,6 +115,8 @@ const rules: readonly Rule[] = [
   { methods: ["PUT"], path: exact("v1", "me", "avatar"), query: {}, auth: true },
   { methods: ["GET", "PUT"], path: exact("v1", "me", "privacy"), query: {}, auth: true },
   { methods: ["PUT"], path: exact("v1", "me", "news"), query: {}, auth: true },
+  { methods: ["PUT"], path: exact("v1", "me", "visibility"), query: {}, auth: true },
+  { methods: ["PUT"], path: exact("v1", "me", "taste"), query: {}, auth: true },
   { methods: ["DELETE"], path: exact("v1", "me"), query: {}, auth: true },
   { methods: ["GET", "PUT"], path: exact("v1", "me", "divan"), query: {}, auth: true },
   { methods: ["GET"], path: exact("v1", "me", "reactions"), query: { cursor: plain }, auth: true },
@@ -125,6 +127,9 @@ const rules: readonly Rule[] = [
   { methods: ["PUT"], path: exact("v1", "me", "progress"), query: {}, auth: true },
   { methods: ["GET"], path: exact("v1", "users", "search"), query: { q: plain }, auth: true },
   { methods: ["GET"], path: person(["v1", "users"]), query: {}, auth: true },
+  { methods: ["GET"], path: person(["v1", "users"], "activity"), query: { kind: (value) => value === "reactions" || value === "daily", cursor: plain }, auth: true },
+  { methods: ["POST", "DELETE"], path: person(["v1", "follows"]), query: {}, auth: true },
+  { methods: ["GET"], path: exact("v1", "people", "suggestions"), query: {}, auth: true },
   { methods: ["POST", "DELETE"], path: person(["v1", "friend-requests"]), query: {}, auth: true },
   { methods: ["POST"], path: person(["v1", "friend-requests"], "accept"), query: {}, auth: true },
   { methods: ["POST"], path: person(["v1", "friend-requests"], "reject"), query: {}, auth: true },
@@ -137,7 +142,7 @@ const rules: readonly Rule[] = [
   { methods: ["GET"], path: exact("v1", "leaderboard", "league"), query: {}, auth: true },
   { methods: ["GET"], path: exact("v1", "leaderboard", "friends"), query: {}, auth: true },
   { methods: ["GET"], path: exact("v1", "leaderboard", "global"), query: { cursor: plain }, auth: true },
-  { methods: ["GET"], path: exact("v1", "feed"), query: { cursor: plain }, auth: true },
+  { methods: ["GET"], path: exact("v1", "feed"), query: { cursor: plain, suggest: (value) => value === "1" }, auth: true },
   { methods: ["GET"], path: exact("v1", "reactions", "counts"), query: { keys }, auth: true },
   { methods: ["GET", "POST"], path: exact("v1", "conversations"), query: { cursor: plain }, auth: true },
   { methods: ["GET", "POST"], path: identified(["v1", "conversations"], "messages"), query: { before: plain }, auth: true },

@@ -1,17 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrivacyPatch, PrivacySettings } from "../lib/account/api";
-import { defaultPrivacy, makePatch, mergePatch, removeSent, type Patch } from "../lib/me/privacy";
+import { defaultPrivacy, makePatch, mergePatch, parsePatch, parseSettings, removeSent, type Patch, type Settings } from "../lib/me/privacy";
 import { PrivacyStore, privacyKey, privacyUnsentKey } from "../lib/me/privacyStore";
 import { offline, sessionOf } from "./account";
 import { memoryStorage } from "./storage";
 
 // Ported from apps/ios/YebeytTests/AvatarAndPrivacyTests.swift (PrivacyTests).
 
-const remote: PrivacySettings = { keptVisibility: "me", dailyVisibility: "friends", keptAudience: "me", dailyAudience: "friends", reactionsAudience: "me", findableByEmail: false, showOnline: false, inGlobalLeaderboard: true, messagesFrom: "all", gameInvitesFrom: "friends", allowReposts: false };
+const wire: PrivacySettings = { keptVisibility: "me", dailyVisibility: "friends", keptAudience: "me", dailyAudience: "everyone", reactionsAudience: "me", findableByEmail: false, showOnline: false, inGlobalLeaderboard: true, messagesFrom: "all", gameInvitesFrom: "friends", allowReposts: false };
+/** What the web keeps of it: the new fields only. */
+const remote: Settings = { keptAudience: "me", dailyAudience: "everyone", reactionsAudience: "me", findableByEmail: false, showOnline: false, inGlobalLeaderboard: true, messagesFrom: "all", gameInvitesFrom: "friends", allowReposts: false };
 
 describe("the privacy settings", () => {
   it("default to the board's selection", () => {
-    expect(defaultPrivacy).toEqual({ keptVisibility: "friends", dailyVisibility: "friends", keptAudience: "friends", dailyAudience: "friends", reactionsAudience: "friends", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true });
+    expect(defaultPrivacy).toEqual({ keptAudience: "friends", dailyAudience: "friends", reactionsAudience: "friends", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true });
   });
 
   it("make a patch of only what changed, and merge patches with the later winning", () => {
@@ -31,17 +33,17 @@ describe("PrivacyStore", () => {
   const fixture = (signedIn: boolean, seed: Record<string, string> = {}) => {
     const storage = memoryStorage(seed);
     const session = sessionOf(signedIn, "u1");
-    const api = { privacy: vi.fn<() => Promise<PrivacySettings>>(async () => ({ ...remote })), putPrivacy: vi.fn<(patch: PrivacyPatch) => Promise<PrivacySettings>>(async () => ({ ...remote })) };
+    const api = { privacy: vi.fn<() => Promise<PrivacySettings>>(async () => ({ ...wire })), putPrivacy: vi.fn<(patch: PrivacyPatch) => Promise<PrivacySettings>>(async () => ({ ...wire })) };
     return { storage, session, api, store: new PrivacyStore(storage, session, api) };
   };
 
   it("keeps a change in this browser and a guest sends nothing", async () => {
     const f = fixture(false);
-    f.store.change("keptVisibility", "me");
+    f.store.change("keptAudience", "me");
     f.store.change("showOnline", false);
-    expect(f.store.settings.keptVisibility).toBe("me");
+    expect(f.store.settings.keptAudience).toBe("me");
     const reopened = new PrivacyStore(f.storage, f.session, f.api);
-    expect([reopened.settings.keptVisibility, reopened.settings.showOnline, reopened.settings.messagesFrom]).toEqual(["me", false, "friends"]);
+    expect([reopened.settings.keptAudience, reopened.settings.showOnline, reopened.settings.messagesFrom]).toEqual(["me", false, "friends"]);
     await f.store.refresh();
     expect(f.api.putPrivacy).not.toHaveBeenCalled();
     expect(f.api.privacy).not.toHaveBeenCalled();
@@ -83,11 +85,11 @@ describe("PrivacyStore", () => {
     const f = fixture(true);
     f.api.putPrivacy.mockRejectedValue(offline());
     f.api.privacy.mockRejectedValue(offline());
-    f.store.change("keptVisibility", "me");
+    f.store.change("keptAudience", "me");
     f.store.change("showOnline", false);
     await f.store.refresh();
     expect(f.store.hasUnsentChanges).toBe(true);
-    expect([f.store.settings.keptVisibility, f.store.settings.showOnline]).toEqual(["me", false]); // the server's values are not taken
+    expect([f.store.settings.keptAudience, f.store.settings.showOnline]).toEqual(["me", false]); // the server's values are not taken
 
     const restarted = new PrivacyStore(f.storage, f.session, f.api);
     expect(restarted.hasUnsentChanges).toBe(true);
@@ -96,22 +98,22 @@ describe("PrivacyStore", () => {
     const order: string[] = [];
     f.api.putPrivacy.mockImplementation(async (patch) => {
       order.push(`PUT ${JSON.stringify(patch)}`);
-      return { ...remote };
+      return { ...wire };
     });
     f.api.privacy.mockImplementation(async () => {
       order.push("GET");
-      return { ...defaultPrivacy, dailyVisibility: "me" };
+      return { ...wire, keptVisibility: "friends", dailyVisibility: "me", keptAudience: "friends", dailyAudience: "me", reactionsAudience: "friends" };
     });
     await restarted.refresh();
-    expect(order).toEqual(['PUT {"keptVisibility":"me","showOnline":false}', "GET"]);
+    expect(order).toEqual(['PUT {"keptAudience":"me","showOnline":false}', "GET"]);
     expect(restarted.hasUnsentChanges).toBe(false);
-    expect(restarted.settings.dailyVisibility).toBe("me"); // from the server
+    expect(restarted.settings.dailyAudience).toBe("me"); // from the server
   });
 
   it("does not take the server's answer when something changed while it was on its way", async () => {
     const f = fixture(true);
     let answer: () => void = () => {};
-    f.api.privacy.mockImplementation(() => new Promise((resolve) => (answer = () => resolve({ ...remote }))));
+    f.api.privacy.mockImplementation(() => new Promise((resolve) => (answer = () => resolve({ ...wire }))));
     const refreshing = f.store.refresh();
     await Promise.resolve();
     await Promise.resolve();
@@ -134,5 +136,47 @@ describe("PrivacyStore", () => {
 
   it("falls back to the defaults for what is kept and unreadable", () => {
     expect(fixture(false, { [privacyKey]: "{oops", [privacyUnsentKey]: "[]" }).store.settings).toEqual(defaultPrivacy);
+  });
+});
+
+describe("the three-way rows and the older fields", () => {
+  it("never make a patch with an older field, and keep the audiences to the three choices", () => {
+    expect(makePatch(defaultPrivacy, { ...defaultPrivacy, keptAudience: "everyone", reactionsAudience: "me" })).toEqual({ keptAudience: "everyone", reactionsAudience: "me" });
+    expect(Object.keys(makePatch({ ...defaultPrivacy, findableByEmail: false }, defaultPrivacy))).toEqual(["findableByEmail"]);
+    expect(parseSettings({ keptAudience: "nobody", dailyAudience: 3 })).toEqual(defaultPrivacy);
+  });
+
+  it("read the older two-valued fields only when the new ones are missing (the likes followed the divan before)", () => {
+    expect(parseSettings({ keptVisibility: "me", dailyVisibility: "me" })).toEqual({ ...defaultPrivacy, keptAudience: "me", reactionsAudience: "me", dailyAudience: "me" });
+    expect(parseSettings({ keptVisibility: "me", keptAudience: "everyone", reactionsAudience: "friends" })).toEqual({ ...defaultPrivacy, keptAudience: "everyone", reactionsAudience: "friends" });
+  });
+
+  it("map an unsent change saved under the older names to the new ones, and drop what is not a choice", () => {
+    expect(parsePatch({ keptVisibility: "me", dailyVisibility: "friends", showOnline: false })).toEqual({ keptAudience: "me", reactionsAudience: "me", dailyAudience: "friends", showOnline: false });
+    expect(parsePatch({ keptVisibility: "me", keptAudience: "everyone" })).toEqual({ keptAudience: "everyone", reactionsAudience: "me" });
+    expect(parsePatch({ keptAudience: "all", other: 1 })).toEqual({});
+  });
+
+  it("send a public choice as one patch of likes and daily results, and leave the divan alone", async () => {
+    const storage = memoryStorage();
+    const session = sessionOf(true, "u1");
+    const putPrivacy = vi.fn<(patch: PrivacyPatch) => Promise<PrivacySettings>>(async () => ({ ...wire }));
+    const store = new PrivacyStore(storage, session, { privacy: async () => ({ ...wire }), putPrivacy });
+    store.showPublicActivity();
+    await store.flush();
+    expect(putPrivacy.mock.calls).toEqual([[{ reactionsAudience: "everyone", dailyAudience: "everyone" }]]);
+    expect(store.settings.keptAudience).toBe("friends");
+    store.showPublicActivity();
+    await store.flush();
+    expect(putPrivacy).toHaveBeenCalledTimes(1); // nothing left to change
+  });
+
+  it("start from a copy kept by the earlier version", () => {
+    const old = { keptVisibility: "me", dailyVisibility: "friends", keptAudience: "me", dailyAudience: "friends", reactionsAudience: "me", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true };
+    const storage = memoryStorage({ [privacyKey]: JSON.stringify(old), [privacyUnsentKey]: JSON.stringify({ keptVisibility: "me" }) });
+    const store = new PrivacyStore(storage, sessionOf(false, "u1"), { privacy: async () => ({ ...wire }), putPrivacy: async () => ({ ...wire }) });
+    expect(store.settings.keptAudience).toBe("me");
+    expect(Object.keys(store.settings)).not.toContain("keptVisibility");
+    expect(store.hasUnsentChanges).toBe(true);
   });
 });

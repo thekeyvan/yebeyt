@@ -9,7 +9,8 @@ import { playAnswer, PlayWorld } from "./stubPlay";
 // NEXT_PUBLIC_DEV_PAGES=1 (`lib/dev.ts`; the switch is baked in at build time, so a variable set on a running server cannot turn it on), a session whose
 // tokens begin with «debug-» is answered here, in memory, and never reaches the real server. Any other build never asks it.
 
-type Spec = { id: string; username: string | null; displayName: string | null; provider: "apple" | "google"; syncFails: boolean; email: string | null };
+type Spec = { id: string; username: string | null; displayName: string | null; provider: "apple" | "google"; syncFails: boolean; email: string | null; visibility?: Visibility };
+type Visibility = "public" | "private";
 
 type Account = {
   spec: Spec;
@@ -30,8 +31,17 @@ const accounts: Map<string, Account> = ((globalThis as { __beytStub?: Map<string
 /** The accounts that were deleted: the real server knows no session of them any more. */
 const deleted: Set<string> = ((globalThis as { __beytStubDeleted?: Set<string> }).__beytStubDeleted ??= new Set());
 
-/** The server's defaults for the privacy settings (`PRIVACY_DEFAULTS` in apps/server/src/routes/privacy.ts). */
-const privacyDefaults = { keptVisibility: "friends", dailyVisibility: "friends", showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true };
+/** The server's defaults for the privacy settings (`PRIVACY_DEFAULTS` in apps/server/src/routes/privacy.ts): everything shows to friends. */
+const privacyDefaults: Record<string, unknown> = { keptAudience: "friends", dailyAudience: "friends", reactionsAudience: "friends", findableByEmail: true, showOnline: true, inGlobalLeaderboard: false, messagesFrom: "friends", gameInvitesFrom: "all", allowReposts: true };
+
+/** The fields a privacy update may carry (it is strict): the new ones, and the two-valued ones of older apps, which the new ones win over. */
+const privacyFields = [...Object.keys(privacyDefaults), "keptVisibility", "dailyVisibility"];
+
+/** The settings as the server answers them: the older two-valued fields are there too (`everyone` reads as `friends`). */
+const privacyAnswer = (settings: Record<string, unknown>) => ({ ...settings, keptVisibility: settings.keptAudience === "me" ? "me" : "friends", dailyVisibility: settings.dailyAudience === "me" ? "me" : "friends" });
+
+/** A slug of a poet or a mood in `PUT /v1/me/taste`. */
+const slugs = (value: unknown): boolean => Array.isArray(value) && value.length <= 30 && value.every((one) => typeof one === "string" && /^[a-z0-9_-]{1,40}$/.test(one));
 
 /** Names the debug server says are taken. */
 export const takenUsernames = ["sara", "sara.ghazal", "aryan", "hafez", "niloofar"];
@@ -53,7 +63,9 @@ function debugSession(given: Partial<Spec>): Response {
 function accountOf(spec: Spec): Account {
   let account = accounts.get(spec.id);
   if (!account) {
-    const user = { id: spec.id, username: spec.username, displayName: spec.displayName, avatar: null, usernameChangedAt: null, createdAt: "2026-11-20T08:00:00.000Z", providers: [spec.provider], email: spec.email ?? null, newsOptIn: false };
+    // A new account is private until it chooses (the column's default); one that has a username is public unless it is asked to be private (the phone's `-beytVisibility`).
+    const visibility = spec.visibility ?? (spec.username === null ? "private" : "public");
+    const user = { id: spec.id, username: spec.username, displayName: spec.displayName, avatar: null, usernameChangedAt: null, createdAt: "2026-11-20T08:00:00.000Z", providers: [spec.provider], email: spec.email ?? null, visibility, newsOptIn: false };
     account = { spec, user, divan: new Map(), reactions: new Map(), rounds: new Set(), points: 0, progress: { points: 0, streakDays: 0, streakLastDate: null, bestByGame: {} }, privacy: { ...privacyDefaults }, world: new World(), messages: new MessagesWorld(), play: new PlayWorld() };
     accounts.set(spec.id, account);
   }
@@ -69,7 +81,7 @@ const usernameCodes = { too_short: "username_too_short", too_long: "username_too
 
 /**
  * The debug sign-in (the phone's `-beytSignedIn 1`): a sign-in with a fake provider token `debug-<base64url of {id, username, displayName, provider, syncFails, email}>`
- * (`id` makes it the same account on a later sign-in, `username` null: a new account that still has to choose one; `syncFails`: the divan is refused, for the sign-out warning; `email` is niloofar@example.com unless given, null for an account with none) starts a session, and a call
+ * (`visibility` is the page: public for an account that has a username, private for a new one, unless given (the phone's `-beytVisibility`); `id` makes it the same account on a later sign-in, `username` null: a new account that still has to choose one; `syncFails`: the divan is refused, for the sign-out warning; `email` is niloofar@example.com unless given, null for an account with none) starts a session, and a call
  * with the tokens of one is answered here. Undefined for everything else, which goes to the real server.
  */
 export function debugAnswer(call: Call): Response | undefined {
@@ -117,10 +129,24 @@ function stubAnswer({ method, path, credential, body }: Call): Response {
       account.user = { ...account.user, newsOptIn: given.optIn };
       return Response.json(account.user);
     case "GET /v1/me/privacy":
-      return Response.json(account.privacy);
+      return Response.json(privacyAnswer(account.privacy));
     case "PUT /v1/me/privacy":
-      account.privacy = { ...account.privacy, ...given };
-      return Response.json(account.privacy);
+      if (!Object.keys(given).every((field) => privacyFields.includes(field))) return error(400, "invalid_request");
+      // The older fields only carry the divan's and the likes' setting when the new ones are not sent.
+      account.privacy = {
+        ...account.privacy,
+        ...(given.keptVisibility === undefined ? {} : { keptAudience: given.keptVisibility, reactionsAudience: given.keptVisibility }),
+        ...(given.dailyVisibility === undefined ? {} : { dailyAudience: given.dailyVisibility }),
+        ...Object.fromEntries(Object.entries(given).filter(([field]) => field in privacyDefaults)),
+      };
+      return Response.json(privacyAnswer(account.privacy));
+    case "PUT /v1/me/visibility":
+      if (given.visibility !== "public" && given.visibility !== "private") return error(400, "invalid_request");
+      account.user = { ...account.user, visibility: given.visibility };
+      return Response.json(account.user);
+    case "PUT /v1/me/taste":
+      if (!slugs(given.poets) || !slugs(given.moods)) return error(400, "invalid_request");
+      return new Response(null, { status: 204 });
     case "PUT /v1/me/profile":
       account.user = { ...account.user, displayName: String(given.displayName ?? "").trim() };
       return Response.json(account.user);
@@ -138,7 +164,7 @@ function stubAnswer({ method, path, credential, body }: Call): Response {
       const refused = problem(name);
       if (refused) return error(400, usernameCodes[refused]);
       if (takenUsernames.includes(name)) return error(409, "username_taken");
-      account.user = { ...account.user, username: name, usernameChangedAt: new Date().toISOString() };
+      account.user = { ...account.user, username: name, usernameChangedAt: new Date().toISOString(), ...(given.visibility === "public" || given.visibility === "private" ? { visibility: given.visibility } : {}) };
       return Response.json(account.user);
     }
     case "GET /v1/me/divan":

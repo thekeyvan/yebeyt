@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../lib/library/browser";
 import type { Services } from "../../lib/account/services";
 import { PeopleSearchModel, normalized } from "../../lib/friends/search";
+import { SuggestionsModel } from "../../lib/friends/suggestions";
 import { toast } from "../ui/Toast";
 import { useAccount } from "../account/AccountProvider";
 import { ScreenHeader, SearchBox } from "../library/chrome";
@@ -12,11 +13,12 @@ import { FriendsArt, icons } from "../empty/art";
 import { Screen } from "../shell/Screen";
 import { WithServices } from "../me/WithServices";
 import { Busy } from "./chrome";
+import { PeopleStart } from "./PeopleStart";
 import { PeopleCard, PersonRow } from "./PersonRow";
 import { useFriendAsk } from "./useFriendAsk";
 import { LoadFailed, offlineLine } from "../empty/OfflineState";
 
-/** «پیدا کردن دوست»: a field for a username and the people found, each with the button of its friendship (Friends/PeopleScreen.swift). `initial` is what the field starts with (`?q=`). */
+/** «پیدا کردن دوست»: a field for a username and the people found, each with the button of its friendship; while the field is empty, the people to follow and the invite link (`PeopleStart`) (Friends/PeopleScreen.swift). `initial` is what the field starts with (`?q=`). */
 export function PeopleScreen({ initial }: { initial: string }) {
   return <WithServices>{(services) => <People services={services} initial={initial} />}</WithServices>;
 }
@@ -25,7 +27,9 @@ function People({ services, initial }: { services: Services; initial: string }) 
   const account = useAccount();
   const model = useMemo(() => new PeopleSearchModel(services.api, services.friends), [services]);
   const { people, pending, phase } = useStore(model)!;
-  useStore(services.session);
+  const suggestions = useMemo(() => new SuggestionsModel(services.session, services.api), [services]);
+  const { entries: suggested, pending: following } = useStore(suggestions)!;
+  const signedIn = useStore(services.session)?.status === "in";
   useStore(services.friends.blocked);
   const [text, setText] = useState(initial);
   const visible = services.friends.blocked.visible(people, (one) => one.username);
@@ -45,6 +49,12 @@ function People({ services, initial }: { services: Services; initial: string }) 
     if (initial) search(initial);
     // Only the first opening starts with text.
   }, []);
+  // The people to follow come once there is an account (a guest signs in from the gate and they follow).
+  useEffect(() => void suggestions.load(), [suggestions, signedIn]);
+  async function follow(username: string, on: boolean) {
+    const line = await suggestions.setFollowing(on, username);
+    if (line) toast(line);
+  }
 
   return (
     <Screen header={<ScreenHeader title="پیدا کردن دوست" fallback="/" />}>
@@ -59,7 +69,9 @@ function People({ services, initial }: { services: Services; initial: string }) 
           }}
           placeholder="نام کاربری…"
         />
-        {phase.kind === "failed" ? (
+        {normalized(text) === "" ? (
+          <PeopleStart entries={suggested} pending={following} follow={(username, on) => void follow(username, on)} />
+        ) : phase.kind === "failed" ? (
           <LoadFailed phase={phase} offlineMessage={offlineLine("جستجوی دوست", "نمی‌شه")} retry={() => search(latest.current)} />
         ) : phase.kind === "loading" && visible.length === 0 ? (
           <Busy />

@@ -1,4 +1,4 @@
-import { ApiError, messageOf, type Api } from "./api";
+import { ApiError, messageOf, type Api, type Visibility } from "./api";
 import type { AccountFeature } from "./features";
 import { nameProblem, nameProblemMessage } from "./usernameRules";
 import { SignInCanceled } from "./credentials";
@@ -45,7 +45,9 @@ export class AccountModel extends Store<State> {
     readonly session: Session,
     private readonly stats: GameStats,
     private readonly credentials: CredentialSource,
-    private readonly api: Pick<Api, "putProgress" | "setDisplayName" | "setUsername">,
+    private readonly api: Pick<Api, "putProgress" | "setDisplayName" | "setUsername" | "setVisibility" | "setTaste">,
+    /** What was picked in onboarding: sent once an account exists, to suggest people with the same taste. */
+    private readonly taste?: { readonly poets: ReadonlySet<string>; readonly moods: ReadonlySet<string> },
   ) {
     super({ isSigningIn: false, declined: false });
   }
@@ -120,6 +122,7 @@ export class AccountModel extends Store<State> {
       const user = await this.session.signIn(provider, fields);
       this.update({ provider, providerName: name });
       if (this.stats.claim(user.id)) await this.carryOverProgress();
+      await this.sendTaste();
       return { kind: "signedIn", needsUsername: user.username === null };
     } catch (error) {
       return { kind: "failed", message: messageOf(error) };
@@ -158,6 +161,22 @@ export class AccountModel extends Store<State> {
     } catch (error) {
       return error instanceof ApiError ? error.persianMessage : messageOf(error);
     }
+  }
+
+  /** «صفحه‌ی من»: makes the page public or private (onboarding and the privacy screen). Returns the line to show when it failed. */
+  async setVisibility(visibility: Visibility): Promise<string | null> {
+    try {
+      this.session.update(await this.api.setVisibility(visibility));
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
+  }
+
+  /** The taste picked before there was an account goes to the server (a failure is not shown: it only helps suggestions). */
+  private async sendTaste(): Promise<void> {
+    if (!this.taste || (this.taste.poets.size === 0 && this.taste.moods.size === 0)) return;
+    await this.api.setTaste([...this.taste.poets].sort(), [...this.taste.moods].sort()).catch(() => undefined);
   }
 
   /** Guest progress is merged into the account (the server keeps the larger values, so repeating is harmless). A failure is not shown: the points stay here. */

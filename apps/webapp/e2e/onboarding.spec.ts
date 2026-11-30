@@ -16,7 +16,7 @@ test("the first visit shows onboarding, the steps follow each other, and once it
 
   await step(page, "taste");
   await expect(onboarding(page)).toContainText("کدوم شاعرها رو دوست داری؟");
-  await expect(onboarding(page).getByRole("img", { name: "مرحله‌ی ۱ از ۳، سلیقه" })).toBeVisible();
+  await expect(onboarding(page).getByRole("img", { name: "مرحله‌ی ۱ از ۴، سلیقه" })).toBeVisible();
   await page.getByTestId("poet-hafez").click();
   await expect(page.getByTestId("poet-hafez")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("mood-love").click();
@@ -119,6 +119,8 @@ test("a new account picks its username, then the friends step shows its invite l
   await page.getByTestId("username").fill("niloo.far");
   await expect(page.getByTestId("username-available")).toBeVisible();
   await page.getByTestId("username-done").click();
+  await step(page, "visibility");
+  await page.getByTestId("onb-next").click(); // «عمومی» is chosen already
   await step(page, "friends");
   await expect(onboarding(page)).toContainText("دوستات رو پیدا کن");
   await expect(page.getByTestId("onb-invite")).toContainText("yebeyt.com/i/niloo.far");
@@ -172,6 +174,8 @@ test.describe("on a phone", () => {
     await fits("username");
     await page.getByTestId("username").fill("niloo.far");
     await page.getByTestId("username-done").click();
+    await fits("visibility");
+    await page.getByTestId("onb-next").click();
     await fits("friends");
   });
 

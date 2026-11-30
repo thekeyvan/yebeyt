@@ -43,7 +43,7 @@ test.describe("finding people", () => {
     await expect(page.getByTestId("friend-raha")).toHaveText("درخواست فرستادی");
     await page.getByTestId("friend-raha").click();
     await asked(page, /پس بگیری/).getByRole("button", { name: "پس بگیر" }).click();
-    await expect(page.getByTestId("friend-raha")).toHaveText("درخواست دوستی");
+    await expect(page.getByTestId("friend-raha")).toHaveText("دوستی بخواه");
 
     await page.getByRole("searchbox").fill("ar");
     await page.getByTestId("accept-aryan").click();
@@ -63,6 +63,7 @@ test.describe("a person's page", () => {
     await page.getByTestId("person-accept").click();
     await expect(page.getByTestId("person-friend-chip")).toHaveText("دوستین");
     await expect(page.getByTestId("person-accept")).toHaveCount(0);
+    await expect(page.getByTestId("activity-reactions").getByTestId("activity-couplet").first()).toBeVisible(); // the lists have come: the page has its height
     expect(await clearOfTabBar(page)).toBe(true);
   });
 
@@ -76,7 +77,7 @@ test.describe("a person's page", () => {
     await expect(page.getByTestId("person-accept")).toBeVisible();
     await page.getByTestId("person-reject").click();
     await sheet.getByRole("button", { name: "رد کن" }).click();
-    await expect(page.getByTestId("person-send")).toHaveText("درخواست دوستی");
+    await expect(page.getByTestId("person-send")).toHaveText("دوستی بخواه");
   });
 
   test("پریا: «درخواست فرستادی» asks before taking the request back", async ({ page }) => {
@@ -89,10 +90,10 @@ test.describe("a person's page", () => {
     await expect(page.getByTestId("person-cancel")).toBeVisible();
     await page.getByTestId("person-cancel").click();
     await asked(page, /پس بگیری/).getByRole("button", { name: "پس بگیر" }).click();
-    await expect(page.getByTestId("person-send")).toHaveText("درخواست دوستی");
+    await expect(page.getByTestId("person-send")).toHaveText("دوستی بخواه");
   });
 
-  test("رها: «درخواست دوستی» sends at once", async ({ page }) => {
+  test("رها: «دوستی بخواه» sends at once", async ({ page }) => {
     await openSignedIn(page, "/u/raha");
     await page.getByTestId("person-send").click();
     await expect(page.getByTestId("person-cancel")).toHaveText("درخواست فرستادی");
@@ -109,7 +110,7 @@ test.describe("a person's page", () => {
     await expect(page.getByTestId("person-friend-chip")).toBeVisible();
     await chooseFromMenu(page, "unfriend");
     await sheet.getByRole("button", { name: "حذف کن" }).click();
-    await expect(page.getByTestId("person-send")).toHaveText("درخواست دوستی");
+    await expect(page.getByTestId("person-send")).toHaveText("دوستی بخواه");
     await page.getByTestId("person-menu").click();
     await expect(page.getByTestId("unfriend-item")).toHaveCount(0); // no longer a friend
   });
@@ -195,16 +196,20 @@ test.describe("requests and friends", () => {
   });
 });
 
-test.describe("home «دوستات»", () => {
-  test("shows what friends did, with a reaction on a couplet; a guest sees nothing", async ({ page }) => {
+test.describe("home «تازه‌ها»", () => {
+  test("shows what friends did, with a reaction on a couplet; a guest sees a card that asks for an account", async ({ page }) => {
     await openAccountApp(page, "/");
     await expect(page.getByTestId("deck-card")).toBeVisible();
     await expect(page.getByTestId("friends-feed")).toHaveCount(0);
+    await expect(page.getByTestId("feed-guest").getByRole("heading", { name: "تازه‌ها" })).toBeVisible();
+    await expect(page.getByTestId("feed-guest").getByTestId("feed-item")).toHaveCount(0);
 
     await openSignedIn(page, "/");
     const feed = page.getByTestId("friends-feed");
-    await expect(feed.getByRole("heading", { name: "دوستات" })).toBeVisible();
-    await expect(feed.getByTestId("feed-item")).toHaveCount(3);
+    await expect(feed.getByRole("heading", { name: "تازه‌ها" })).toBeVisible();
+    await expect(feed.getByTestId("feed-item")).toHaveCount(5); // the three friends' and, filling it up, two of public people I do not follow
+    await expect(feed.getByTestId("feed-suggested-tag")).toHaveCount(2);
+    await expect(feed.getByTestId("feed-follows-nobody")).toHaveCount(0);
     const kian = feed.getByTestId("feed-item").filter({ hasText: "کیان" });
     await expect(kian).toContainText("کیان یه بیت به اشتراک گذاشت");
     await expect(kian).toContainText("یک ساعت پیش");
@@ -313,7 +318,7 @@ test.describe("an account is needed", () => {
     await expect(page.getByTestId("person-aryan")).toBeVisible();
   });
 
-  test("a guest on a person's page: «درخواست دوستی» opens the gate, and the request is sent after the sign-in", async ({ page }) => {
+  test("a guest on a person's page: «دوستی بخواه» opens the gate, and the request is sent after the sign-in", async ({ page }) => {
     await openAccountApp(page, "/u/raha");
     await expect(page.getByTestId("person-name")).toHaveText("raha");
     await page.getByTestId("person-send").click();

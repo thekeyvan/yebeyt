@@ -25,6 +25,9 @@ import { PoetChips } from "./PoetChips";
 import { useDivanEntries } from "./useDivanEntries";
 import { WithServices } from "./WithServices";
 
+/** What the chip says of who sees the divan. */
+const audienceLabel = { everyone: "همه", friends: "دوستا", me: "فقط من" } as const;
+
 /** دیوانِ من: the kept couplets, with search, grouping by poet, topic or newest, and poet chips (Me/Divan/DivanScreen.swift). */
 export function DivanScreen() {
   return <WithServices>{(services) => <Divan services={services} />}</WithServices>;
@@ -49,14 +52,14 @@ function Divan({ services }: { services: Services }) {
   const shown = filterEntries(entries, query, poet, poetName);
   const sections = groupSections(shown, grouping, data?.library.moods ?? [], poetName);
   const unkeep = ({ path, index }: DivanEntry) => marks.toggleKept(path, index, (text, undo) => toast(text, undo));
-  const everyone = privacy?.keptVisibility !== "me";
+  const audience = privacy?.keptAudience ?? "friends";
   return (
     <Screen
       header={
         <MeHeader title="دیوانِ من" subtitle={`${persianDigits(kept.length)} بیت`}>
           <Link href="/me/privacy" data-testid="divan-visibility" className="flex h-8 items-center gap-1.5 rounded-full bg-white px-[11px] text-xs font-bold text-muted">
-            {!everyone && <LockIcon size={14} lineWidth={2.4} />}
-            {everyone ? "دوستا" : "فقط من"}
+            {audience === "me" && <LockIcon size={14} lineWidth={2.4} />}
+            {audienceLabel[audience]}
           </Link>
         </MeHeader>
       }

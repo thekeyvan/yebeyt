@@ -10,11 +10,12 @@ import { UsernameStep } from "../account/UsernameStep";
 import { OnbAccount } from "./OnbAccount";
 import { OnbFriends } from "./OnbFriends";
 import { OnbGame } from "./OnbGame";
+import { OnbVisibility } from "./OnbVisibility";
 import { OnbScreen } from "./chrome";
 import { OnbTaste } from "./OnbTaste";
 import { OnbWelcome } from "./OnbWelcome";
 
-/** The username step in the onboarding frame (Onboarding/OnboardingFlow.swift): «همینه» goes on to the friends. */
+/** The username step in the onboarding frame (Onboarding/OnboardingFlow.swift): «همینه» goes on to the page choice. */
 function OnbUsername({ onboarding }: { onboarding: OnboardingModel }) {
   return (
     <OnbScreen step="username" header={<div className="h-11" />} footer={null}>
@@ -66,6 +67,8 @@ export function OnboardingHost({ services }: { services: Services }) {
       return <OnbAccount onboarding={onboarding} account={account} />;
     case "username":
       return <OnbUsername onboarding={onboarding} />;
+    case "visibility":
+      return <OnbVisibility onboarding={onboarding} services={services} />;
     case "friends":
       return <OnbFriends onboarding={onboarding} username={session.user?.username ?? ""} />;
   }
