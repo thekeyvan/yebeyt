@@ -21,21 +21,7 @@ struct ReaderHeader: View {
                 circle(label: "بستن", action: close) {
                     LineIcon(shape: ChevronDownIcon(), size: 22, lineWidth: 2.6, fill: nil).foregroundStyle(Tokens.Colors.ink)
                 }
-                VStack(spacing: 0) {
-                    Text(model.content?.title ?? " ")
-                        .font(.title(20))
-                        .lineLimit(1)
-                        .foregroundStyle(theme.foreground)
-                        .accessibilityIdentifier("readerTitle")
-                    Text(model.content?.subtitle ?? " ")
-                        .font(.ui(12))
-                        .lineLimit(1)
-                        .foregroundStyle(theme.secondary)
-                        .accessibilityIdentifier("readerSubtitle")
-                        .onTapGesture { openPoet?() }
-                        .accessibilityAddTraits(openPoet == nil ? [] : .isButton)
-                }
-                .frame(maxWidth: .infinity)
+                if model.phase == .loading, model.content == nil { loadingTitle } else { title }
                 circle(label: "بازی با این غزل", action: playWithPoem) {
                     LineIcon(shape: GamesIcon(), size: 20, lineWidth: 2.2, fill: nil).foregroundStyle(Tokens.Colors.lapis)
                 }
@@ -46,8 +32,40 @@ struct ReaderHeader: View {
                 .disabled(!isLoaded)
             }
             .padding(.horizontal, 18)
-            if isLoaded { ModeToggle(mode: Binding(get: { model.mode }, set: { model.setMode($0) })) }
+            if isLoaded {
+                ModeToggle(mode: Binding(get: { model.mode }, set: { model.setMode($0) }))
+            } else if model.phase == .loading {
+                ModeToggle(mode: .constant(model.mode)).opacity(0.6).allowsHitTesting(false).accessibilityHidden(true)
+            }
         }
+    }
+
+    private var title: some View {
+        VStack(spacing: 0) {
+            Text(model.content?.title ?? " ")
+                .font(.title(20))
+                .lineLimit(1)
+                .foregroundStyle(theme.foreground)
+                .accessibilityIdentifier("readerTitle")
+            Text(model.content?.subtitle ?? " ")
+                .font(.ui(12))
+                .lineLimit(1)
+                .foregroundStyle(theme.secondary)
+                .accessibilityIdentifier("readerSubtitle")
+                .onTapGesture { openPoet?() }
+                .accessibilityAddTraits(openPoet == nil ? [] : .isButton)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Where the title and the subtitle will be, while the poem comes.
+    private var loadingTitle: some View {
+        VStack(spacing: 6) {
+            Capsule().fill(Tokens.Colors.trackLight).frame(width: 90, height: 16)
+            Capsule().fill(Tokens.Colors.trackLight).frame(width: 120, height: 10)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
     }
 
     private func circle(label: String, action: @escaping () -> Void, @ViewBuilder content: () -> some View) -> some View {

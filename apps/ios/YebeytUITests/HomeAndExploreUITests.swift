@@ -71,7 +71,7 @@ final class HomeAndExploreUITests: XCTestCase {
 
     @MainActor func testSearchWithoutAMatchSaysSo() {
         let app = launch(["-beytRoute", "search:zzzzqq"])
-        XCTAssertTrue(app.staticTexts["چیزی پیدا نشد"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["چیزی پیدا نکردیم"].waitForExistence(timeout: 10))
     }
 
     @MainActor func testAMoodListsCoupletsAndOpensOneInTheReader() {

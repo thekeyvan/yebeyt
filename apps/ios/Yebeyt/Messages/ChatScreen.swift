@@ -21,6 +21,8 @@ private struct ChatContent: View {
     @Environment(\.scenePhase) private var scenePhase
     @Bindable var chat: ChatModel
     @State private var draft = ""
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
     @State private var picking = false
     @State private var deleting: ChatMessage?
     @State private var reporting: ChatMessage?
@@ -75,7 +77,7 @@ private struct ChatContent: View {
         .onChange(of: isLooked) { _, looked in chat.isVisible = looked }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
-        .task {
+        .task(id: retries) {
             await chat.load()
             await chat.loadLeague()
         }
@@ -123,7 +125,7 @@ private struct ChatContent: View {
                         Color.clear.frame(height: 1).onAppear { loadOlder(entries.first?.id, proxy) }
                     }
                     if case .failed(let reason) = chat.phase {
-                        failure(reason)
+                        failure(reason, nothingYet: entries.isEmpty)
                     }
                     if chat.phase == .loaded, entries.isEmpty { newChat }
                     ForEach(entries, id: \.rowID) { entry in
@@ -216,12 +218,17 @@ private struct ChatContent: View {
         .padding(.top, 40)
     }
 
-    private func failure(_ reason: String) -> some View {
-        VStack(spacing: 8) {
-            Text(reason).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
-            Button("دوباره") { Task { await chat.load() } }.font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+    /// A chat that did not come at all says «اینترنت نیست»; one that has messages and could not be read again says it in a line.
+    @ViewBuilder private func failure(_ reason: String, nothingYet: Bool) -> some View {
+        if nothingYet {
+            OfflineState(message: OfflineState.line("این گفتگو", comes: "باز نمی‌شه")) { retries += 1 }
+        } else {
+            VStack(spacing: 8) {
+                Text(reason).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
+                Button("دوباره") { Task { await chat.load() } }.font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+            }
+            .padding(.top, 40)
         }
-        .padding(.top, 40)
     }
 
     @ViewBuilder private func row(_ entry: ChatModel.Entry) -> some View {

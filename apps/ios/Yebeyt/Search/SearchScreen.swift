@@ -25,8 +25,14 @@ struct SearchScreen: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
                 if corpusStore.failed, corpus == nil { CoupletsFailed { Task { await load() } } }
-                if let results {
-                    if corpus != nil, results.isEmpty { NothingFound() } else { resultSections(results) }
+                if TextNormalizer.normalize(query).isEmpty {
+                    SearchStart { query = $0 }
+                } else if let results {
+                    if corpus != nil, results.isEmpty {
+                        SearchNone(query: query, suggestion: library.suggestion(for: query), pick: { query = $0 }, clear: { query = "" })
+                    } else {
+                        resultSections(results)
+                    }
                 }
             }
             .padding(.horizontal, 18)

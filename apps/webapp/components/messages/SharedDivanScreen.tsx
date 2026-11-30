@@ -23,6 +23,7 @@ import { ChatFace } from "./ChatFace";
 import { CoupletPickerSheet } from "./CoupletPickerSheet";
 import { SharedDivanCards } from "./SharedDivanCard";
 import { usePoetName } from "./useCouplet";
+import { OfflineState, offlineLine } from "../empty/OfflineState";
 
 /** دیوان من و <name>: the couplets two friends keep together (Messages/SharedDivanScreen.swift). It is opened from the chat's header by the person's username. */
 export function SharedDivanScreen({ username }: { username: string }) {
@@ -111,13 +112,7 @@ function Divan({ services, username }: { services: Services; username: string })
         ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
-          <div className="flex flex-col items-start gap-2.5">
-            <p className="text-[15px] font-bold text-ink">{messageCopy.divanOpenFailed}</p>
-            <Note>{phase.message}</Note>
-            <button type="button" onClick={() => void model.load()} className="text-sm font-bold text-lapis">
-              دوباره
-            </button>
-          </div>
+          <OfflineState message={offlineLine("دیوان مشترک", "باز نمی‌شه")} retry={() => void model.load()} />
         ) : model.chipEmptyLine(name) ? (
           <p data-testid="divan-chip-empty" className="text-sm leading-[2] text-muted">
             {model.chipEmptyLine(name)}

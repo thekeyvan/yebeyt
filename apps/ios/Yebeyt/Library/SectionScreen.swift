@@ -54,6 +54,11 @@ struct SectionScreen: View {
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
         .task { await loadIndex() }
+        .task {
+            guard !app.sectionStart.isEmpty else { return }
+            query = app.sectionStart
+            app.sectionStart = ""  // only the first opening starts with text
+        }
         .task(id: Listing(query: query, sort: sort, count: poems.count)) {
             let (poems, query, sort) = (poems, query, sort)
             shown = await Task.detached { SectionList.sorted(SectionList.filtered(poems, query: query), by: sort) }.value
@@ -83,7 +88,9 @@ struct SectionScreen: View {
             message: "شاید توی کتاب‌های دیگه‌ی \(library.poet(of: book)?.name ?? "این شاعر") یا شاعرهای دیگه باشه.",
             action: EmptyAction("توی همه‌ی شعرها بگرد") { app.explorePath.append(.search(query)) },
             link: EmptyAction("پاک کن") { query = "" }
-        )
+        ) {
+            EmptyPictures.search()
+        }
         .feedbackPrivate()  // it repeats what was typed
         .padding(.top, 24)
     }

@@ -20,6 +20,8 @@ private struct PersonScreenBody: View {
     @Environment(BlockedPeople.self) private var blocked
     @State private var model: PersonModel
     @State private var confirmingBlock = false
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
     @State private var confirmingUnfriend = false
     @State private var pendingFriendAction: PendingFriendAction?
     @State private var reporting = false
@@ -35,11 +37,10 @@ private struct PersonScreenBody: View {
                 case .loading:
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 case .notFound:
-                    Text("این آدم پیدا نشد").font(.title(20)).foregroundStyle(Tokens.Colors.muted)
-                        .frame(maxWidth: .infinity).padding(.top, 40)
+                    NotFoundState(title: "این آدم پیدا نشد").padding(.top, 24)
                         .accessibilityIdentifier("personNotFound")
-                case .failed(let message):
-                    Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).frame(maxWidth: .infinity).padding(.top, 40)
+                case .failed:
+                    OfflineState(message: OfflineState.line("این صفحه", comes: "باز نمی‌شه")) { retries += 1 }
                 case .loaded:
                     if let profile = model.profile { page(profile) }
                 }
@@ -53,7 +54,7 @@ private struct PersonScreenBody: View {
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
         .toast(Binding(get: { model.toast }, set: { model.toast = $0 }))
-        .task { await model.load() }
+        .task(id: retries) { await model.load() }
         .onChange(of: messages.friendsRevision) { Task { await model.load() } }
         .sheet(isPresented: $confirmingBlock) {
             ConfirmSheet(

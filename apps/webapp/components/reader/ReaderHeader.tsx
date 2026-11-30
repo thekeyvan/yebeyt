@@ -14,6 +14,7 @@ const round = "grid size-11 shrink-0 place-items-center rounded-full bg-white te
  * bottom sheet, and this is its handle: a drag down on it closes the reader (`onGrab` starts that drag).
  */
 export function ReaderHeader({
+  loading,
   content,
   mode,
   onMode,
@@ -23,6 +24,8 @@ export function ReaderHeader({
   onGrab,
   secondary,
 }: {
+  /** The poem is coming: the title's places are grey bars and the toggle is there, dimmed (board `EmptyReaderLoading`). */
+  loading?: boolean;
   content?: ReaderContent;
   mode: ReaderMode;
   onMode: (mode: ReaderMode) => void;
@@ -40,14 +43,21 @@ export function ReaderHeader({
         <button type="button" aria-label="بستن" onClick={onClose} className={round}>
           <ChevronDownIcon size={22} lineWidth={2.6} />
         </button>
-        <div className="min-w-0 flex-1 text-center">
-          <h1 className="truncate text-xl leading-[1.5]" data-testid="reader-title">
-            {content?.title ?? " "}
-          </h1>
-          <p className={`truncate text-xs leading-[1.5] ${secondary}`} data-testid="reader-subtitle">
-            {content?.subtitle ?? " "}
-          </p>
-        </div>
+        {loading && !content ? (
+          <div aria-hidden className="flex flex-1 flex-col items-center gap-1.5">
+            <span className="h-4 w-[90px] rounded-full bg-track-light" />
+            <span className="h-2.5 w-[120px] rounded-full bg-track-light" />
+          </div>
+        ) : (
+          <div className="min-w-0 flex-1 text-center">
+            <h1 className="truncate text-xl leading-[1.5]" data-testid="reader-title">
+              {content?.title ?? " "}
+            </h1>
+            <p className={`truncate text-xs leading-[1.5] ${secondary}`} data-testid="reader-subtitle">
+              {content?.subtitle ?? " "}
+            </p>
+          </div>
+        )}
         <button type="button" aria-label="بازی با این غزل" disabled={!content} onClick={onPlay} className={`${round} text-lapis disabled:opacity-40`}>
           <GamesIcon size={20} lineWidth={2.2} />
         </button>
@@ -55,17 +65,19 @@ export function ReaderHeader({
           <span className="pt-[3px]">آ</span>
         </button>
       </div>
-      {content && (
-        <Segmented
-          look="pill"
-          label="حالت خوندن"
-          value={mode}
-          onValueChange={onMode}
-          options={[
-            { value: "couplet", label: "بیت به بیت" },
-            { value: "scroll", label: "کل شعر" },
-          ]}
-        />
+      {(content || loading) && (
+        <div className={content ? undefined : "pointer-events-none opacity-60"} aria-hidden={content ? undefined : true}>
+          <Segmented
+            look="pill"
+            label="حالت خوندن"
+            value={mode}
+            onValueChange={onMode}
+            options={[
+              { value: "couplet", label: "بیت به بیت" },
+              { value: "scroll", label: "کل شعر" },
+            ]}
+          />
+        </div>
       )}
     </header>
   );

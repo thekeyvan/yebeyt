@@ -29,7 +29,7 @@ struct FeedbackLaunchOptions {
     }
 
     static var fromProcess: FeedbackLaunchOptions {
-        FeedbackLaunchOptions(UserDefaults.standard.dictionaryRepresentation())
+        FeedbackLaunchOptions(EmptyBoard.launchArguments)
     }
 
     /// With a feedback screen asked for, the screenshot is a made-up one, so every run looks the same.

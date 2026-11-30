@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import { withEmptyBoard } from "../emptyBoard";
 import { feedbackLog } from "../feedback/log";
 import { friendsApi } from "../friends/api";
 import { messagesApi } from "../messages/api";
@@ -84,7 +85,7 @@ export type Call = <Answer>(method: string, path: string, options?: { query?: Re
  * The client of the server through the web app's own door (`/api`, which adds the session): JSON in and out, the field names as in `packages/api/openapi.json`
  * (the types are `lib/api/schema.d.ts`). `onSignedOut` is told when the server refused the session for good (the door has already tried to refresh it).
  */
-export function createApi(onSignedOut: () => void = () => {}, send: Fetch = (...args) => fetch(...args)) {
+export function createApi(onSignedOut: () => void = () => {}, send: Fetch = withEmptyBoard((...args) => fetch(...args))) {
   const call: Call = async <Answer>(method: string, path: string, options: { query?: Record<string, string>; body?: unknown } = {}): Promise<Answer> => {
     const query = options.query ? `?${new URLSearchParams(options.query)}` : "";
     let response: Response;

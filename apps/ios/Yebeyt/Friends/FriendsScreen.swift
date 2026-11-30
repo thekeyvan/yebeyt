@@ -13,6 +13,8 @@ private struct FriendsScreenBody: View {
     @State private var model: FriendsListModel
     @Environment(BlockedPeople.self) private var blocked
     @Environment(MessagesCenter.self) private var messages
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
 
     init(session: Session) {
         _model = State(initialValue: FriendsListModel(session: session))
@@ -31,7 +33,7 @@ private struct FriendsScreenBody: View {
         .stickyHeader { ScreenHeader(title: "دوستا") }
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
-        .task { await model.load() }
+        .task(id: retries) { await model.load() }
         .onChange(of: messages.friendsRevision) { Task { await model.reload() } }
     }
 
@@ -39,8 +41,8 @@ private struct FriendsScreenBody: View {
         switch model.phase {
         case .loading:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
-        case .failed(let message):
-            Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).frame(maxWidth: .infinity).padding(.top, 24)
+        case .failed:
+            OfflineState(message: OfflineState.line("دوستات")) { retries += 1 }
         case .loaded where blocked.visible(model.people).isEmpty:
             Text("هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.")
                 .font(.ui(14)).foregroundStyle(Tokens.Colors.muted).multilineTextAlignment(.center)

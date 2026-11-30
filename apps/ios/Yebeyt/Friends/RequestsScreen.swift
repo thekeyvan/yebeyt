@@ -6,6 +6,8 @@ struct RequestsScreen: View {
     @Environment(MessagesCenter.self) private var center
     @State private var toast: String?
     @State private var pending: PendingFriendAction?
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
 
     var body: some View {
         let requests = center.requests
@@ -25,7 +27,7 @@ struct RequestsScreen: View {
         .askingBeforeFriendAction($pending) { toast = await center.requests.perform($0.action, on: $0.username) }
         .onAppear { requests.isVisible = true }
         .onDisappear { requests.isVisible = false }
-        .task { await requests.load() }
+        .task(id: retries) { await requests.load() }
     }
 
     /// «قبول» goes at once; «رد» and «لغو» ask first.
@@ -37,8 +39,8 @@ struct RequestsScreen: View {
         switch requests.phase {
         case .loading:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
-        case .failed(let message):
-            Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).frame(maxWidth: .infinity).padding(.top, 24)
+        case .failed:
+            OfflineState(message: OfflineState.line("درخواست‌های دوستی")) { retries += 1 }
         case .loaded:
             if requests.incoming.isEmpty, requests.outgoing.isEmpty {
                 Text(FriendCopy.noRequests).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)

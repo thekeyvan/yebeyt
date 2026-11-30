@@ -4,6 +4,8 @@ import SwiftUI
 struct LibraryScreen: View {
     @Environment(Library.self) private var library
     @Environment(ReadingProgress.self) private var progress
+    @Environment(AppModel.self) private var app
+    @Environment(FeedbackCenter.self) private var feedback
     @State private var type: BookType?
     @State private var query = ""
 
@@ -48,6 +50,11 @@ struct LibraryScreen: View {
         .dismissesKeyboard()
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
+        .task {
+            guard !app.libraryStart.isEmpty else { return }
+            query = app.libraryStart
+            app.libraryStart = ""  // only the first opening starts with text
+        }
     }
 
     private var none: some View {
@@ -59,8 +66,11 @@ struct LibraryScreen: View {
             action: EmptyAction("همه‌ی کتاب‌ها رو ببین") {
                 query = ""
                 type = nil
-            }
-        )
+            },
+            link: typed.isEmpty ? nil : EmptyAction("بگو کدوم شاعر رو می‌خوای") { feedback.open(source: .settings, type: .idea, prefill: typed) }
+        ) {
+            EmptyPictures.library()
+        }
         .feedbackPrivate()  // the title repeats what was typed
         .padding(.top, 24)
     }

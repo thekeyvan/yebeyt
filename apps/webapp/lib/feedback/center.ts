@@ -4,7 +4,7 @@ import { FeedbackModel, type Moment } from "./model";
 import { maxSeconds, type ScreenRecording } from "./recorder";
 import { FeedbackSender, thanks } from "./sender";
 import type { TechnicalInfo } from "./technical";
-import { takesRecording, type FeedbackType } from "./types";
+import { clip, takesRecording, textLimit, type FeedbackType } from "./types";
 
 /** The question before a report with something written is closed (docs/yebeyt-2.md, «Asking before it hurts»). */
 export const feedbackCopy = {
@@ -93,10 +93,10 @@ export class FeedbackCenter extends Store<State> {
   // Opening
 
   /**
-   * Takes the screenshot and the state of the moment, then opens the sheet (straight at the form of `type` when given). Not while a sheet or a recording is on. A field in
+   * Takes the screenshot and the state of the moment, then opens the sheet (straight at the form of `type` when given, with `prefill` as its text). Not while a sheet or a recording is on. A field in
    * focus loses it after the picture is taken (so the picture matches the places that were covered), and before the sheet comes.
    */
-  async open(type?: FeedbackType): Promise<boolean> {
+  async open(type?: FeedbackType, prefill?: string): Promise<boolean> {
     const { moment, capturing, starting, isRecording } = this.snapshot();
     if (moment || capturing || starting || isRecording) return false;
     this.patch({ capturing: true });
@@ -104,7 +104,9 @@ export class FeedbackCenter extends Store<State> {
     const device = this.browser.device();
     const next: Moment = { screenshot: await this.browser.capture(), info, device };
     this.browser.dismissKeyboard();
-    this.patch({ capturing: false, moment: next, model: type ? this.makeModel(type, next) : undefined });
+    const model = type ? this.makeModel(type, next) : undefined;
+    if (model && prefill) model.edit({ text: clip(prefill, textLimit) });
+    this.patch({ capturing: false, moment: next, model });
     return true;
   }
 

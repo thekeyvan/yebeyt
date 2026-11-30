@@ -154,6 +154,7 @@ struct LaunchOptionsTests {
         #expect(route("poet:hafez") == .poet("hafez"))
         #expect(route("search:عشق") == .search("عشق"))
         #expect(route("search:a:b") == .search("a:b"))
+        #expect(route("search:") == .search(""))  // the search with nothing typed
         #expect(route("mood:love") == .mood("love"))
     }
 
@@ -168,7 +169,7 @@ struct LaunchOptionsTests {
     }
 
     @Test func badLibraryRoutesAreIgnored() {
-        for text in ["book:", "book:hafez", "section:", "poet:", "search:", "mood:", "library:x", "poets:1", "shelf"] {
+        for text in ["book:", "book:hafez", "section:", "poet:", "mood:", "library:x", "poets:1", "shelf"] {
             #expect(LaunchOptions(["beytRoute": text]).route == nil, "\(text)")
         }
     }
@@ -189,5 +190,50 @@ struct LaunchOptionsTests {
         #expect(screens("book:/nobody") == [.book(-1)] && library.book(id: -1) == nil)
         #expect(LaunchOptions(["beytRoute": "stickers"]).destinations(in: library).isEmpty)
         #expect(LaunchOptions([:]).destinations(in: library).isEmpty)
+    }
+
+    // MARK: -beytEmpty
+
+    @Test func anEmptyBoardImpliesItsLaunchArgumentsAndKeepsThoseGiven() {
+        func implied(_ board: String, _ given: [String: Any] = [:]) -> [String: Any] {
+            // `launchArguments` reads the process; the same merge is made here on a given dictionary through the board's own table.
+            var values = given
+            values["beytEmpty"] = board
+            return EmptyBoard.merged(values)
+        }
+        #expect(implied("EmptySearchNone")["beytRoute"] as? String == "search:\(EmptyBoard.searchText)")
+        #expect(implied("EmptySearchStart")["beytRoute"] as? String == "search:")
+        #expect(implied("EmptyHomeFriends")["beytSignedIn"] as? String == "1" && implied("EmptyHomeFriends")["beytTab"] as? String == "home")
+        #expect(implied("EmptyOffline")["beytRoute"] as? String == "inbox" && implied("EmptyOffline")["beytSignedIn"] as? String == "1")
+        #expect(implied("EmptyPoemOffline")["beytRoute"] as? String == "poem:\(EmptyBoard.missingPoem)")
+        #expect(implied("EmptyNotFound", ["beytRoute": "library"])["beytRoute"] as? String == "library")  // what is typed wins
+        #expect(EmptyBoard.merged(["beytTab": "me"]) as NSDictionary == ["beytTab": "me"] as NSDictionary)  // no board: nothing added
+        #expect(EmptyBoard.merged(["beytEmpty": "EmptyNope"])["beytRoute"] == nil)
+    }
+
+    @MainActor @Test func everyEmptyBoardOpensItsScreenAndTheLaunchersReadIt() throws {
+        let library = try Library(bundle: Fixtures.appBundle)
+        for board in EmptyBoard.allCases {
+            let values = EmptyBoard.merged(["beytEmpty": board.rawValue])
+            let options = LaunchOptions(values)
+            #expect(options.empty == board, "\(board)")
+            switch board {
+            case .homeFriends: #expect(options.tab == .home && AccountLaunchOptions(values).signedIn)
+            case .searchStart: #expect(options.destinations(in: library) == [.search("")])
+            case .searchNone: #expect(options.destinations(in: library) == [.search(EmptyBoard.searchText)])
+            case .libraryNone: #expect(options.destinations(in: library) == [.library] && board.libraryStart == "شاملو")
+            case .sectionNone: #expect(options.destinations(in: library).count == 3 && board.sectionStart == "کوسه")
+            case .notFound: #expect(options.destinations(in: library) == [.book(-1)])
+            case .poemOffline, .readerLoading: #expect(options.reader?.path == EmptyBoard.missingPoem && board.poetrySession != nil)
+            case .offline: #expect(MessagesLaunchOptions(values).route == .inbox && AccountLaunchOptions(values).signedIn && board.serverOffline)
+            }
+        }
+        #expect(LaunchOptions([:]).empty == nil)
+    }
+
+    @Test func onlyTheFeedBoardChangesWhatTheFakeServerAnswers() {
+        #expect(EmptyBoard.homeFriends.answer(path: "/v1/feed")?.1 == #"{"items":[],"nextCursor":null}"#)
+        #expect(EmptyBoard.homeFriends.answer(path: "/v1/me/friends") == nil)
+        #expect(EmptyBoard.offline.answer(path: "/v1/feed") == nil)
     }
 }

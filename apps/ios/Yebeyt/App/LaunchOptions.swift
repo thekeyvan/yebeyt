@@ -16,6 +16,9 @@ import Foundation
 /// the بازی tab with رده‌بندی (they want `-beytSignedIn 1`). `-beytFresh 1` first forgets what the phone has kept
 /// (reading progress, marks, follows, rejected couplets, game stats). `-beytDailyMissing 1` and `-beytJigsawFails 1` make today's puzzle
 /// and the جورچین round fail to start (their empty states). A `book:` route to a book that isn't there opens «این صفحه پیدا نشد».
+/// `-beytEmpty <BoardName>` (`EmptyHomeFriends`, `EmptySearchStart`, `EmptySearchNone`, `EmptyLibraryNone`, `EmptySectionNone`,
+/// `EmptyNotFound`, `EmptyPoemOffline`, `EmptyReaderLoading`, `EmptyOffline`) forces the condition of that board's empty screen
+/// with the fake backends (see `EmptyBoard`). `-beytRoute search:` opens the search with nothing typed.
 /// Values that don't parse are ignored.
 struct LaunchOptions {
     enum Route: Equatable {
@@ -84,7 +87,7 @@ struct LaunchOptions {
             case ("book", let path?) where Self.isPath(path): self = .book(path)
             case ("section", let path?) where Self.isPath(path): self = .section(path)
             case ("poet", let slug?) where !slug.isEmpty: self = .poet(slug)
-            case ("search", let query?) where !query.isEmpty: self = .search(query)
+            case ("search", let query?): self = .search(query)
             case ("mood", let key?) where !key.isEmpty: self = .mood(key)
             default: return nil
             }
@@ -132,6 +135,8 @@ struct LaunchOptions {
     private(set) var dailyMissing: Bool
     /// `-beytJigsawFails 1`: the جورچین round can't be made.
     private(set) var jigsawFails: Bool
+    /// `-beytEmpty <BoardName>`: an empty screen's condition is forced.
+    private(set) var empty: EmptyBoard?
 
     init(_ values: [String: Any]) {
         func number(_ key: String) -> Int? {
@@ -158,6 +163,7 @@ struct LaunchOptions {
         seedDivan = number("beytSeedDivan") == 1
         dailyMissing = number("beytDailyMissing") == 1
         jigsawFails = number("beytJigsawFails") == 1
+        empty = EmptyBoard(values)
     }
 
     @MainActor static let savedStateKeys = [
@@ -259,7 +265,7 @@ struct LaunchOptions {
     }
 
     static var fromProcess: LaunchOptions {
-        LaunchOptions(UserDefaults.standard.dictionaryRepresentation())
+        LaunchOptions(EmptyBoard.launchArguments)
     }
 }
 

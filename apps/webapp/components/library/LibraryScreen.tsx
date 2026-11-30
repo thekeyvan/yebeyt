@@ -3,12 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useBookIndex, useProgress, type LibraryData } from "../../lib/library/browser";
+import { startText } from "../../lib/emptyBoard";
 import { bookTypes, type BookType, type LibraryBook } from "../../lib/library/models";
 import { contains, normalize } from "../../lib/library/normalize";
 import type { Last } from "../../lib/library/progress";
 import { bookHref } from "../../lib/library/routes";
 import { persianDigits } from "../../lib/persian";
+import { LibraryArt } from "../empty/art";
 import { EmptyState } from "../empty/EmptyState";
+import { openFeedbackForm } from "../feedback/center";
 import { Screen } from "../shell/Screen";
 import { BookCover } from "./BookCover";
 import { ProgressBar, ScreenHeader, SearchBox } from "./chrome";
@@ -47,7 +50,7 @@ function Books({ data }: { data: LibraryData }) {
   const { library } = data;
   const progress = useProgress();
   const [type, setType] = useState<BookType>();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => startText("EmptyLibraryNone", "شاملو"));
   const last = progress.last;
   const lastBook = last && library.bookContaining(last.path);
   const shown = library.books.filter(
@@ -67,6 +70,7 @@ function Books({ data }: { data: LibraryData }) {
         {shown.length === 0 && (
           <EmptyState
             typed
+            picture={<LibraryArt />}
             title={normalize(query) === "" ? "کتابی پیدا نشد" : `«${query.trim()}» هنوز توی کتابخونه نیست`}
             message={`${normalize(query) === "" ? "" : "شعر شاعرهای امروزی هنوز اجازه‌ی انتشار نداره. "}فعلاً ${persianDigits(library.books.length)} کتاب از ${persianDigits(library.poetCount)} شاعر کلاسیک داریم.`}
             action={{
@@ -76,6 +80,7 @@ function Books({ data }: { data: LibraryData }) {
                 setType(undefined);
               },
             }}
+            link={normalize(query) === "" ? undefined : { label: "بگو کدوم شاعر رو می‌خوای", onClick: () => openFeedbackForm("idea", query.trim()) }}
           />
         )}
         <div className="grid grid-cols-3 gap-x-3.5 gap-y-4">

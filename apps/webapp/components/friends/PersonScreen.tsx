@@ -21,6 +21,8 @@ import { toast } from "../ui/Toast";
 import { Busy, Note } from "./chrome";
 import { PersonMenu } from "./PersonMenu";
 import { useFriendAsk } from "./useFriendAsk";
+import { NotFoundState } from "../empty/NotFoundState";
+import { OfflineState, offlineLine } from "../empty/OfflineState";
 
 /**
  * Another person's page: Profile without the private parts (Friends/PersonScreen.swift). Face, name, @username, «<n> دوست», the league, then the button of the
@@ -68,11 +70,9 @@ function Person({ services, username }: { services: Services; username: string }
       }
     >
       {missing ? (
-        <p data-testid="person-not-found" className="pt-10 text-center font-title text-xl text-muted">
-          این آدم پیدا نشد
-        </p>
+        <NotFoundState back="/" title="این آدم پیدا نشد" titleTestId="person-not-found" />
       ) : phase.kind === "failed" ? (
-        <Note top="pt-10">{phase.message}</Note>
+        <OfflineState message={offlineLine("این صفحه", "باز نمی‌شه")} retry={() => void model.load()} />
       ) : phase.kind === "loading" && status !== "guest" ? (
         <Busy />
       ) : (

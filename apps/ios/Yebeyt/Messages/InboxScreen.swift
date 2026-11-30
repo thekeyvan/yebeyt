@@ -5,13 +5,17 @@ struct InboxScreen: View {
     @Environment(MessagesCenter.self) private var center
     @Environment(AppModel.self) private var model
     @State private var composing = false
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
 
     var body: some View {
         @Bindable var inbox = center.inbox
         VStack(alignment: .leading, spacing: 16) {
             header
-            SearchBox(text: $inbox.query, placeholder: "جستجو بین دوستات", style: .round)
-                .accessibilityIdentifier("inboxSearch")
+            if !inbox.phase.isFailed {
+                SearchBox(text: $inbox.query, placeholder: "جستجو بین دوستات", style: .round)
+                    .accessibilityIdentifier("inboxSearch")
+            }
             if center.requests.incomingCount > 0 {
                 RequestsRow(count: center.requests.incomingCount) { model.messagesPath.append(.friendRequests) }
             }
@@ -25,7 +29,7 @@ struct InboxScreen: View {
         .sheet(isPresented: $composing) { NewChatSheet() }
         .onAppear { inbox.isVisible = true }
         .onDisappear { inbox.isVisible = false }
-        .task { await inbox.load() }
+        .task(id: retries) { await inbox.load() }
     }
 
     /// The title, «بازی با دوست» (the lobby) and «پیام تازه».
@@ -59,8 +63,9 @@ struct InboxScreen: View {
         switch inbox.phase {
         case .loading:
             Spacer()
-        case .failed(let reason):
-            failure(reason)
+        case .failed:
+            OfflineState(message: "پیام‌ها بدون اینترنت نمیان. وصل که بشی، خودش دوباره می‌گیره.") { retries += 1 }
+                .frame(maxHeight: .infinity, alignment: .top)
         case .loaded:
             if inbox.rows.isEmpty {
                 note("هنوز گفتگویی نداری.")
@@ -90,16 +95,6 @@ struct InboxScreen: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.ui(14)).foregroundStyle(Tokens.Colors.muted).padding(.horizontal, 4)
-    }
-
-    private func failure(_ reason: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            note(reason)
-            Button("دوباره") { Task { await center.inbox.load() } }
-                .font(.ui(14, weight: .bold))
-                .foregroundStyle(Tokens.Colors.lapis)
-                .padding(.horizontal, 4)
-        }
     }
 
     private func open(_ row: ConversationItem) {

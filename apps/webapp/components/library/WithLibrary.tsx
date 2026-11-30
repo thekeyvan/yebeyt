@@ -6,6 +6,7 @@ import { Screen } from "../shell/Screen";
 import { EmptyState } from "../empty/EmptyState";
 import { Button } from "../ui/Button";
 import { BackButton } from "./chrome";
+import { NotFoundState } from "../empty/NotFoundState";
 
 /** What a screen says when something it needs did not load, with «دوباره» (as the reader's error state). */
 export function LoadFailed({ title, onRetry }: { title: string; onRetry: () => void }) {
@@ -38,7 +39,7 @@ export function WithLibrary({ children, inScreen }: { children: (data: LibraryDa
 export function Missing({ fallback }: { fallback: string }) {
   return (
     <Screen header={<BackButton fallback={fallback} />}>
-      <EmptyState title="این صفحه پیدا نشد" message="شاید لینکش کامل نبوده، یا این کتاب، بازی یا آدم دیگه اینجا نیست." action={{ label: "برو به خونه", href: "/" }} link={{ label: "برگرد", href: fallback }} />
+      <NotFoundState back={fallback} />
     </Screen>
   );
 }

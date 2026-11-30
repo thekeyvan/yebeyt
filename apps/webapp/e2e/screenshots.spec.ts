@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "./browse";
+import { openSignedIn } from "./friends";
 import { answerCouplet, centreOf, coupletOnCard, daily, emptySlots, holdAndMove, openRound, tapKeys } from "./games";
 import { openListen } from "./listen";
 import { openGame, options } from "./quiz";
@@ -216,5 +217,116 @@ test.describe("the quiz games", () => {
     await expect(page.getByRole("button", { name: "مکث" })).toBeVisible();
     await page.waitForTimeout(1800);
     await page.screenshot(shot("web3b-listen-375x667"));
+  });
+});
+
+// Slice «feat/empty-states», round A (home, explore, reading): each board on a phone (Chromium at 390×844), its title and its main button asserted and the screen kept.
+// The boards are reached as the phone's `-beytEmpty <BoardName>` does: `sessionStorage.beytEmpty` (debug builds), or the screen's own address and a stubbed network.
+test.describe("the empty states, round A", () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("chromium") || page.viewportSize()!.width !== 390, "one browser, the phone size");
+    await stubNetwork(page, { api: true });
+  });
+
+  const board = (page: Page, name: string) => page.addInitScript((value) => sessionStorage.setItem("beytEmpty", value), name);
+  const keep = async (page: Page, name: string) => {
+    await page.waitForTimeout(600);
+    await page.screenshot(shot(`empty-${name}`));
+  };
+
+  test("EmptyHomeFriends", async ({ page }) => {
+    await board(page, "EmptyHomeFriends");
+    await openSignedIn(page, "/");
+    const card = page.getByTestId("empty-card");
+    await expect(card.getByRole("heading", { name: "اینجا جای دوستاته" })).toBeVisible();
+    await expect(card.getByRole("link", { name: "پیدا کردن دوست" })).toBeVisible();
+    await keep(page, "EmptyHomeFriends");
+  });
+
+  test("EmptySearchStart", async ({ page }) => {
+    await openApp(page, "/explore/search");
+    await expect(page.getByRole("heading", { name: "دنبال چی می‌گردی؟" })).toBeVisible();
+    await expect(page.getByTestId("search-example-مولانا")).toBeVisible();
+    await keep(page, "EmptySearchStart");
+    await page.getByTestId("search-trending-عشق").click();
+    await expect(page.getByRole("searchbox")).toHaveValue("عشق");
+    await expect(page.getByTestId("search-start")).toHaveCount(0);
+  });
+
+  test("EmptySearchNone", async ({ page }) => {
+    await openApp(page, "/explore/search?q=سمرقندو بخارا");
+    await expect(page.getByRole("heading", { name: "چیزی پیدا نکردیم" })).toBeVisible();
+    await expect(page.getByTestId("empty-state")).toHaveAttribute("data-feedback-private", "");
+    await keep(page, "EmptySearchNone");
+    await page.getByRole("button", { name: "پاک کن و از اول" }).click();
+    await expect(page.getByRole("heading", { name: "دنبال چی می‌گردی؟" })).toBeVisible();
+  });
+
+  test("EmptySearchNone with a suggestion", async ({ page }) => {
+    await openApp(page, "/explore/search?q=حافض");
+    await expect(page.getByTestId("search-suggestion")).toContainText("حافظ");
+    await keep(page, "EmptySearchNone-suggestion");
+    await page.getByTestId("search-suggestion").click();
+    await expect(page.getByRole("heading", { level: 2, name: "شاعرها" })).toBeVisible();
+  });
+
+  test("EmptyLibraryNone", async ({ page }) => {
+    await board(page, "EmptyLibraryNone");
+    await openApp(page, "/explore/library");
+    await expect(page.getByRole("heading", { name: "«شاملو» هنوز توی کتابخونه نیست" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "همه‌ی کتاب‌ها رو ببین" })).toBeVisible();
+    await keep(page, "EmptyLibraryNone");
+    await page.getByRole("button", { name: "بگو کدوم شاعر رو می‌خوای" }).click();
+    const form = page.getByRole("dialog");
+    await expect(form.getByRole("textbox")).toHaveValue("شاملو");
+    await form.getByRole("button", { name: "بستن" }).click();
+    await page.getByRole("dialog", { name: /ولش کنی/ }).getByRole("button", { name: "ول کن" }).click(); // the prefilled text is unsent work
+    await expect(form).toHaveCount(0);
+    await page.getByRole("button", { name: "همه‌ی کتاب‌ها رو ببین" }).click();
+    await expect(page.getByTestId("empty-state")).toHaveCount(0);
+  });
+
+  test("EmptySectionNone", async ({ page }) => {
+    await board(page, "EmptySectionNone");
+    await openApp(page, "/explore/section/hafez/ghazal");
+    await expect(page.getByRole("heading", { name: "توی غزلیات «کوسه» نیومده" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "توی همه‌ی شعرها بگرد" })).toBeVisible();
+    await keep(page, "EmptySectionNone");
+  });
+
+  test("EmptyNotFound", async ({ page }) => {
+    await openApp(page, "/explore/book/nope");
+    await expect(page.getByRole("heading", { name: "این صفحه پیدا نشد" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "برو به خونه" })).toBeVisible();
+    await keep(page, "EmptyNotFound");
+  });
+
+  test("EmptyPoemOffline", async ({ page }) => {
+    await page.goto("/poem/saadi/divan/ghazal/sh12");
+    await expect(page.getByRole("heading", { name: "این شعر هنوز روی گوشیت نیست" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
+    for (const book of ["دیوان حافظ", "رباعیات خیام", "دوبیتی‌های باباطاهر"]) await expect(page.getByRole("link", { name: book })).toBeVisible();
+    await keep(page, "EmptyPoemOffline");
+    await page.getByRole("link", { name: "رباعیات خیام" }).click();
+    await expect(page).toHaveURL(/\/explore\/book\/khayyam\/robaee/);
+  });
+
+  test("EmptyReaderLoading gives «دوباره» after ten seconds", async ({ page }) => {
+    await page.route((url) => url.hostname === "raw.githubusercontent.com", () => {}); // never answers
+    await page.goto("/poem/saadi/divan/ghazal/sh12");
+    await expect(page.getByTestId("reader-loading")).toBeVisible();
+    await expect(page.getByRole("button", { name: "دوباره" })).toHaveCount(0);
+    await keep(page, "EmptyReaderLoading");
+    await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible({ timeout: 12_000 });
+    await keep(page, "EmptyReaderLoading-slow");
+  });
+
+  test("EmptyOffline", async ({ page }) => {
+    await board(page, "EmptyOffline");
+    await openSignedIn(page, "/messages");
+    await expect(page.getByRole("heading", { name: "اینترنت نیست" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "دوباره" })).toBeVisible();
+    for (const chip of ["خوندن", "بازی‌های تکی", "دیوانت"]) await expect(page.getByRole("link", { name: chip })).toBeVisible();
+    await keep(page, "EmptyOffline");
   });
 });

@@ -122,9 +122,10 @@ test("search by its address, with poets and books by name, and nothing found", a
   await expect(page.getByRole("heading", { level: 2, name: "کتاب‌ها" })).toBeVisible();
   await expect(page.getByRole("link", { name: /دیوان حافظ/ })).toBeVisible();
   await page.getByRole("searchbox").fill("zzzzqq");
-  await expect(page.getByTestId("nothing-found")).toHaveText("چیزی پیدا نشد");
+  await expect(page.getByRole("heading", { name: "چیزی پیدا نکردیم" })).toBeVisible();
   await page.getByRole("searchbox").fill("");
-  await expect(page.getByTestId("nothing-found")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "چیزی پیدا نکردیم" })).toHaveCount(0);
+  await expect(page.getByTestId("search-start")).toBeVisible();
 });
 
 test("the library: the books, the type chips, a search, and a book's page", async ({ page }) => {

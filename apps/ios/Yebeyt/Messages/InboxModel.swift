@@ -8,6 +8,8 @@ final class InboxModel {
     enum Phase: Equatable {
         case loading, loaded
         case failed(String)
+
+        var isFailed: Bool { if case .failed = self { true } else { false } }
     }
 
     private(set) var rows: [ConversationItem] = []

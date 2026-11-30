@@ -12,6 +12,7 @@ import { Screen } from "../shell/Screen";
 import { Busy, Note } from "./chrome";
 import { PeopleCard, PersonRow } from "./PersonRow";
 import { useEndOfList } from "./useEndOfList";
+import { OfflineState, offlineLine } from "../empty/OfflineState";
 
 /** «دوستا»: my friends, with the same rows as the search (Friends/FriendsScreen.swift). */
 export function FriendsScreen() {
@@ -45,7 +46,7 @@ function Friends({ services }: { services: Services }) {
         ) : phase.kind === "loading" ? (
           <Busy />
         ) : phase.kind === "failed" ? (
-          <Note>{phase.message}</Note>
+          <OfflineState message={offlineLine("دوستات")} retry={() => void model.load()} />
         ) : visible.length === 0 ? (
           <Note testId="no-friends" top="pt-8">
             هنوز دوستی نداری. از «پیدا کردن دوست» شروع کن.

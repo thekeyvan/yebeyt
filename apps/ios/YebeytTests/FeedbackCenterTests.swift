@@ -77,6 +77,19 @@ struct FeedbackCenterTests {
         #expect(heard == 1)
     }
 
+    @Test func aPrefilledIdeaOpensItsFormWithTheTextAlreadyIn() {
+        let f = fixture()
+        #expect(f.center.open(source: .settings, type: .idea, prefill: "شاملو"))
+        #expect(f.center.stage == .form && f.center.model?.type == .idea)
+        #expect(f.center.model?.draft.text == "شاملو")
+        let long = fixture()
+        long.center.open(source: .settings, type: .idea, prefill: String(repeating: "ا", count: FeedbackDraft.textLimit + 50))
+        #expect(long.center.model?.draft.text.count == FeedbackDraft.textLimit)
+        let plain = fixture()
+        plain.center.open(source: .settings, type: .idea)
+        #expect(plain.center.model?.draft.text == "")
+    }
+
     @Test func theSettingsRowOpensTheSameSheetEvenWithShakeOff() {
         let f = fixture()
         f.defaults.set(false, forKey: FeedbackSettings.shakeKey)

@@ -23,6 +23,8 @@ struct AccountLaunchOptions {
     let playStub: Bool
     /// `-beytFeedbackFails offline|rate`: sending a report fails as if the phone were offline or the server said 429.
     let feedbackFails: String?
+    /// `-beytEmpty <BoardName>`: the fake server answers as that board needs.
+    let empty: EmptyBoard?
 
     init(_ values: [String: Any]) {
         onboarding = (values["beytOnboarding"] as? String).flatMap(OnboardingStep.init(rawValue:))
@@ -34,6 +36,7 @@ struct AccountLaunchOptions {
         feedbackFails = (values["beytFeedbackFails"] as? String).flatMap { ["offline", "rate"].contains($0) ? $0 : nil }
         feedbackStub = values["beytFeedback"] != nil || feedbackFails != nil
         playStub = Self.flag(values["beytPlayStub"])
+        empty = EmptyBoard(values)
     }
 
     private static func flag(_ value: Any?) -> Bool {
@@ -41,7 +44,7 @@ struct AccountLaunchOptions {
     }
 
     static var fromProcess: AccountLaunchOptions {
-        AccountLaunchOptions(UserDefaults.standard.dictionaryRepresentation())
+        AccountLaunchOptions(EmptyBoard.launchArguments)
     }
 
     /// The signed-in user of `-beytSignedIn 1`.
@@ -56,6 +59,7 @@ struct AccountLaunchOptions {
         if signedIn || feedbackStub || playStub {
             DebugBackend.failsSync = syncFails
             DebugBackend.feedbackFails = feedbackFails
+            DebugBackend.empty = empty
             let configuration = URLSessionConfiguration.ephemeral
             configuration.protocolClasses = [DebugBackend.self]
             return API.configured(override: api, session: URLSession(configuration: configuration))
@@ -72,6 +76,8 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var failsSync = false
     /// Set once at launch (`-beytFeedbackFails`), before any request.
     nonisolated(unsafe) static var feedbackFails: String?
+    /// Set once at launch (`-beytEmpty`), before any request.
+    nonisolated(unsafe) static var empty: EmptyBoard?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -79,6 +85,10 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         let path = request.url?.path ?? ""
+        if Self.empty?.serverOffline == true {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         if path.hasPrefix("/v1/feedback"), Self.feedbackFails == "offline" {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
@@ -99,7 +109,8 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         case ("DELETE", "/v1/me"): (204, "")
         case (_, "/v1/poets/pictures"): (200, "[]")
         default:
-            Self.messagesAnswer(request)
+            Self.empty?.answer(path: path)
+                ?? Self.messagesAnswer(request)
                 ?? Self.playAnswer(request)
                 ?? DebugFriendsBackend.answer(method: request.httpMethod ?? "GET", path: path, query: request.url?.query ?? "")
                 ?? (404, #"{"error":"not_found"}"#)

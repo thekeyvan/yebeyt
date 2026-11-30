@@ -13,6 +13,8 @@ struct ReaderView: View {
     /// How far a drag on the header has pulled the reader down (the reader is a bottom sheet).
     @State private var pulled = 0.0
     @State private var height = 0.0
+    /// «دوباره» counts here; each count loads the poem again (and ends with the reader).
+    @State private var attempts = 0
     let close: () -> Void
     let playWithPoem: () -> Void
     let playWithCouplet: (Int) -> Void
@@ -63,7 +65,7 @@ struct ReaderView: View {
         .sheet(item: $model.share) { ShareSheet(text: $0.text).presentationDetents([.medium, .large]) }
         .sharedDivanSheet(item: $sharedTarget) { model.showToast($0) }
         .environment(\.layoutDirection, .rightToLeft)
-        .task { await model.load(using: store) }
+        .task(id: attempts) { await model.load(using: store) }
         .onChange(of: model.phase) { _, _ in recordProgress() }
         .onChange(of: model.index) { _, _ in recordProgress() }
         .onChange(of: model.topIndex) { _, _ in recordProgress() }
@@ -94,9 +96,9 @@ struct ReaderView: View {
                 .dragsSheet(translation: $pulled, height: height, dismiss: close)
             switch model.phase {
             case .loading:
-                Spacer()
+                ReaderLoadingShape(theme: theme) { attempts += 1 }
             case .failed:
-                failure
+                ReaderOffline(theme: theme) { attempts += 1 }
             case .loaded:
                 content
             }
@@ -123,17 +125,6 @@ struct ReaderView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             .ignoresSafeArea()
             .allowsHitTesting(false)
-    }
-
-    private var failure: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Text("شعر باز نشد").font(.title(24)).foregroundStyle(text.settings.theme.foreground)
-            Button("دوباره") { Task { await model.load(using: store) } }
-                .buttonStyle(.sticker(.secondary))
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private var toast: some View {

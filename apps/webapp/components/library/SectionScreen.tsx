@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useBookIndexLoad, useProgress, type LibraryData } from "../../lib/library/browser";
 import type { IndexedPoem } from "../../lib/library/bookIndex";
+import { startText } from "../../lib/emptyBoard";
 import { subtreeIds, type BookSection, type LibraryBook } from "../../lib/library/models";
 import { normalize, plain } from "../../lib/library/normalize";
 import { bookHref, ganjoorPath, searchHref, sectionHref } from "../../lib/library/routes";
@@ -18,6 +19,7 @@ import { CheckIcon } from "../ui/icons";
 import { ScreenHeader, SearchBox } from "./chrome";
 import { listCard, SectionList, SectionRow } from "./rows";
 import { Missing, WithLibrary } from "./WithLibrary";
+import { SearchArt } from "../empty/art";
 
 /** A poem in a section list: its number, the first line, the couplet count and the read mark. The poem in progress is tinted. */
 function PoemRow({ poem }: { poem: IndexedPoem }) {
@@ -67,7 +69,7 @@ export function SectionScreen({ segments }: { segments: string[] }) {
 function Section({ data, book, section }: { data: LibraryData; book: LibraryBook; section: BookSection }) {
   const { value: index, failed, retry } = useBookIndexLoad(data, book);
   const progress = useProgress();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => startText("EmptySectionNone", "کوسه"));
   const [sort, setSort] = useState<SectionSort>("number");
   const poems = useMemo(() => index?.poemsIn(section.id) ?? [], [index, section.id]);
   const shown = useMemo(() => sorted(filtered(poems, query), sort), [poems, query, sort]);
@@ -88,6 +90,7 @@ function Section({ data, book, section }: { data: LibraryData; book: LibraryBook
         {index && normalize(query) !== "" && shown.length === 0 && (
           <EmptyState
             typed
+            picture={<SearchArt />}
             title={`توی ${section.title} «${query.trim()}» نیومده`}
             message={`شاید توی کتاب‌های دیگه‌ی ${data.library.poetOf(book)?.name ?? "این شاعر"} یا شاعرهای دیگه باشه.`}
             action={{ label: "توی همه‌ی شعرها بگرد", href: searchHref(query.trim()) }}

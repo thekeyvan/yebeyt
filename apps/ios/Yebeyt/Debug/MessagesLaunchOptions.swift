@@ -41,7 +41,7 @@ struct MessagesLaunchOptions {
     }
 
     static var fromProcess: MessagesLaunchOptions {
-        MessagesLaunchOptions(UserDefaults.standard.dictionaryRepresentation())
+        MessagesLaunchOptions(EmptyBoard.launchArguments)
     }
 
     var sockets: any LiveSocketFactory {

@@ -1,5 +1,6 @@
 import { asSection, findSection, type BookSection, type LibraryBook, type LibraryFile, type LibraryPoet, type Mood } from "./models";
 import { contains, normalize } from "./normalize";
+import { closestName } from "./suggest";
 
 /** The curated library: poets, books and moods (library.json), with the lookups of Library/Library.swift. */
 export class Library {
@@ -54,6 +55,9 @@ export class Library {
   booksCovering(paths: string[]): LibraryBook[] {
     return this.books.filter((book) => paths.some((path) => path === book.path || path.startsWith(`${book.path}/`)));
   }
+
+  /** The poet name or book title a query that found nothing was probably meant to be (poets first). */
+  suggestion = (query: string): string | undefined => closestName(query, [...this.poets.map((poet) => poet.name), ...this.books.map((book) => book.title)]);
 
   /** Poets and books whose names contain the query (a book also by its poet's name). */
   find(query: string): { poets: LibraryPoet[]; books: LibraryBook[] } {

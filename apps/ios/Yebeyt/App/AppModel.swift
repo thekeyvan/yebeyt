@@ -75,6 +75,10 @@ final class AppModel {
     var pendingGameStart: PendingGameStart?
     /// The text «پیدا کردن دوست» starts with (a debug launch can fill the field).
     var peopleStart = ""
+    /// The text the library's search field starts with (a debug launch can fill it).
+    var libraryStart = ""
+    /// The text a section's search field starts with (a debug launch can fill it).
+    var sectionStart = ""
     /// The tab of رده‌بندی that opens first (a debug launch can start on another).
     var leaderboardStart = LeaderboardModel.Tab.league
     #if DEBUG
@@ -158,6 +162,13 @@ final class AppModel {
         case .messages: messagesPath.last
         }
         return top.map(ScreenName.init) ?? ScreenName(selectedTab)
+    }
+
+    /// A book chosen over the reader («اینا بدون اینترنت هم باز می‌شن»): the reader goes and the book opens in the کاوش tab.
+    func openBook(id: Int) {
+        reader = nil
+        selectedTab = .explore
+        explorePath = [.book(id)]
     }
 
     /// The reader's poet button: leaves the reader and opens the poet's page in the کاوش tab.

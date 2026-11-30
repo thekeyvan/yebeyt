@@ -108,13 +108,14 @@ final class FeedbackCenter {
     }
 
     /// Takes the screenshot and the state of the moment, then opens the sheet (straight at the form of `type` when
-    /// given). Not while a sheet or a recording is on. A text field in focus loses it after the picture is taken (so the
+    /// given, with `prefill` as its text). Not while a sheet or a recording is on. A text field in focus loses it after the picture is taken (so the
     /// picture matches the places that were covered), and before the sheet comes.
-    @discardableResult func open(source: Source, type: FeedbackType? = nil) -> Bool {
+    @discardableResult func open(source: Source, type: FeedbackType? = nil, prefill: String? = nil) -> Bool {
         guard !isOpen, !isRecording else { return false }
         let snapshot = FeedbackSnapshot(screenshot: capture(), info: makeInfo(), device: device(), fromShake: source == .shake)
         self.snapshot = snapshot
         model = type.map { makeModel($0, snapshot) }
+        if let prefill { model?.draft.text = String(prefill.prefix(FeedbackDraft.textLimit)) }
         dismissKeyboard()
         presenter?.present(self)
         return true

@@ -9,7 +9,7 @@ import { useTextSettings } from "../../lib/reader/browser";
 import { keyStep } from "../../lib/reader/paging";
 import { routeURL, type ReaderRoute } from "../../lib/reader/route";
 import { useStartGame } from "../games/useStartGame";
-import { Button } from "../ui/Button";
+import { ReaderLoadingShape, ReaderOffline } from "./ReaderEmpty";
 import { CoupletMode } from "./CoupletMode";
 import { HoldMenu } from "./HoldMenu";
 import { PlayerBar } from "./PlayerBar";
@@ -101,17 +101,10 @@ export function ReaderScreen({ route, modal }: { route: ReaderRoute; modal: bool
         onDragEnd={(_, { offset, velocity }) => (offset.y > pullToClose.distance || velocity.y > pullToClose.velocity) && close()}
         className="relative mx-auto flex h-full w-full max-w-[640px] flex-col"
       >
-        <ReaderHeader content={content} mode={reader.mode} onMode={reader.setMode} onClose={close} onText={() => reader.setTextSheetOpen(true)} onPlay={() => start({ kind: "poem", poem: initial.path })} onGrab={(event) => controls.start(event)} secondary={theme.secondary} />
+        <ReaderHeader loading={reader.phase === "loading"} content={content} mode={reader.mode} onMode={reader.setMode} onClose={close} onText={() => reader.setTextSheetOpen(true)} onPlay={() => start({ kind: "poem", poem: initial.path })} onGrab={(event) => controls.start(event)} secondary={theme.secondary} />
         <div className="relative min-h-0 flex-1">
-          {reader.phase === "loading" && <div aria-busy className="h-full" />}
-          {reader.phase === "failed" && (
-            <div role="alert" className="flex h-full flex-col items-center justify-center gap-4">
-              <p className="font-title text-2xl">شعر باز نشد</p>
-              <Button variant="ghost" onClick={reader.retry}>
-                دوباره
-              </Button>
-            </div>
-          )}
+          {reader.phase === "loading" && <ReaderLoadingShape theme={theme} dark={settings.theme === "dark"} retry={reader.retry} />}
+          {reader.phase === "failed" && <ReaderOffline theme={theme} retry={reader.retry} />}
           {loaded && reader.mode === "couplet" && <CoupletMode reader={reader} settings={settings} />}
           {loaded && reader.mode === "scroll" && <WholePoem reader={reader} settings={settings} />}
           {loaded && reader.mode === "couplet" && <ProgressRail index={reader.index} count={reader.couplets.length} secondary={theme.secondary} track={theme.track} />}

@@ -15,6 +15,8 @@ private struct LeaderboardScreenBody: View {
     @Environment(PrivacyStore.self) private var privacy
     @State private var model: LeaderboardModel
     @State private var paging = SegmentPaging()
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
 
     init(session: Session) {
         _model = State(initialValue: LeaderboardModel(session: session))
@@ -50,6 +52,7 @@ private struct LeaderboardScreenBody: View {
             app.leaderboardStart = .league  // only the first opening starts elsewhere
         }
         .task(id: model.tab) { await model.load() }
+        .task(id: retries) { if retries > 0 { await model.load(force: true) } }
         .refreshable { await model.load(force: true) }
     }
 
@@ -57,8 +60,8 @@ private struct LeaderboardScreenBody: View {
         switch model.phase(of: model.tab) {
         case .loading:
             ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-        case .failed(let message):
-            Text(message).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).frame(maxWidth: .infinity).padding(.top, 40)
+        case .failed:
+            OfflineState(message: OfflineState.line("رده‌بندی", comes: "نمیاد")) { retries += 1 }
                 .accessibilityIdentifier("boardFailed")
         case .loaded:
             switch model.tab {

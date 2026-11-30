@@ -9,7 +9,8 @@ import { isEmpty, search, type CoupletCorpus } from "../../lib/library/search";
 import { Screen } from "../shell/Screen";
 import { LoadFailed, WithLibrary } from "./WithLibrary";
 import { BackButton, SearchBox } from "./chrome";
-import { BookRow, CoupletRow, NothingFound, PoetRow } from "./rows";
+import { SearchNone, SearchStart } from "./SearchEmpty";
+import { BookRow, CoupletRow, PoetRow } from "./rows";
 
 /** Searching on every key press would redo the work for text that is already gone. */
 const settleMs = 250;
@@ -52,7 +53,8 @@ function Found({ library, query, settled, corpus, failed, onRetry, onQuery }: Fo
     >
       <div className="flex flex-col gap-2 pt-1.5">
         {failed && <LoadFailed title="بیت‌ها باز نشد" onRetry={onRetry} />}
-        {results && corpus && isEmpty(results) && <NothingFound />}
+        {normalize(query) === "" && <SearchStart search={onQuery} />}
+        {normalize(query) !== "" && results && corpus && isEmpty(results) && <SearchNone query={settled} suggestion={library.suggestion(settled)} pick={onQuery} clear={() => onQuery("")} />}
         {results && results.poets.length > 0 && (
           <>
             <Heading>شاعرها</Heading>

@@ -17,6 +17,8 @@ private struct SharedDivanContent: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: SharedDivanModel
     @State private var adding = false
+    /// «دوباره» on a failed load counts here; each count loads again (and ends with the screen).
+    @State private var retries = 0
 
     private var name: String { model.other?.name ?? model.username }
 
@@ -57,7 +59,7 @@ private struct SharedDivanContent: View {
         }
         .onAppear { model.isVisible = true }
         .onDisappear { model.isVisible = false }
-        .task { await model.load() }
+        .task(id: retries) { await model.load() }
     }
 
     // MARK: Header
@@ -152,12 +154,8 @@ private struct SharedDivanContent: View {
         switch model.phase {
         case .loading:
             Spacer()
-        case .failed(let reason):
-            VStack(alignment: .leading, spacing: 10) {
-                Text(MessageCopy.divanOpenFailed).font(.ui(15, weight: .bold)).foregroundStyle(Tokens.Colors.ink)
-                Text(reason).font(.ui(14)).foregroundStyle(Tokens.Colors.muted)
-                Button("دوباره") { Task { await model.load() } }.font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
-            }
+        case .failed:
+            OfflineState(message: OfflineState.line("دیوان مشترک", comes: "باز نمی‌شه")) { retries += 1 }
         case .loaded:
             if let line = model.chipEmptyLine(name: name) {
                 Text(line).font(.ui(14)).foregroundStyle(Tokens.Colors.muted).lineSpacing(5)

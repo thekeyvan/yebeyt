@@ -34,7 +34,7 @@ struct PlayLaunchOptions {
     }
 
     static var fromProcess: PlayLaunchOptions {
-        PlayLaunchOptions(UserDefaults.standard.dictionaryRepresentation())
+        PlayLaunchOptions(EmptyBoard.launchArguments)
     }
 
     /// Opens what the route names over the tabs.

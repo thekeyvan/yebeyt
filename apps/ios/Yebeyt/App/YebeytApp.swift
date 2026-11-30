@@ -47,7 +47,11 @@ struct YebeytApp: App {
         let marks = ReaderMarks()
         _marks = State(initialValue: marks)
         do {
+            #if DEBUG
+            let store = try PoetryStore(session: options.empty?.poetrySession ?? .shared)
+            #else
             let store = try PoetryStore()
+            #endif
             _poetry = State(initialValue: store)
             _resolver = State(initialValue: CoupletResolver(store: store))
         } catch {
@@ -79,6 +83,8 @@ struct YebeytApp: App {
         appModel.jigsawFails = options.jigsawFails
         appModel.leaderboardStart = options.board
         appModel.peopleStart = options.peopleText
+        appModel.libraryStart = options.empty?.libraryStart ?? ""
+        appModel.sectionStart = options.empty?.sectionStart ?? ""
         let stats = options.today.map { today in GameStats(now: { today.noon }) } ?? GameStats()
         #else
         let appModel = AppModel()
