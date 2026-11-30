@@ -52,6 +52,15 @@ struct EmptyStatesBTests {
         #expect(await games([GameJSON.game(status: "waiting", turn: nil)]).hasOpenGame)
     }
 
+    @Test func theListOfMyGamesSaysWhetherItWasAskedAndAnswered() async {
+        let down = FriendGames(session: signedInSession(StubServer { _ in .offline }.api), now: { MessageClock.now })
+        #expect(!down.mineAsked && !down.mineLoaded)  // nothing is drawn about games with friends yet
+        await down.refreshMine()
+        #expect(down.mineAsked && !down.mineLoaded)  // asked but not answered: not «نوبت هیچ‌کس نیست»
+        let empty = await games([])
+        #expect(empty.mineAsked && empty.mineLoaded && !empty.hasOpenGame)
+    }
+
     // MARK: A challenge that did not open
 
     @Test func aChallengeIsGoneForARefusalAndOfflineForTheConnection() async {

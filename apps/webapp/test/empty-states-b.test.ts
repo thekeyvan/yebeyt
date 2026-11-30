@@ -61,6 +61,18 @@ describe("a game going on", () => {
   });
 });
 
+describe("the list of my games", () => {
+  it("says whether it was asked and answered, so the tab draws nothing before the answer", async () => {
+    const down = new FriendGames({ api: fakeServer(() => "offline").api, me: () => "niloofar", now: () => 0 });
+    expect([down.mineAsked, down.mineLoaded]).toEqual([false, false]);
+    await down.refreshMine();
+    expect([down.mineAsked, down.mineLoaded]).toEqual([true, false]);
+    const empty = new FriendGames({ api: fakeServer(() => ok({ items: [] })).api, me: () => "niloofar", now: () => 0 });
+    await empty.refreshMine();
+    expect([empty.mineAsked, empty.mineLoaded, empty.hasOpenGame]).toEqual([true, true, false]);
+  });
+});
+
 describe("a challenge that did not open", () => {
   const accept = async (error: unknown) => {
     const model = new ChallengeAccept("7KQ2", { challenge: async () => Promise.reject(error), postChallengeResult: async () => {} }, () => false);

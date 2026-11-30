@@ -94,7 +94,8 @@ export type PlayableKind = (typeof playableKinds)[number];
 
 export const isPlayable = (kind: string): kind is PlayableKind => (playableKinds as readonly string[]).includes(kind);
 
-const pageOf = (kind: PlayableKind): string => `/games/${kind}`;
+/** The page of a game that is played on its own. */
+export const pageOf = (kind: PlayableKind): string => `/games/${kind}`;
 
 /** The games with a friend and the board of a challenge have pages of their own: «بازی با دوست» (`/games/lobby`), a game by its id (`/games/mosh/<id>`, `/games/duel/<id>`) and a challenge by its code (`/c/<code>`). */
 const friendPage = /^\/(?:games\/lobby|games\/(?:mosh|duel)\/[A-Za-z0-9_-]+|c\/[0-9A-Za-z]{4})$/;

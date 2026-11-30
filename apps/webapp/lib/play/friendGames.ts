@@ -31,6 +31,9 @@ export class FriendGames extends Store<number> {
   private readonly games = new Map<string, FriendGame>();
   /** The ids of my games from the last read of `/v1/me/games`, newest first. */
   private mineIDs: string[] = [];
+  /** The list of my games has been asked for once (answered or not), and whether it was answered: the بازی tab shows nothing about games with friends before the first, and «نوبت هیچ‌کس نیست» only after the second. */
+  mineAsked = false;
+  mineLoaded = false;
   private readonly duels = new Map<string, DuelState>();
   /** Why a game that is not known could not be read (a game already known keeps showing when a later read fails). */
   private readonly loadFailures = new Map<string, GameLoadFailure>();
@@ -90,8 +93,12 @@ export class FriendGames extends Store<number> {
     try {
       list = await this.options.api.myGames();
     } catch {
+      this.mineAsked = true;
+      this.changed();
       return;
     }
+    this.mineAsked = true;
+    this.mineLoaded = true;
     this.mineIDs = list.map((game) => game.id);
     for (const game of list) this.store(game, ticket);
     this.changed();

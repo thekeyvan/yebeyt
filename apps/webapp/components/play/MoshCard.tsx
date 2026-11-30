@@ -16,7 +16,8 @@ export function MoshCard({ services }: { services: Services }) {
   useStore(games);
   const urgent = games.urgentMosh;
   // Nothing going on with friends (board `EmptyGamesFriends`): the dashed card with «مشاعره با یه دوست».
-  if (!games.hasOpenGame) {
+  if (!games.mineAsked) return <div aria-busy className="h-px" />; // the list of my games is on its way: neither card yet
+  if (games.mineLoaded && !games.hasOpenGame) {
     return (
       <div data-testid="mosh-empty" className="flex flex-col gap-2.5">
         <h2 className="text-2xl leading-[1.3] text-ink">با دوستات</h2>

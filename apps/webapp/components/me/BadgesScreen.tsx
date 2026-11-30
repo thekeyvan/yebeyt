@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "../../lib/cn";
 import type { Services } from "../../lib/account/services";
 import { useMyStats } from "../account/useMyStats";
 import type { Badge } from "../../lib/me/badges";
 import { newPlayerHint, newPlayerSummary } from "../../lib/me/newPlayer";
 import { persianDigits } from "../../lib/persian";
-import { ActionButton } from "../empty/EmptyState";
 import { Screen } from "../shell/Screen";
 
 import { MeCard, MeHeader } from "./chrome";
@@ -76,8 +76,10 @@ function Locked({ badges, points, streak }: { badges: Badge[]; points: number; s
           </li>
         ))}
       </ul>
-      <div className="sticky bottom-[calc(88px+env(safe-area-inset-bottom)+8px)] mt-4 flex justify-center lg:bottom-4">
-        <ActionButton action={{ label: "اولین جورچین رو بزن", href: "/games/jigsaw" }} />
+      <div className="sticky bottom-[calc(88px+env(safe-area-inset-bottom)+8px)] mt-4 lg:bottom-4">
+        <Link href="/games/jigsaw" data-testid="first-jigsaw" className="flex h-14 w-full items-center justify-center rounded-[20px] border-4 border-white bg-lapis pt-1 font-title text-[21px] leading-none text-white shadow-card">
+          اولین جورچین رو بزن
+        </Link>
       </div>
     </>
   );

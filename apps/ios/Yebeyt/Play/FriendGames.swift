@@ -21,6 +21,10 @@ final class FriendGames {
     private(set) var games: [String: FriendGame] = [:]
     /// The ids of my games from the last read of `/v1/me/games`, newest first.
     private(set) var mineIDs: [String] = []
+    /// The list of my games has been asked for once (answered or not), and whether it was answered: the بازی tab shows nothing about
+    /// games with friends before the first, and «نوبت هیچ‌کس نیست» only after the second.
+    private(set) var mineAsked = false
+    private(set) var mineLoaded = false
     private(set) var duels: [String: DuelState] = [:]
     /// Why a game that is not known could not be read (a game already known keeps showing when a later read fails).
     private(set) var loadFailures: [String: GameLoadFailure] = [:]
@@ -60,7 +64,9 @@ final class FriendGames {
 
     func refreshMine() async {
         let ticket = nextTick()
+        defer { mineAsked = true }
         guard let list = try? await session.authorized({ try await self.session.api.myGames(token: $0) }) else { return }
+        mineLoaded = true
         mineIDs = list.map(\.id)
         for game in list { store(game, asked: ticket) }
     }

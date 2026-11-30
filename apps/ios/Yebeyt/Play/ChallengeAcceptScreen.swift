@@ -69,7 +69,7 @@ struct ChallengeAcceptScreen: View {
             } else if line == PlayCopy.challengeNotOpened {
                 GameEmptyView(
                     title: line, message: "بیت‌هاش توی این نسخه‌ی اپ نیست.",
-                    link: EmptyAction("برو به بازی‌ها") {
+                    action: EmptyAction("برو به بازی‌ها") {
                         app.closeGame()
                         app.select(.games)
                     }

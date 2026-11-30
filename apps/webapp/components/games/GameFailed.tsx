@@ -1,7 +1,7 @@
 "use client";
 
 import { offlineGames } from "../../lib/games/offlineGames";
-import { backgroundOf, nameOf, opening, type GameKind } from "../../lib/games/kinds";
+import { backgroundOf, nameOf, pageOf, type GameKind } from "../../lib/games/kinds";
 import { icons, MuteArt, PoemFailedArt } from "../empty/art";
 import { GameEmpty } from "./chrome";
 
@@ -19,7 +19,7 @@ export function GameFailed({ kind, retry }: { kind: GameKind; retry: () => void 
       action={{ label: "دوباره", icon: icons.refresh, onClick: retry }}
       chips={{
         title: "اینا الان هم بازی می‌شن",
-        items: offlineGames(kind).map((game) => ({ label: nameOf(game), color: backgroundOf(game)[0], href: (opening(game) as { page: string }).page })),
+        items: offlineGames(kind).map((game) => ({ label: nameOf(game), color: backgroundOf(game)[0], href: pageOf(game) })),
       }}
       picture={listen ? <MuteArt /> : <PoemFailedArt />}
     />

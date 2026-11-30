@@ -23,7 +23,9 @@ struct GamesView: View {
                     )
                 }
                 if session.isSignedIn {
-                    if friendGames.hasOpenGame {
+                    if !friendGames.mineAsked {
+                        Color.clear.frame(height: 1)  // the list of my games is on its way: neither card yet
+                    } else if friendGames.hasOpenGame || !friendGames.mineLoaded {
                         MoshCard(
                             urgent: friendGames.urgentMosh.flatMap { game in friendGames.me.map { MoshState(game: game, me: $0) } },
                             open: { app.play(.mosh($0)) }, withFriend: { app.play(.lobby(LobbyStart())) }

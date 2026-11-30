@@ -80,7 +80,7 @@ function Failure({ accept, line, offline }: { accept: ChallengeAccept; line: str
   if (line === playCopy.challengeNotOpened) {
     return (
       <div data-testid="challenge-failed" className="h-full">
-        <GameEmpty title={line} message="بیت‌هاش توی این نسخه‌ی اپ نیست." link={toGames} />
+        <GameEmpty title={line} message="بیت‌هاش توی این نسخه‌ی اپ نیست." action={toGames} />
       </div>
     );
   }
