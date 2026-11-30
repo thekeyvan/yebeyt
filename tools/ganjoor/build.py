@@ -12,7 +12,7 @@
 Downloads are cached in tools/ganjoor/.cache (gitignored), so reruns need no network.
 Output: poets.json (every poet, with their books), book-<id>.json for the bundled books,
 library.json (the curated library, see library.py), index-<catId>.json, one list of poems
-(first line, couplet count, rhyme letters, recitations) per curated book, games.json (the game deck, see games.py) and glossary.json (the hard words of couplets, checked against the bundled books, see glossary.py). The poems of the
+(first line, couplet count, rhyme letters, recitations) per curated book, games.json (the game deck, see games.py), glossary.json (the hard words of couplets, checked against the bundled books, see glossary.py) and fal.json (the reading of each ghazal of Hafez for the fal, see fal.py). The poems of the
 curated books come from a sparse git checkout in .cache/repo. Popularity (recitations per poem) comes
 from the committed snapshot recitations.json, so a normal build and --check never touch api.ganjoor.net;
 only --refresh-recitations does, and it is the only way the counts change. Likewise the listen clips of the deck's Hafez
@@ -31,6 +31,7 @@ from pathlib import Path
 
 import audio
 import clips
+import fal
 import games
 import glossary
 import library
@@ -209,6 +210,10 @@ def build_files(sha, refresh=False, refresh_clips=False):
         files[name] = dump(value)
     deck = games.build_deck(poets_dir, recitations, curation)
     files["games.json"] = dump(deck_with_clips(deck, poets_dir, refresh_clips))
+    try:
+        files["fal.json"] = dump(fal.readings(bundled_poems, curation.get("fal", {})))
+    except ValueError as error:
+        sys.exit(str(error))
     return files
 
 
