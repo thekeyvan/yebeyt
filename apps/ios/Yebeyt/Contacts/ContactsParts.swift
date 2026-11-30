@@ -13,7 +13,7 @@ struct ContactsAsk: View {
             Text("ببین کدوم دوستات اینجان").font(.title(26)).foregroundStyle(Tokens.Colors.ink).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 14) {
-                point(ArtIcon.envelope, "فقط ایمیل‌های مخاطبات رو نگاه می‌کنیم؛ نه شماره، نه اسم.")
+                point(ArtIcon.envelope, "فقط ایمیل‌ها و اسم کوچیک مخاطبات رو نگاه می‌کنیم؛ ایمیل‌ها رمزی‌شده فرستاده می‌شن و اسم‌ها از گوشیت بیرون نمی‌رن.")
                 point(ArtIcon.lock, "ایمیل‌ها قبل از فرستادن روی همین گوشی رمزی می‌شن و ما نگهشون نمی‌داریم.")
                 point(Self.eye, "فقط کسایی رو نشونت می‌دیم که خودشون گذاشتن با ایمیل پیدا بشن.")
             }

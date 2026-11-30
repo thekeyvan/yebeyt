@@ -181,11 +181,69 @@ struct ContactsModelTests {
         #expect(sizes == [1000, 1000, 1000, 1000, 1000])
     }
 
+    @Test func comingBackToTheScreenSendsNothingAgain() async {
+        let env = SignedInStub { _ in .json(200, #"{"items":[]}"#) }
+        defer { env.cleanUp() }
+        let model = ContactsModel(session: env.session, store: StaticContacts(.granted, contacts: [omid]))
+        await model.open()
+        await model.open()  // back from a person's page
+        await model.recheck()  // the app came to the front
+        #expect(env.stub.requests(to: "/v1/people/contacts").count == 1)
+    }
+
+    @Test func aRecheckDuringTheLoadSendsNothingTwice() async {
+        let env = SignedInStub { _ in .json(200, #"{"items":[]}"#) }
+        env.stub.delay = 0.3
+        defer { env.cleanUp() }
+        let store = StaticContacts(.notAsked, contacts: [omid])
+        let model = ContactsModel(session: env.session, store: store)
+        await model.open()
+        async let allowed: Void = model.allow()
+        try? await Task.sleep(for: .milliseconds(100))
+        await model.recheck()  // the system's question closed and the app came back, while the load runs
+        await allowed
+        #expect(env.stub.requests(to: "/v1/people/contacts").count == 1)
+    }
+
+    @Test func contactsPastTheCheckedAddressesAreNotListedAsNotYetHere() async {
+        let env = SignedInStub { _ in .json(200, #"{"items":[]}"#) }
+        defer { env.cleanUp() }
+        let many = (0..<5002).map { DeviceContact(name: "p\($0)", emails: ["person\($0)@example.com"]) }
+        let model = ContactsModel(session: env.session, store: StaticContacts(.granted, contacts: many))
+        await model.open()
+        #expect(model.invitees.count == 5000)
+        #expect(!model.invitees.contains { $0.email == "person5001@example.com" })
+    }
+
+    @Test func aLaterBatchFailingKeepsThePeopleAndRetryingSendsOnlyTheFailedOnes() async {
+        let hash = ContactHash.hash("person0@example.com")
+        let calls = LockedCounter()
+        let env = SignedInStub { request in
+            guard request.path == "/v1/people/contacts" else { return .json(404, "{}") }
+            let n = calls.next()
+            if n == 1 { return .json(200, #"{"items":[\#(person("negar", hash: hash))]}"#) }
+            return n == 2 ? .json(429, #"{"error":"rate_limited"}"#) : .json(200, #"{"items":[]}"#)
+        }
+        defer { env.cleanUp() }
+        let many = (0..<2500).map { DeviceContact(name: "p\($0)", emails: ["person\($0)@example.com"]) }
+        let model = ContactsModel(session: env.session, store: StaticContacts(.granted, contacts: many))
+        await model.open()
+        #expect(model.phase == .found && model.people.map(\.username) == ["negar"])
+        #expect(model.failure == ContactsModel.tooOften)
+        #expect(model.invitees.count == 999, "only the first batch was checked, and one of it matched")
+        await model.retry()
+        #expect(model.failure == nil && model.people.map(\.username) == ["negar"])
+        let sizes = env.stub.requests(to: "/v1/people/contacts").map { ($0.json["hashes"] as? [String])?.count }
+        #expect(sizes == [1000, 1000, 1000, 500], "the first batch is not sent again")
+        #expect(model.invitees.count == 2499)
+    }
+
     @Test func aContactWithTwoAddressesIsMatchedByEitherAndNotInvited() {
         let both = DeviceContact(name: "علی", emails: ["ali@a.com", "ali@b.com"])
         let matched: Set = [ContactHash.hash("ali@b.com")]
-        #expect(ContactsModel.invitees([both, omid], matched: matched).map(\.email) == ["omid@icloud.com"])
-        #expect(ContactsModel.invitees([DeviceContact(name: "", emails: ["x@y.com"])], matched: []).map(\.name) == ["x@y.com"])
+        let all = Set(["ali@a.com", "ali@b.com", "omid@icloud.com", "x@y.com"].map(ContactHash.hash))
+        #expect(ContactsModel.invitees([both, omid], matched: matched, checked: all).map(\.email) == ["omid@icloud.com"])
+        #expect(ContactsModel.invitees([DeviceContact(name: "", emails: ["x@y.com"])], matched: [], checked: all).map(\.name) == ["x@y.com"])
     }
 
     @Test func followingShowsAtOnceAndGoesBackWhenTheServerRefuses() async {
@@ -239,4 +297,10 @@ struct FakeContactsTests {
         let text = try #require(Bundle.main.object(forInfoDictionaryKey: "NSContactsUsageDescription") as? String)
         #expect(text == "برای اینکه ببینی کدوم دوستات توی یه بیت هستن. فقط ایمیل‌ها، رمزی‌شده، و نگه داشته نمی‌شن.")
     }
+}
+
+private final class LockedCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func next() -> Int { lock.withLock { count += 1; return count } }
 }

@@ -35,9 +35,18 @@ final class ContactsModel {
     private(set) var invitees: [Invitee] = []
     private(set) var pending: Set<String> = []
     private(set) var failedOffline = false
+    /// A later batch failed: the people found stay, and this line with «دوباره» goes under them.
+    private(set) var failure: String?
     private let session: Session
     private let store: any ContactsStore
     @ObservationIgnored private weak var center: MessagesCenter?
+    @ObservationIgnored private var running = false
+    @ObservationIgnored private var readContacts = false
+    @ObservationIgnored private var contacts: [DeviceContact] = []
+    @ObservationIgnored private var batches: [[String]] = []
+    @ObservationIgnored private var sentBatches: Set<Int> = []
+    @ObservationIgnored private var checked: Set<String> = []
+    @ObservationIgnored private var found: [ContactPerson] = []
 
     init(session: Session, store: any ContactsStore, center: MessagesCenter? = nil) {
         self.session = session
@@ -48,7 +57,7 @@ final class ContactsModel {
     /// The people who can be followed with one tap.
     var followable: [ContactPerson] { people.filter(\.canBeFollowed) }
 
-    /// The screen opens: a screen that was asked for already goes straight to the contacts.
+    /// The screen opens (again, when it comes back from a person's page): the contacts are read and sent at most once.
     func open() async {
         await apply(store.access)
     }
@@ -73,43 +82,78 @@ final class ContactsModel {
         }
     }
 
-    /// Reads the contacts again and asks the server for the people in them.
+    /// Reads the contacts and sends them, unless that is under way or done: the hashes of one screen go out once, so coming
+    /// back to it doesn't use up the five calls an hour.
     func load() async {
+        guard !running, !readContacts else { return }
+        running = true
+        defer { running = false }
         phase = .loading
-        failedOffline = false
-        let contacts: [DeviceContact]
+        failure = nil
         do {
             contacts = try await store.contacts()
         } catch {
             phase = .failed(APIError.badResponse.persianMessage)
             return
         }
-        let hashes = contacts.flatMap(\.emails).filter(ContactHash.isSendable).map(ContactHash.hash)
-        var found: [ContactPerson] = []
+        readContacts = true
+        batches = ContactHash.chunks(contacts.flatMap(\.emails).filter(ContactHash.isSendable).map(ContactHash.hash))
+        await send()
+    }
+
+    /// The contacts are read and sent again (the person gave more of them).
+    func reload() async {
+        guard !running else { return }
+        readContacts = false
+        sentBatches = []
+        checked = []
+        found = []
+        await load()
+    }
+
+    /// «دوباره»: only the batches that did not get through are sent again (the limit still applies).
+    func retry() async {
+        guard !running else { return }
+        guard readContacts else { return await load() }
+        running = true
+        defer { running = false }
+        failure = nil
+        await send()
+    }
+
+    /// Sends the batches not sent yet, in order, until one fails. A failure after the first batch keeps the people found so far.
+    private func send() async {
         let api = session.api
-        for chunk in ContactHash.chunks(hashes) {
+        for (index, batch) in batches.enumerated() where !sentBatches.contains(index) {
             do {
-                found += try await session.authorized { try await api.contactMatches(hashes: chunk, token: $0) }
+                found += try await session.authorized { try await api.contactMatches(hashes: batch, token: $0) }
+                sentBatches.insert(index)
+                checked.formUnion(batch)
             } catch {
                 let error = error as? APIError ?? .badResponse
                 failedOffline = error.isOffline
-                phase = .failed(error.code == .rateLimited ? Self.tooOften : FeedbackLog.shared.shown(error))
-                return
+                failure = error.code == .rateLimited ? Self.tooOften : FeedbackLog.shared.shown(error)
+                break
             }
         }
         var seen = Set<String>()
         people = found.filter { seen.insert($0.username).inserted }
-        let matched = Set(people.flatMap(\.hashes))
-        invitees = Self.invitees(contacts, matched: matched)
-        phase = people.isEmpty ? .none : .found
+        invitees = Self.invitees(contacts, matched: Set(people.flatMap(\.hashes)), checked: checked)
+        if let failure, sentBatches.isEmpty, !batches.isEmpty {
+            phase = .failed(failure)
+            self.failure = nil
+        } else {
+            phase = people.isEmpty ? .none : .found
+        }
     }
 
-    /// The contacts none of whose addresses matched, one row each, with their first sendable address.
-    static func invitees(_ contacts: [DeviceContact], matched: Set<String>) -> [Invitee] {
+    /// The contacts all of whose addresses were sent and none of which matched, one row each, with their first sendable address.
+    /// (A contact past the 5000 addresses of one search, or in a batch that failed, is not known to be absent, so it is not listed.)
+    static func invitees(_ contacts: [DeviceContact], matched: Set<String>, checked: Set<String>) -> [Invitee] {
         var seen = Set<String>()
         return contacts.compactMap { contact in
             let emails = contact.emails.filter(ContactHash.isSendable)
-            guard let first = emails.first, !emails.contains(where: { matched.contains(ContactHash.hash($0)) }) else { return nil }
+            guard let first = emails.first, emails.allSatisfy({ checked.contains(ContactHash.hash($0)) }), !emails.contains(where: { matched.contains(ContactHash.hash($0)) }) else { return nil }
             let email = ContactHash.normalize(first)
             guard seen.insert(email).inserted else { return nil }
             return Invitee(name: contact.name.isEmpty ? email : contact.name, email: email)

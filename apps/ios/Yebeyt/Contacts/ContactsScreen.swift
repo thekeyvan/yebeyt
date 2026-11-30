@@ -28,6 +28,7 @@ private struct ContactsScreenBody: View {
     /// Each count starts the work its button or event stands for, in `.task(id:)`.
     @State private var asks = 0
     @State private var retries = 0
+    @State private var picks = 0
     @State private var returns = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -62,10 +63,11 @@ private struct ContactsScreenBody: View {
         .askingBeforeFriendAction($pendingAction) { toast = await model.perform($0.action, on: $0.username) }
         .sheet(isPresented: $sharing) { ShareSheet(text: inviteText).presentationDetents([.medium, .large]) }
         .navigationDestination(isPresented: $searching) { PeopleScreen() }
-        .contactAccessPicking(isPresented: $picking) { retries += 1 }
+        .contactAccessPicking(isPresented: $picking) { picks += 1 }
         .task { await model.open() }
         .task(id: asks) { if asks > 0 { await model.allow() } }
-        .task(id: retries) { if retries > 0 { await model.load() } }
+        .task(id: retries) { if retries > 0 { await model.retry() } }
+        .task(id: picks) { if picks > 0 { await model.reload() } }
         .task(id: returns) { if returns > 0 { await model.recheck() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { returns += 1 } }
     }
@@ -97,10 +99,12 @@ private struct ContactsScreenBody: View {
         case .found:
             limitedNote
             foundCard
+            failedBatch
             if !model.invitees.isEmpty { invitees }
         case .none:
             limitedNote
             ContactsNone(invite: { sharing = true }, search: opens ? { if fromPeople { dismiss() } else { searching = true } } : nil)
+            failedBatch
         }
     }
 
@@ -136,13 +140,23 @@ private struct ContactsScreenBody: View {
         .feedbackPrivate()
     }
 
+    /// A later batch failed: its line and «دوباره» under what was found.
+    @ViewBuilder private var failedBatch: some View {
+        if let failure = model.failure {
+            LoadFailed(offline: model.failedOffline, message: failure, offlineMessage: OfflineState.line("مخاطبات")) { retries += 1 }
+                .padding(.top, -24)
+        }
+    }
+
     private var invitees: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("هنوز نیومدن").font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.ink)
                 .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(model.invitees) { invitee in
-                InviteeRow(invitee: invitee) { sharing = true }
+            LazyVStack(spacing: 0) {
+                ForEach(model.invitees) { invitee in
+                    InviteeRow(invitee: invitee) { sharing = true }
+                }
             }
             Text("«دعوت» لینکت رو با پیام یا هر جا که خودت بخوای می‌فرسته. ما به کسی ایمیل نمی‌زنیم.")
                 .font(.ui(12)).foregroundStyle(Tokens.Colors.muted).lineSpacing(3)
