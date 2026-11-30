@@ -45,6 +45,8 @@ RAW = "https://raw.githubusercontent.com/ganjoor/ganjoor-data/{sha}/{path}"
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / ".cache"
 DATA_DIR = HERE.parent.parent / "apps/ios/Yebeyt/Resources/Data"
+# The server's own small copy: the ghazals the fal pair opens one of (see server_files).
+SERVER_DATA_DIR = HERE.parent.parent / "apps/server/src/data"
 RECITATIONS = HERE / "recitations.json"
 CLIPS = HERE / "clips.json"
 
@@ -217,9 +219,14 @@ def build_files(sha, refresh=False, refresh_clips=False):
     return files
 
 
-def differing(files):
+def server_files(files):
+    """File name -> content for the server: `fal-ghazals.json`, the paths of the ghazals that fal.json reads, sorted."""
+    return {"fal-ghazals.json": dump(sorted(json.loads(files["fal.json"])))}
+
+
+def differing(files, directory=DATA_DIR):
     """Names of files that are missing, extra or different in the data folder."""
-    on_disk = {p.name: p.read_text(encoding="utf-8") for p in DATA_DIR.glob("*.json")}
+    on_disk = {p.name: p.read_text(encoding="utf-8") for p in directory.glob("*.json")}
     return sorted(name for name in files.keys() | on_disk.keys() if files.get(name) != on_disk.get(name))
 
 
@@ -237,7 +244,7 @@ def main():
 
     files = build_files(args.sha, args.refresh_recitations, args.refresh_clips)
     if args.check:
-        stale = differing(files)
+        stale = differing(files) + differing(server_files(files), SERVER_DATA_DIR)
         if stale:
             sys.exit(f"out of date: {', '.join(stale)}. Run python3 tools/ganjoor/build.py")
         print("poetry data is up to date")
@@ -253,6 +260,9 @@ def main():
         total += size
         print(f"{name:20} {size / 1e6:6.2f} MB")
     print(f"{'total':20} {total / 1e6:6.2f} MB")
+    SERVER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    for name, text in server_files(files).items():
+        (SERVER_DATA_DIR / name).write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
