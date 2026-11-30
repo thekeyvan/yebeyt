@@ -261,15 +261,15 @@
   background: var(--color-white);
   color: var(--color-ink);
   border-radius: 22px;
-  padding: 26px 16px 20px;
+  padding: 40px 16px 20px;
   text-align: center;
   margin-top: 18px;
 }
 
 .s-fal-stick {
   position: absolute;
-  top: -30px;
-  inset-inline-start: 18px;
+  top: -22px;
+  inset-inline-end: 18px;
   padding: 6px 8px;
   transform: rotate(12deg);
 }

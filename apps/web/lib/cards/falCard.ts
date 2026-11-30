@@ -1,5 +1,6 @@
 import { persianNumber } from "../persian";
 import type { FalEntry } from "../fal/entry";
+import { pictureCache } from "./cache";
 import { COLORS, drawLogo, drawNabat, FONTS, fitSize, newCard, night, panel, wrap, type Card } from "./canvas";
 
 const URL_TEXT = "yebeyt.com/fal";
@@ -17,7 +18,13 @@ function drawCouplet(card: Card, entry: Pick<FalEntry, "m1" | "m2">, cx: number,
 }
 
 /** The 1200×630 card: «فال حافظ · غزل n», the first couplet in a white card with the candy stick, the logo and the address. */
-export async function falCardPng(entry: FalEntry): Promise<Buffer> {
+const cards = pictureCache();
+const stories = pictureCache();
+
+export const falCardPng = (entry: FalEntry): Promise<Buffer> => cards(entry.n, () => drawCard(entry));
+export const falStoryPng = (entry: FalEntry): Promise<Buffer> => stories(entry.n, () => drawStory(entry));
+
+async function drawCard(entry: FalEntry): Promise<Buffer> {
   const card = newCard(1200, 630);
   const { ctx } = card;
   night(card);
@@ -39,7 +46,7 @@ export async function falCardPng(entry: FalEntry): Promise<Buffer> {
 }
 
 /** The 1080×1920 story: «فال تو», the couplet, «حافظ چی می‌گه؟» with the reading (six lines at most), the logo and the address. */
-export async function falStoryPng(entry: FalEntry): Promise<Buffer> {
+async function drawStory(entry: FalEntry): Promise<Buffer> {
   const card = newCard(1080, 1920);
   const { ctx } = card;
   night(card);

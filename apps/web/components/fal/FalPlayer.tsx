@@ -50,6 +50,7 @@ export function FalPlayer({ count, storeId }: { count: number; storeId: string }
       </p>
       {state.phase === "result" ? (
         <>
+          <h1 className="s-sr-only">فال حافظ</h1>
           <FalResult entry={state.entry} onAgain={again} />
           <div className="s-fal-phoneonly">
             <HistoryCard storeId={storeId} />

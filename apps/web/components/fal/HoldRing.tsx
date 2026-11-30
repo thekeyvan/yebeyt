@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type Ref } from "react";
 
 /** How long the divan is held, in milliseconds. */
 export const HOLD_MS = 2000;
@@ -65,6 +65,14 @@ export function HoldRing({ onComplete, busy = false, buttonRef }: { onComplete: 
     if (!busy) reset();
   };
 
+  // The keys never make a click (their keydown and keyup are prevented), so a click with no detail comes from assistive technology (browse mode,
+  // a double tap with a screen reader), which cannot hold: it opens the fal at once. A mouse or finger click has detail 1 or more and does nothing.
+  const click = (event: MouseEvent<HTMLButtonElement>) => {
+    if (event.detail !== 0 || busy) return;
+    reset();
+    complete.current();
+  };
+
   return (
     <button
       ref={buttonRef}
@@ -78,6 +86,7 @@ export function HoldRing({ onComplete, busy = false, buttonRef }: { onComplete: 
       onPointerUp={() => !busy && reset()}
       onPointerCancel={() => !busy && reset()}
       onPointerLeave={() => !busy && reset()}
+      onClick={click}
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={press}
       onKeyUp={release}
@@ -85,7 +94,7 @@ export function HoldRing({ onComplete, busy = false, buttonRef }: { onComplete: 
     >
       <svg aria-hidden="true" width="168" height="168" viewBox="0 0 168 168">
         <circle cx="84" cy="84" r={RADIUS} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="10" />
-        <circle cx="84" cy="84" r={RADIUS} fill="none" stroke="var(--color-amber)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${CIRCLE * progress} ${CIRCLE}`} transform="rotate(-90 84 84)" />
+        {progress > 0 && <circle cx="84" cy="84" r={RADIUS} fill="none" stroke="var(--color-amber)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${CIRCLE * progress} ${CIRCLE}`} transform="rotate(-90 84 84)" />}
       </svg>
       <span className="s-ring-face">
         <span>نگه دار</span>

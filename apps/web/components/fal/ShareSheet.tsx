@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
-/** The two pictures of a fal as downloads, for a browser that cannot share files. Escape or the button closes it. */
+/** The two pictures of a fal as downloads, for a browser that cannot share files; it sits in the page (not modal). Escape or the button closes it. */
 export function ShareSheet({ n, onClose }: { n: number; onClose: () => void }) {
   const first = useRef<HTMLAnchorElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
-    <div className="s-fal-sheet" role="dialog" aria-modal="true" aria-label="کارت فال" onKeyDown={(event) => event.key === "Escape" && onClose()}>
+    <div className="s-fal-sheet" role="group" aria-label="کارت فال" onKeyDown={(event) => event.key === "Escape" && onClose()}>
       <a ref={first} href={`/api/fal/${n}/story.png`} download={`fal-${n}-story.png`}>
         عکس استوری
       </a>

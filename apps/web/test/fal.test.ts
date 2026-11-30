@@ -3,6 +3,8 @@ import { GET as getFal } from "../app/api/fal/[n]/route";
 import { GET as getCard } from "../app/api/fal/[n]/card.png/route";
 import { GET as getStory } from "../app/api/fal/[n]/story.png/route";
 import { falCardPng, falStoryPng } from "../lib/cards/falCard";
+import { pictureCache } from "../lib/cards/cache";
+import { falFaq } from "../lib/fal/copy";
 import { falPageCardPng } from "../lib/cards/falPageCard";
 import { readData } from "../lib/data";
 import { falEntry, ghazalCount, parseN, type FalEntry } from "../lib/fal/entry";
@@ -114,7 +116,35 @@ describe("the share cards", () => {
     const entry = (await falEntry(Number(longest.path.replace(/\D+/g, ""))))!;
     expect(size(await falCardPng(entry))).toEqual({ width: 1200, height: 630 });
     expect(size(await falStoryPng(entry))).toEqual({ width: 1080, height: 1920 });
-    expect(size(await falStoryPng({ ...entry, reading: null }))).toEqual({ width: 1080, height: 1920 });
-    expect(size(await falStoryPng({ ...entry, reading: "کلمه ".repeat(400) }))).toEqual({ width: 1080, height: 1920 });
+    expect(size(await falStoryPng({ ...entry, n: 1001, reading: null }))).toEqual({ width: 1080, height: 1920 });
+    expect(size(await falStoryPng({ ...entry, n: 1002, reading: "کلمه ".repeat(400) }))).toEqual({ width: 1080, height: 1920 });
+  }, 20_000);
+});
+
+describe("the picture cache", () => {
+  it("draws a picture once and keeps the most recently used ones", async () => {
+    const cache = pictureCache(2);
+    let drawn = 0;
+    const draw = (n: number) => cache(n, async () => (drawn++, Buffer.from([n])));
+    await draw(1);
+    await draw(1);
+    expect(drawn).toBe(1);
+    await draw(2);
+    await draw(1);
+    await draw(3);
+    expect(drawn).toBe(3);
+    await draw(1);
+    expect(drawn).toBe(3);
+    await draw(2);
+    expect(drawn).toBe(4);
+  });
+});
+
+describe("the fal's questions", () => {
+  it("say the draw is random, so the same ghazal can come again", () => {
+    const answer = falFaq(495).find((item) => item.q === "هر بار یه غزل دیگه میاد؟")!.a;
+    expect(answer).toContain("تصادفی");
+    expect(answer).toContain("۴۹۵");
+    expect(answer).not.toMatch(/^آره/);
   });
 });

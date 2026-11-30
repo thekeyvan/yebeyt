@@ -60,11 +60,12 @@ test("letting go before two seconds starts over", async ({ page }) => {
   await fixed(page);
   await open(page);
   await mouseHold(page, 1000);
-  await expect(page.locator(".s-ring circle").nth(1)).not.toHaveAttribute("stroke-dasharray", /^0 /);
+  await expect(page.locator(".s-ring circle")).toHaveCount(2);
   await page.mouse.up();
   await page.waitForTimeout(1500);
   await expect(result(page)).toHaveCount(0);
-  await expect(page.locator(".s-ring circle").nth(1)).toHaveAttribute("stroke-dasharray", /^0 /);
+  // At rest the amber arc is not drawn at all (a round cap would leave a dot at 12 o'clock).
+  await expect(page.locator(".s-ring circle")).toHaveCount(1);
 });
 
 test("leaving the ring while holding starts over", async ({ page }) => {
@@ -94,6 +95,28 @@ test("holding Space or Enter for two seconds opens the fal; letting go early doe
   await page.keyboard.down("Space");
   await page.waitForTimeout(2400);
   await page.keyboard.up("Space");
+  await expect(result(page)).toBeVisible();
+});
+
+test("there is one h1 before and after a fal", async ({ page }) => {
+  await fixed(page);
+  await open(page);
+  await expect(page.locator("h1")).toHaveCount(1);
+  await mouseHold(page, 2400);
+  await page.mouse.up();
+  await expect(result(page)).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator("h1")).toHaveText("فال حافظ");
+});
+
+test("a click from assistive technology opens the fal at once; a mouse click does not", async ({ page }) => {
+  await fixed(page);
+  await open(page);
+  await ring(page).scrollIntoViewIfNeeded();
+  await ring(page).click();
+  await page.waitForTimeout(600);
+  await expect(result(page)).toHaveCount(0);
+  await ring(page).dispatchEvent("click", { detail: 0 });
   await expect(result(page)).toBeVisible();
 });
 
@@ -176,6 +199,7 @@ test("without file sharing the sheet offers the story and the post picture", asy
   await expect(page.getByRole("link", { name: "عکس پست" })).toHaveAttribute("href", "/api/fal/255/card.png");
   await page.keyboard.press("Escape");
   await expect(story).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "کارتش رو بفرست" })).toBeFocused();
 });
 
 test("on a phone the history card shows after a fal, and three questions of four", async ({ page }) => {

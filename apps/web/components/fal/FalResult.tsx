@@ -12,6 +12,7 @@ const SHARE_TEXT = "فال حافظ من · yebeyt.com/fal";
 export function FalResult({ entry, onAgain }: { entry: FalEntry; onAgain: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const story = useRef<File | null>(null);
+  const shareButton = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => heading.current?.focus(), []);
@@ -43,6 +44,11 @@ export function FalResult({ entry, onAgain }: { entry: FalEntry; onAgain: () => 
     setSheet(true);
   }
 
+  function closeSheet() {
+    setSheet(false);
+    shareButton.current?.focus();
+  }
+
   return (
     <section className="s-fal-hero s-fal-result" aria-labelledby="fal-result-h">
       <div className="s-fal-rhead">
@@ -70,14 +76,14 @@ export function FalResult({ entry, onAgain }: { entry: FalEntry; onAgain: () => 
       )}
       <div className="s-fal-actions">
         <a href={entry.path}>کل غزل و خوانش</a>
-        <button type="button" onClick={share}>
+        <button ref={shareButton} type="button" onClick={share}>
           کارتش رو بفرست
         </button>
       </div>
       <button type="button" className="s-fal-again" onClick={onAgain}>
         یه نیت دیگه
       </button>
-      {sheet && <ShareSheet n={entry.n} onClose={() => setSheet(false)} />}
+      {sheet && <ShareSheet n={entry.n} onClose={closeSheet} />}
     </section>
   );
 }
