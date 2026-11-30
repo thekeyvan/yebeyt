@@ -76,9 +76,9 @@ type Client = Awaited<ReturnType<typeof live>>;
 
 const post = (user: User | undefined, path: string, json?: unknown) => h.request(path, { method: "POST", token: user?.token, json });
 const get = (user: User, path: string) => h.request(path, { token: user.token });
-/** Sends the message and lets the server take it in before time moves. */
 /** The fal results in the chats (not the invitations). */
 const results = async () => (await h.db.select().from(messages)).filter((m) => m.kind === "fal" && (m.payload as { event: string }).event === "fal");
+/** Sends the message and lets the server take it in before time moves. */
 const hold = async (c: Client, gameId: string, holding: boolean) => {
   c.send({ type: "fal.hold", gameId, holding });
   await settle(60);
@@ -130,6 +130,19 @@ describe("starting a fal game", () => {
       ["game", "game_invite", "duel"],
       ["game", "game_invite", "mosh"],
     ]);
+  });
+
+  it("counts a mosh invitation as unread but not a fal invitation or result", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    await h.befriend(ali, sara);
+    const unread = async () => ((await (await get(sara, "/v1/me/unread")).json()) as { total: number }).total;
+    await post(ali, "/v1/games", { kind: "fal", with: "sara" });
+    expect(await unread()).toBe(0);
+    const list = (await (await get(sara, "/v1/conversations")).json()) as { items: { unread: number; last: { kind: string } }[] };
+    expect(list.items[0]).toMatchObject({ unread: 0, last: { kind: "fal" } });
+    await post(ali, "/v1/games", { kind: "mosh", turnSeconds: 30, invite: ["sara"] });
+    expect(await unread()).toBe(1);
   });
 
   it("refuses a person who is not a friend, nobody, a blocked person and the house account", async () => {

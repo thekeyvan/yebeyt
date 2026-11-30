@@ -105,7 +105,7 @@ export async function showingOnline(db: Db, ids: string[]): Promise<Set<string>>
 }
 
 /**
- * Unread messages of `userId`, by conversation: the other person's messages (not system lines, not deleted) after the last one read.
+ * Unread messages of `userId`, by conversation: the other person's messages (not system lines, not `fal` messages, not deleted) after the last one read.
  * With `ids` only those conversations count; without, every conversation of the user that nobody blocked.
  */
 export async function unreadCounts(db: Db, userId: string, ids?: string[]): Promise<Map<string, number>> {
@@ -118,7 +118,7 @@ export async function unreadCounts(db: Db, userId: string, ids?: string[]): Prom
     .where(
       and(
         ids ? inArray(messages.conversationId, ids) : or(eq(conversations.userLow, userId), eq(conversations.userHigh, userId)),
-        sql`${messages.senderId} is not null and ${messages.senderId} <> ${userId} and ${messages.deletedAt} is null`,
+        sql`${messages.senderId} is not null and ${messages.senderId} <> ${userId} and ${messages.deletedAt} is null and ${messages.kind} <> 'fal'`,
         sql`(${conversationReads.lastReadMessageId} is null or (${messages.createdAt}, ${messages.id}) > (select r.created_at, r.id from messages r where r.id = ${conversationReads.lastReadMessageId}))`,
         sql`not exists (select 1 from blocks bl where (bl.blocker_id = ${userId} and bl.blocked_id = ${messages.senderId}) or (bl.blocker_id = ${messages.senderId} and bl.blocked_id = ${userId}))`,
       ),
