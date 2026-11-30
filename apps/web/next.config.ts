@@ -12,8 +12,9 @@ export const securityHeaders = [
       `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:",
+      "media-src 'self' https://i.ganjoor.net",
       "font-src 'self'",
-      "connect-src 'self'",
+      "connect-src 'self' https://api.ganjoor.net",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self' https://app.yebeyt.com",
@@ -29,8 +30,8 @@ const config: NextConfig = {
   output: "standalone",
   // The workspace root, so the standalone build traces files of the packages next to the app.
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
-  // The home page reads the bundled poetry data (apps/web/data, copied by scripts/copy-data.mjs) with fs at run time, so the standalone output must carry it.
-  outputFileTracingIncludes: { "/": ["./data/*.json"] },
+  // The home, poet, section and poem pages read the bundled poetry data (apps/web/data, copied by scripts/copy-data.mjs) with fs at run time, so the standalone output must carry it.
+  outputFileTracingIncludes: { "/": ["./data/*.json"], "/**": ["./data/*.json"] },
   poweredByHeader: false,
   // The face is drawn by a TypeScript package of the workspace, which Next compiles with the app.
   transpilePackages: ["@yebeyt/avatar"],

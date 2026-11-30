@@ -1,0 +1,142 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
+const PAGES = ["/poets", "/hafez", "/hafez/ghazal", "/hafez/ghazal/sh3", "/khayyam/robaee/sh3"];
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a poem has every couplet and every meaning in the HTML, one H1 and its title", async ({ page }) => {
+    await page.goto("/hafez/ghazal/sh3");
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).toContainText("غزل ۳ حافظ");
+    await expect(page).toHaveTitle("غزل ۳ حافظ: اگر آن ترک شیرازی… با معنی");
+    await expect(page.locator(".s-couplet")).toHaveCount(9);
+    await expect(page.locator(".s-cmeaning p")).toHaveCount(9);
+    for (const text of await page.locator(".s-cmeaning p").allTextContents()) expect(text.length).toBeGreaterThan(10);
+    await expect(page.locator(".s-cmeaning[open]")).toHaveCount(2);
+    await expect(page.locator(".s-summary")).toContainText("خلاصه از گنجور");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://yebeyt.com/hafez/ghazal/sh3");
+    const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).flatMap((text) => [JSON.parse(text)].flat().map((item) => item["@type"]));
+    expect(types).toEqual(["WebSite", "Organization", "CreativeWork", "AudioObject", "BreadcrumbList"]);
+  });
+
+  test("on a phone the couplets past the sixth open without JavaScript", async ({ page }) => {
+    await page.goto("/hafez/ghazal/sh3");
+    const rest = page.locator(".s-rest");
+    if (phone(page)) {
+      await expect(rest).toBeHidden();
+      await expect(page.locator(".s-more")).toHaveText("۳ بیت دیگه ↓");
+      await page.locator(".s-more").click();
+      await expect(rest).toBeVisible();
+    } else {
+      await expect(rest).toBeVisible();
+      await expect(page.locator(".s-more")).toBeHidden();
+    }
+  });
+
+  test("the poet page and the section page list everything", async ({ page }) => {
+    await page.goto("/hafez");
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).toHaveText("حافظ");
+    await expect(page).toHaveTitle("دیوان حافظ: غزلیات با معنی و خوانش · یه بیت");
+    await expect(page.locator(".s-plist li")).toHaveCount(10);
+    await expect(page.locator(".s-chips a")).toHaveCount(5);
+    await expect(page.locator('.s-phero a[href="/fal"]')).toBeVisible();
+    const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).flatMap((text) => [JSON.parse(text)].flat().map((item) => item["@type"]));
+    expect(types).toEqual(["WebSite", "Organization", "Person", "BreadcrumbList"]);
+    await page.goto("/hafez/ghazal");
+    await expect(page.locator("h1")).toHaveText("غزلیات حافظ");
+    await expect(page).toHaveTitle("غزلیات حافظ: همه‌ی ۴۹۵ غزل · یه بیت");
+    await expect(page.locator(".s-rows li")).toHaveCount(495);
+  });
+
+  test("a poem of a book that is not bundled comes from ganjoor-data", async ({ page }) => {
+    await page.goto("/saadi/divan/ghazals/sh1");
+    await expect(page.locator("h1")).toContainText("غزل ۱ سعدی");
+    await expect(page.locator(".s-couplet")).toHaveCount(2);
+    await expect(page.locator(".s-cmeaning p")).toHaveCount(1);
+    await expect(page.locator(".s-cmeaning small")).toHaveText("با کمک هوش مصنوعی");
+    await expect(page.locator(".s-summary small")).toContainText("نوشته‌شده با کمک هوش مصنوعی");
+    await expect(page.locator(".s-pager a")).toHaveAttribute("href", "/saadi/divan/ghazals/sh2");
+    await page.goto("/saadi/divan/ghazals");
+    await expect(page.locator(".s-rows li")).toHaveCount(2);
+  });
+});
+
+test.describe("the pages", () => {
+  for (const path of PAGES) {
+    test(`${path} has no horizontal scroll`, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForLoadState("load");
+      const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+      expect(scroll).toBeLessThanOrEqual(client);
+      await expect(page.locator("h1")).toHaveCount(1);
+    });
+  }
+
+  test("a missing poem, section and poet answer 404 with the Persian page", async ({ page }) => {
+    test.setTimeout(90_000); // five first renders in one test
+    for (const path of ["/hafez/ghazal/sh9999", "/saadi/divan/ghazals/sh9999", "/nobody", "/nobody/x/y", "/hafez/ghazal/sh3.json"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(404);
+      await expect(page.locator("h1")).toHaveText("این صفحه پیدا نشد");
+      await expect(page.locator('main a[href="/poets"]')).toBeVisible();
+    }
+  });
+
+  test("the sitemap is XML with a urlset", async ({ request }) => {
+    const response = await request.get("/sitemap/0.xml");
+    expect(response.status()).toBe(200);
+    const body = await response.text();
+    expect(body).toMatch(/<urlset[^>]*>/);
+    expect(body).toContain("<loc>https://yebeyt.com/hafez/ghazal</loc>");
+    const poems = await request.get("/sitemap/1.xml");
+    expect(await poems.text()).toContain("<loc>https://yebeyt.com/hafez/ghazal/sh3</loc>");
+  });
+
+  test("nothing is asked of Ganjoor on load, and pressing play asks api.ganjoor.net", async ({ page }) => {
+    const hosts: string[] = [];
+    page.on("request", (request) => {
+      const { hostname } = new URL(request.url());
+      if (hostname.includes("ganjoor")) hosts.push(request.url());
+    });
+    let asked = "";
+    await page.route("https://api.ganjoor.net/**", (route) => {
+      asked = route.request().url();
+      return route.fulfill({ json: [{ id: 1, mp3Url: "https://i.ganjoor.net/a/none.mp3", inSyncWithText: true, audioOrder: 1 }], headers: { "access-control-allow-origin": "*" } });
+    });
+    await page.route("https://i.ganjoor.net/**", (route) => route.abort());
+    await page.goto("/hafez/ghazal/sh3");
+    await page.waitForLoadState("networkidle");
+    expect(hosts).toEqual([]);
+    await page.locator(".s-player-btn").click();
+    await expect.poll(() => asked).toBe("https://api.ganjoor.net/api/ganjoor/poem/2132/recitations");
+  });
+
+  test("says when there is no recitation and when it failed", async ({ page }) => {
+    await page.route("https://api.ganjoor.net/**", (route) => route.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
+    await page.goto("/hafez/ghazal/sh3");
+    await page.locator(".s-player-btn").click();
+    await expect(page.locator(".s-player-time")).toHaveText("این شعر هنوز خوانش نداره");
+    await page.unroute("https://api.ganjoor.net/**");
+    await page.route("https://api.ganjoor.net/**", (route) => route.abort());
+    await page.reload();
+    await page.locator(".s-player-btn").click();
+    await expect(page.locator(".s-player-time")).toHaveText("خوانش باز نشد");
+  });
+
+  test("the phone bar of a poem points to it in the web app", async ({ page }) => {
+    test.skip(!phone(page), "the bar is for phones");
+    await page.goto("/hafez/ghazal/sh3");
+    await expect(page.locator(".s-bar a")).toHaveAttribute("href", "https://app.yebeyt.com/poem/hafez/ghazal/sh3");
+  });
+
+  test("the links to the web app are the twin of the page", async ({ page }) => {
+    await page.goto("/hafez/ghazal/sh3");
+    await expect(page.locator('a[href="https://app.yebeyt.com/games/jigsaw?poem=/hafez/ghazal/sh3"]')).toHaveCount(1);
+    await expect(page.locator('a[href="https://ganjoor.net/hafez/ghazal/sh3"]')).toHaveCount(1);
+    await page.goto("/hafez");
+    await expect(page.locator('a[href="https://app.yebeyt.com/games/misra?poet=hafez"]').first()).toBeVisible();
+  });
+});

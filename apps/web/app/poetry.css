@@ -1,0 +1,989 @@
+/* The poets, sections and poems. Classes start with s-; the frame and the shared pieces are in site.css and home.css. */
+.s-h1 {
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1.15;
+}
+
+.s-h2 {
+  font-size: 34px;
+}
+
+.s-lead {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+/* Breadcrumbs */
+.s-crumbs ol {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+}
+
+.s-crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.s-crumbs a {
+  color: var(--color-lapis);
+  text-decoration: none;
+}
+
+.s-crumbs [aria-current] {
+  font-weight: 700;
+}
+
+.s-crumbs svg {
+  color: #6b6781;
+}
+
+/* /poets */
+.s-pcards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.s-pcards a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 12px;
+  text-decoration: none;
+  text-align: center;
+}
+
+.s-pcards b {
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  margin-top: 8px;
+}
+
+.s-pcards span {
+  font-size: 14px;
+}
+
+.s-pcards small {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.s-face-lg {
+  width: 96px;
+  height: 96px;
+  border-width: 5px;
+  font-size: 40px;
+}
+
+.s-plinks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.s-plinks a {
+  display: block;
+  background: var(--color-white);
+  border-radius: 999px;
+  padding: 6px 16px;
+  text-decoration: none;
+  font-size: 15px;
+  box-shadow: 0 1px 4px rgba(20, 17, 43, 0.08);
+}
+
+/* The poet's hero */
+.s-phero {
+  border-radius: 36px;
+  border: 6px solid var(--color-white);
+  box-shadow: 0 8px 26px rgba(20, 17, 43, 0.18);
+  background: var(--color-lapis);
+  color: var(--color-white);
+  padding: 40px 48px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.s-tone-lapis {
+  background: var(--color-lapis);
+}
+.s-tone-fire {
+  background: var(--color-fire);
+}
+.s-tone-amber {
+  background: var(--color-amber);
+}
+.s-tone-green {
+  background: var(--color-green);
+}
+.s-tone-magenta {
+  background: var(--color-magenta);
+}
+.s-tone-ink {
+  background: var(--color-ink);
+}
+
+.s-phero.s-tone-amber,
+.s-phero.s-tone-green {
+  color: var(--color-ink);
+}
+
+.s-face-xl {
+  width: 220px;
+  height: 220px;
+  border-width: 8px;
+  font-size: 96px;
+  padding-top: 8px;
+}
+
+.s-phero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.s-phero h1 {
+  font-size: clamp(56px, 6vw, 84px);
+  line-height: 1;
+}
+
+.s-phero-line {
+  margin: 0;
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.s-phero-about {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.95;
+  max-width: 720px;
+}
+
+.s-web-amber {
+  background: var(--color-amber);
+  color: var(--color-ink);
+}
+
+/* Books and chips */
+.s-book-card {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 24px;
+}
+
+.s-book-cover {
+  flex-shrink: 0;
+  width: 150px;
+  min-height: 190px;
+  border-radius: 14px;
+  border: 5px solid var(--color-white);
+  box-shadow: 0 8px 20px rgba(20, 17, 43, 0.25);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-family: var(--font-title), sans-serif;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.s-book-cover.s-tone-amber,
+.s-book-cover.s-tone-green {
+  color: var(--color-ink);
+}
+
+.s-book-card h3 {
+  font-size: 34px;
+}
+
+.s-book-card h3 a {
+  text-decoration: none;
+}
+
+.s-book-card p {
+  margin: 8px 0 14px;
+  color: var(--color-muted);
+  line-height: 1.9;
+}
+
+.s-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.s-chips a {
+  display: flex;
+  flex-direction: column;
+  background: #fbf8f1;
+  border-radius: 12px;
+  padding: 8px 14px;
+  text-decoration: none;
+  box-shadow: 0 1px 4px rgba(20, 17, 43, 0.1);
+}
+
+.s-chips b {
+  font-size: 15px;
+}
+
+.s-chips small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* Lists of poems */
+.s-plist a {
+  flex-wrap: wrap;
+}
+
+.s-plist b {
+  min-width: 70px;
+}
+
+.s-tag {
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.s-rows {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1024px) {
+  .s-rows {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* About and the game card */
+.s-about-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+}
+
+.s-about {
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 2;
+  color: #2a2640;
+}
+
+.s-about h2 {
+  font-size: 34px;
+  color: var(--color-ink);
+}
+
+.s-about h3 {
+  font-size: 20px;
+  font-family: var(--font-ui), sans-serif;
+  font-weight: 800;
+}
+
+.s-about p {
+  margin: 0;
+}
+
+.s-about-link {
+  font-size: 14px;
+  color: var(--color-lapis);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.s-gamecard {
+  border-radius: 30px;
+  background: var(--color-amber);
+  border: 6px solid var(--color-white);
+  box-shadow: var(--shadow-card);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.s-gamecard-icons {
+  display: flex;
+  gap: 10px;
+}
+
+.s-gamecard-icons .s-gameicon {
+  width: 64px;
+  height: 64px;
+}
+
+.s-gamecard h2 {
+  font-size: 34px;
+}
+
+.s-gamecard p {
+  margin: 0;
+  line-height: 1.9;
+  color: var(--color-muted);
+}
+
+.s-gamecard .s-buttons {
+  margin-top: auto;
+}
+
+.s-poets-six {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+/* A poem */
+.s-poem-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 32px;
+  align-items: start;
+  padding-block: 18px 40px;
+}
+
+.s-poem-main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.s-poem-h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  line-height: 1.15;
+}
+
+.s-poem-sub {
+  display: block;
+  font-family: var(--font-poem), serif;
+  font-size: clamp(21px, 2.2vw, 30px);
+  color: var(--color-lapis);
+  margin-top: 6px;
+  line-height: 1.7;
+}
+
+.s-pchips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.s-pchips li {
+  background: var(--color-white);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13px;
+  color: var(--color-muted);
+  box-shadow: 0 1px 4px rgba(20, 17, 43, 0.06);
+}
+
+.s-player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--color-ink);
+  color: var(--color-white);
+  border-radius: 20px;
+  padding: 12px 16px;
+}
+
+.s-player-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-amber);
+  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.s-player-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.s-player-btn:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+.s-player-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.s-player-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.s-player progress {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.s-player progress::-webkit-progress-bar {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.s-player progress::-webkit-progress-value {
+  background: var(--color-amber);
+}
+
+.s-player progress::-moz-progress-bar {
+  background: var(--color-amber);
+}
+
+.s-player-time {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+}
+
+/* The couplets */
+.s-couplets {
+  padding: 8px 30px;
+}
+
+.s-couplets ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.s-couplet {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 18px 0;
+  padding-inline-end: 74px;
+  border-bottom: 1px solid var(--color-chip-border);
+}
+
+.s-couplets ol:last-child .s-couplet:last-child,
+.s-couplets > ol:only-child .s-couplet:last-child {
+  border-bottom: 0;
+}
+
+.s-couplet-n {
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  color: #6b6781;
+  padding-top: 3px;
+}
+
+.s-couplet-text {
+  margin: 0;
+  font-family: var(--font-poem), serif;
+  font-size: 21px;
+  line-height: 1.8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+
+.s-couplet-text span:nth-child(2) {
+  text-align: end;
+}
+
+.s-cmeaning {
+  grid-column: 1 / -1;
+}
+
+.s-cmeaning summary {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 20px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-lapis);
+  background: #eef0ff;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.s-cmeaning summary::-webkit-details-marker {
+  display: none;
+}
+
+.s-cmeaning[open] summary {
+  background: var(--color-lapis);
+  color: var(--color-white);
+}
+
+.s-cmeaning p {
+  margin: 0;
+  margin-inline-start: 48px;
+  background: #fff6dc;
+  border-radius: 16px;
+  padding: 12px 16px;
+  font-size: 16px;
+  line-height: 1.9;
+  color: #3a3550;
+}
+
+.s-cmeaning small {
+  display: block;
+  margin: 4px 0 0;
+  margin-inline-start: 48px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.s-cm-phone,
+.s-more,
+.s-more-box {
+  display: none;
+}
+
+.s-source {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.s-source a {
+  color: var(--color-lapis);
+  font-weight: 700;
+}
+
+.s-summary {
+  padding: 26px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.s-summary h2 {
+  font-size: 30px;
+}
+
+.s-summary p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 2;
+  color: #2a2640;
+}
+
+.s-summary small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.s-pager {
+  display: flex;
+  gap: 12px;
+}
+
+.s-pager > * {
+  flex: 1;
+}
+
+.s-neighbour {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  text-decoration: none;
+}
+
+.s-neighbour small {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.s-neighbour span {
+  font-family: var(--font-poem), serif;
+  font-size: 20px;
+}
+
+/* The side cards */
+.s-poem-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.s-side-app {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.s-side-app h2 {
+  font-size: 26px;
+}
+
+.s-side-app p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-muted);
+  line-height: 1.8;
+}
+
+.s-side-phone {
+  --w: 150px;
+}
+
+.s-side-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.s-side-buttons .s-btn {
+  justify-content: center;
+}
+
+.s-side-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 26px;
+  border: 5px solid var(--color-white);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  text-decoration: none;
+  color: var(--color-white);
+}
+
+.s-side-card b {
+  display: block;
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+}
+
+.s-side-card small {
+  font-size: 13px;
+}
+
+.s-side-fire small {
+  color: var(--color-ink);
+}
+
+.s-side-card .s-gameicon {
+  width: 60px;
+  height: 60px;
+}
+
+.s-side-fire {
+  background: var(--color-fire);
+}
+
+.s-side-amber {
+  background: var(--color-amber);
+  color: var(--color-ink);
+}
+
+.s-side-fal {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-title), sans-serif;
+  font-size: 22px;
+  padding-top: 4px;
+}
+
+.s-bar-note {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.s-bar-note span {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.s-bar-note small {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.s-notfound {
+  padding-block: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.s-notfound h1 {
+  font-size: 54px;
+}
+
+.s-notfound p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+@media (max-width: 1023px) {
+  .s-poem-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+  }
+
+  .s-phero {
+    padding: 28px;
+    gap: 24px;
+  }
+
+  .s-face-xl {
+    width: 160px;
+    height: 160px;
+  }
+
+  .s-about-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .s-couplet-text {
+    gap: 16px;
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 767px) {
+  .s-phero {
+    flex-direction: column;
+    text-align: start;
+    align-items: flex-start;
+    padding: 22px;
+  }
+
+  .s-face-xl {
+    width: 110px;
+    height: 110px;
+    font-size: 52px;
+  }
+
+  .s-book-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+
+  .s-book-cover {
+    width: 100%;
+    min-height: 96px;
+  }
+
+  .s-about {
+    padding: 22px;
+    font-size: 15px;
+  }
+
+  .s-poets-six {
+    gap: 14px 8px;
+  }
+
+  .s-poets-six .s-face {
+    width: 72px;
+    height: 72px;
+  }
+
+  /* The phone: the parts of the poem page come one after another, the side cards after the couplets. */
+  .s-poem-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .s-poem-main,
+  .s-poem-side {
+    display: contents;
+  }
+
+  .s-couplets {
+    padding: 4px 16px;
+    position: relative;
+  }
+
+  .s-couplet {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 0;
+    padding-inline-end: 0;
+  }
+
+  .s-couplet-n {
+    display: none;
+  }
+
+  .s-couplet-text {
+    grid-template-columns: 1fr;
+    gap: 0;
+    text-align: center;
+    font-size: 18px;
+    line-height: 1.9;
+  }
+
+  .s-couplet-text span:nth-child(2) {
+    text-align: center;
+  }
+
+  .s-cmeaning summary {
+    position: static;
+    display: block;
+  }
+
+  .s-cmeaning {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .s-cmeaning p {
+    font-size: 14px;
+    padding: 10px 12px;
+    margin-inline-start: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .s-cmeaning small {
+    margin: 0;
+  }
+
+  .s-cm-desktop {
+    display: none;
+  }
+
+  .s-cm-phone {
+    display: inline;
+  }
+
+  .s-rest {
+    display: none;
+  }
+
+  .s-more {
+    display: block;
+    text-align: center;
+    padding: 14px 0;
+    color: var(--color-lapis);
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .s-more-box {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  .s-more-box:checked ~ .s-rest {
+    display: block;
+  }
+
+  .s-more-box:checked ~ .s-more {
+    display: none;
+  }
+
+  .s-more-box:focus-visible ~ .s-more {
+    outline: 3px solid var(--color-lapis);
+    outline-offset: 2px;
+  }
+
+  .s-pager {
+    flex-direction: column;
+  }
+
+  .s-summary {
+    padding: 18px;
+  }
+
+  .s-summary h2 {
+    font-size: 24px;
+  }
+
+  .s-side-fire,
+  .s-side-amber {
+    order: 1;
+  }
+
+  .s-side-app {
+    order: 2;
+  }
+
+  .s-side-app .s-side-phone {
+    display: none;
+  }
+
+  .s-summary {
+    order: 3;
+  }
+
+  .s-pager {
+    order: 4;
+  }
+
+  .s-player-time {
+    font-size: 11px;
+  }
+}

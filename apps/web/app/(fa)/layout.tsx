@@ -6,11 +6,13 @@ import "../tokens.css";
 import "../globals.css";
 import "../site.css";
 import "../home.css";
+import "../poetry.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "یه بیت · هر بیت، یه بازی", template: "%s · یه بیت" },
   description: "یه بیت: شعر فارسی، بازی با بیت‌ها و مشاعره با دوستات.",
+  icons: { icon: "/icon.png" },
   openGraph: { siteName: "یه بیت", locale: "fa_IR", type: "website" },
 };
 
