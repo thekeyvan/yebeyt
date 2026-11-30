@@ -67,10 +67,11 @@ export function inviteView(person: Person): LinkView {
   };
 }
 
-const GAME_NAMES = { mosh: "مشاعره", duel: "بازی رودررو" } as const;
+const GAME_NAMES = { mosh: "مشاعره", duel: "بازی رودررو", fal: "فال دونفره" } as const;
 const GAME_DESCRIPTIONS = {
   mosh: "هر بار بیتی بگو که با آخرین حرف بیت قبلی شروع بشه.",
   duel: "پنج دور، هشت ثانیه برای هر دور؛ هر کی زودتر درست جواب بده، دور رو می‌بره.",
+  fal: "هر دو انگشت رو نگه دارید تا فال حافظ برای هر دوتاتون باز بشه.",
 } as const;
 
 export function gameView(game: PublicGame, code: string): LinkView {

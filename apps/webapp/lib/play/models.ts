@@ -10,11 +10,12 @@ export type MoshMove = Schemas["MoshMove"];
 export type DuelResult = Schemas["DuelRoundResult"];
 /** The three kinds of question in رودررو: مصراع دوم, حدس شاعر, از کدوم کتاب؟ */
 export type DuelKind = DuelResult["type"];
-export type GameKind = Schemas["GameSummary"]["kind"];
+/** The games this page plays with a friend. The server also has `fal` (the فال دونفره), which `GET /v1/me/games` leaves out unless asked and the page does not read yet. */
+export type GameKind = "mosh" | "duel";
 export type GameStatus = Schemas["GameSummary"]["status"];
 export type EndReason = NonNullable<Schemas["GameSummary"]["endReason"]>;
 /** `Game` (and `GameSummary`, which has no moves or rounds: they are empty here). */
-export type FriendGame = Omit<Schemas["GameSummary"], "turn"> & { turn: NonNullable<Schemas["GameSummary"]["turn"]> | null; moves: MoshMove[]; rounds: DuelResult[] };
+export type FriendGame = Omit<Schemas["GameSummary"], "turn" | "kind" | "falPath"> & { kind: GameKind; turn: NonNullable<Schemas["GameSummary"]["turn"]> | null; moves: MoshMove[]; rounds: DuelResult[] };
 export type GameCreated = Omit<Schemas["GameCreated"], "game"> & { game: FriendGame };
 export type GameScore = { username: string; score: number };
 
@@ -27,7 +28,7 @@ export type ChallengeLiveResult = { name: string; username: string | null; score
 
 /** The game as the page keeps it, from what the server says (a list's games have no couplets or rounds). */
 export function gameOf(wire: Schemas["GameSummary"] & { moves?: MoshMove[]; rounds?: DuelResult[] }): FriendGame {
-  return { ...wire, turn: wire.turn ?? null, moves: wire.moves ?? [], rounds: wire.rounds ?? [] };
+  return { ...wire, kind: wire.kind as GameKind, turn: wire.turn ?? null, moves: wire.moves ?? [], rounds: wire.rounds ?? [] };
 }
 
 /** The name shown: the display name, else the username. */

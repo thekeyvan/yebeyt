@@ -4,7 +4,7 @@ import { apiUrl } from "./config";
 export type Avatar = { face: string; eyes: string; hair: string; mouth: string; accessory: string; background: string };
 export type Person = { username: string; displayName: string | null; avatar: Avatar | null };
 export type Challenge = { creator: Person; game: "jigsaw" | "poet"; items: string[]; score: number; seconds: number; label: string | null };
-export type PublicGame = { kind: "mosh" | "duel"; creator: Person; status: "waiting" };
+export type PublicGame = { kind: "mosh" | "duel" | "fal"; creator: Person; status: "waiting" };
 
 const TIMEOUT_MS = 5000;
 const CODE = /^[0-9A-Za-z]{4}$/;

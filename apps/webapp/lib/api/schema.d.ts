@@ -3715,7 +3715,7 @@ export interface paths {
         put?: never;
         /**
          * Start a game with a friend
-         * @description Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.
+         * @description Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); A `fal` game (فال دونفره) is for a friend: with `with` it goes to that friend (403 `not_friends` when they are not one; 404 for no such person, a block or «یه بیت»), without it the game waits for whoever opens its link, and it is played live (`fal.hold`, see the README). a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.
          */
         post: {
             parameters: {
@@ -3739,7 +3739,7 @@ export interface paths {
                         "application/json": components["schemas"]["GameCreated"];
                     };
                 };
-                /** @description invalid_request: مشاعره without a valid `turnSeconds`, or رودررو with one other than 8. */
+                /** @description invalid_request: مشاعره without a valid `turnSeconds`, رودررو with one other than 8, or فال دونفره with a `turnSeconds` or `invite`. */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3757,8 +3757,17 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description username_required. */
+                /** @description username_required, or not_friends: a فال دونفره with someone who is not my friend. */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description not_found: the فال دونفره friend does not exist, blocked me or is blocked, or is «یه بیت». */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4122,11 +4131,13 @@ export interface paths {
         };
         /**
          * My games: waiting and active ones, and the ones that ended in the last 7 days
-         * @description Newest first, at most 50, without the couplets or rounds (read one game for those). Overdue مشاعره games are ended first.
+         * @description Newest first, at most 50, without the couplets or rounds (read one game for those). Overdue مشاعره games are ended first. فال دونفره games are left out unless `include=fal` (older apps cannot read their kind).
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    include?: "fal";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4874,7 +4885,7 @@ export interface components {
         };
         ConversationLast: {
             /** @enum {string} */
-            kind: "text" | "couplet" | "system" | "game";
+            kind: "text" | "couplet" | "system" | "game" | "fal";
             text: string | null;
             /** @description A couplet message's couplet key; the app shows its first hemistich. */
             key: string | null;
@@ -4909,14 +4920,19 @@ export interface components {
         };
         CreateGameRequest: {
             /** @enum {string} */
-            kind: "mosh" | "duel";
-            /** @description مشاعره (required): 30, 120 or 86400. رودررو: 8, or leave it out. */
-            turnSeconds?: 30 | 120 | 86400 | 8;
+            kind: "mosh" | "duel" | "fal";
+            /** @description مشاعره (required): 30, 120 or 86400. رودررو: 8, or leave it out. فال دونفره: leave it out (the 2 seconds both hold). */
+            turnSeconds?: 30 | 120 | 86400 | 8 | 2;
             /**
-             * @description Up to 5 usernames to send the invitation to, in their chats.
+             * @description Up to 5 usernames to send the invitation to, in their chats. Not for the فال دونفره: use `with`.
              * @default []
              */
             invite: string[];
+            /**
+             * @description فال دونفره only: the friend to play with, who gets the invitation in the chat. Leave it out to make a game for a link (`yebeyt.com/g/<code>`) that whoever opens it joins.
+             * @example hafez_fan
+             */
+            with?: string;
         };
         DailyRequest: {
             /**
@@ -4977,7 +4993,7 @@ export interface components {
         };
         Error: {
             /** @enum {string} */
-            error: "invalid_request" | "bad_timestamp" | "points_too_high" | "username_required" | "messages_closed" | "conflict" | "already_uploaded" | "divan_full" | "invalid_token" | "unauthorized" | "forbidden" | "not_found" | "private" | "rate_limited" | "username_taken" | "username_reserved" | "username_too_short" | "username_too_long" | "username_bad_chars" | "username_change_too_soon" | "apple_revoke_failed" | "payload_too_large" | "unsupported_media_type" | "busy" | "upload_timeout" | "internal_error" | "unavailable" | "bad_couplet" | "wrong_letter" | "already_played" | "not_your_turn" | "turn_over" | "game_full" | "game_not_active";
+            error: "invalid_request" | "bad_timestamp" | "points_too_high" | "username_required" | "messages_closed" | "conflict" | "already_uploaded" | "divan_full" | "invalid_token" | "unauthorized" | "forbidden" | "not_found" | "private" | "rate_limited" | "username_taken" | "username_reserved" | "username_too_short" | "username_too_long" | "username_bad_chars" | "username_change_too_soon" | "apple_revoke_failed" | "payload_too_large" | "unsupported_media_type" | "busy" | "upload_timeout" | "internal_error" | "unavailable" | "bad_couplet" | "wrong_letter" | "already_played" | "not_your_turn" | "turn_over" | "game_full" | "game_not_active" | "not_friends";
             /**
              * Format: date-time
              * @description With username_change_too_soon: when the next change is allowed.
@@ -5083,8 +5099,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "mosh" | "duel";
-            /** @description مشاعره: 30, 120 or 86400. رودررو: 8 (seconds a round). */
+            kind: "mosh" | "duel" | "fal";
+            /** @description مشاعره: 30, 120 or 86400. رودررو: 8 (seconds a round). فال دونفره: 2 (seconds both hold). */
             turnSeconds: number;
             /** @enum {string} */
             status: "waiting" | "active" | "done";
@@ -5102,6 +5118,8 @@ export interface components {
             /** @enum {string|null} */
             endReason: "timeout" | "resigned" | "left" | "finished" | "expired" | null;
             players: components["schemas"]["GamePlayer"][];
+            /** @description فال دونفره once done by both holding: the ghazal it opened, e.g. `/hafez/ghazal/sh3`. Null otherwise. */
+            falPath: string | null;
             turn: components["schemas"]["GameTurn"];
         };
         /** @description مشاعره while active: whose turn it is. Null otherwise. */
@@ -5168,7 +5186,7 @@ export interface components {
             /** Format: uuid */
             conversationId: string;
             /** @enum {string} */
-            kind: "text" | "couplet" | "system" | "game";
+            kind: "text" | "couplet" | "system" | "game" | "fal";
             fromMe: boolean;
             /** @description `text` messages only. */
             text: string | null;
@@ -5179,7 +5197,7 @@ export interface components {
             key: string | null;
             /** @description `couplet` messages only: the optional note that came with it. */
             note: string | null;
-            /** @description `system` and `game` messages: `{ event, ... }`, e.g. `{ event: "divan_add", key }`. */
+            /** @description `system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: "divan_add", key }`; a `fal` message (the result of a فال دونفره, from nobody) is `{ event: "fal", gameId, path }`, `path` the ghazal that opened. */
             payload: {
                 [key: string]: unknown;
             } | null;

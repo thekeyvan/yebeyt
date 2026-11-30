@@ -54,6 +54,8 @@ export function isShown(message: Message): boolean {
       return event === "divan_add" || event === "game_ended";
     case "game":
       return event === "game_invite" || event === "challenge_result";
+    case "fal":
+      return false; // the card for it comes with the fal pair on the web
   }
 }
 
