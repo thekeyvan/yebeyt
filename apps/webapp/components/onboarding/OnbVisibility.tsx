@@ -88,7 +88,7 @@ export function OnbVisibility({ onboarding, services }: { onboarding: Onboarding
     >
       {(compact) => (
         <div role="radiogroup" aria-label="کی صفحه‌ت رو ببینه؟" className={`flex flex-col ${compact ? "gap-2.5" : "gap-4"}`}>
-          <OnbHeading title="کی صفحه‌ت رو ببینه؟" text="صفحه‌ت یعنی اسم و چهره‌ت، بیت‌هایی که پسندیدی یا بازنشر کردی، و معمای امروزت. دیوانت جداست و پیش‌فرضش فقط خودتی." />
+          <OnbHeading title="کی صفحه‌ت رو ببینه؟" text="صفحه‌ت یعنی اسم و چهره‌ت، بیت‌هایی که پسندیدی یا بازنشر کردی، و معمای امروزت. دیوانت جداست و پیش‌فرضش فقط دوستاتن." />
           <Option
             value="public"
             on={choice === "public"}

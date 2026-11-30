@@ -17,7 +17,7 @@ struct OnbVisibilityView: View {
             VStack(spacing: density.gap) {
                 OnbHeading(
                     title: "کی صفحه‌ت رو ببینه؟",
-                    text: "صفحه‌ت یعنی اسم و چهره‌ت، بیت‌هایی که پسندیدی یا بازنشر کردی، و معمای امروزت. دیوانت جداست و پیش‌فرضش فقط خودتی."
+                    text: "صفحه‌ت یعنی اسم و چهره‌ت، بیت‌هایی که پسندیدی یا بازنشر کردی، و معمای امروزت. دیوانت جداست و پیش‌فرضش فقط دوستاتن."
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 option(.public, title: "عمومی", icon: ArtIcon.globe, fill: Tokens.Colors.lapis, tag: "پیشنهاد ما", lines: [
