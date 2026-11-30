@@ -95,8 +95,9 @@ test.describe("the pages", () => {
     for (const width of browserName === "chromium" ? [1024, 1180, 1280, 1440] : [1280]) {
       if (browserName === "chromium") await page.setViewportSize({ width, height: 800 });
       for (const path of ["/hafez/ghazal/sh3", "/hafez/ghazal/sh1", "/hafez/ghazal/sh255"]) {
-        await page.goto(path, { waitUntil: "domcontentloaded" });
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await page.goto(path);
+        // `fonts.ready` sometimes never settles in WebKit, so it is raced against a short timeout (the page's load has waited for the fonts it uses).
+        await page.evaluate(() => Promise.race([document.fonts.ready.then(() => undefined), new Promise<void>((done) => setTimeout(done, 3000))]));
         const lines = await page.locator(".s-couplet-text span").evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight)));
         expect(lines.length).toBeGreaterThan(10);
         for (const count of lines) expect(count, `${path} at ${width}`).toBeLessThan(1.5);

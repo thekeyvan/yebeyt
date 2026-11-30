@@ -8,6 +8,7 @@ import "../site.css";
 import "../home.css";
 import "../poetry.css";
 import "../fal.css";
+import "../games.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -65,8 +65,9 @@ export function HoldRing({ onComplete, busy = false, buttonRef }: { onComplete: 
     if (!busy) reset();
   };
 
-  // The keys never make a click (their keydown and keyup are prevented), so a click with no detail comes from assistive technology (browse mode,
-  // a double tap with a screen reader), which cannot hold: it opens the fal at once. A mouse or finger click has detail 1 or more and does nothing.
+  // The keys never make a click (their keydown and keyup are prevented), so a click with no detail comes from assistive technology such as NVDA
+  // browse mode or VoiceOver on macOS, which click with detail 0 and cannot hold: it opens the fal at once (iOS VoiceOver may send detail 1 and uses
+  // double-tap-and-hold). A mouse or finger click has detail 1 or more and does nothing.
   const click = (event: MouseEvent<HTMLButtonElement>) => {
     if (event.detail !== 0 || busy) return;
     reset();

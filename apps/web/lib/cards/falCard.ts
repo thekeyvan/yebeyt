@@ -17,13 +17,13 @@ function drawCouplet(card: Card, entry: Pick<FalEntry, "m1" | "m2">, cx: number,
   lines.forEach((line, i) => ctx.fillText(line, cx, cy - ((lines.length - 1) * gap) / 2 + i * gap + size * 0.3));
 }
 
-/** The 1200×630 card: «فال حافظ · غزل n», the first couplet in a white card with the candy stick, the logo and the address. */
 const cards = pictureCache();
 const stories = pictureCache();
 
 export const falCardPng = (entry: FalEntry): Promise<Buffer> => cards(entry.n, () => drawCard(entry));
 export const falStoryPng = (entry: FalEntry): Promise<Buffer> => stories(entry.n, () => drawStory(entry));
 
+/** The 1200×630 card: «فال حافظ · غزل n», the first couplet in a white card with the candy stick, the logo and the address. */
 async function drawCard(entry: FalEntry): Promise<Buffer> {
   const card = newCard(1200, 630);
   const { ctx } = card;

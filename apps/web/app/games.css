@@ -1,0 +1,257 @@
+/* /games: today's puzzle, the grid of the nine games and the مشاعره band. */
+.s-games-top {
+  padding-top: 24px;
+  padding-bottom: 40px;
+}
+
+.s-games-lead {
+  max-width: 700px;
+  margin-top: -12px;
+  font-size: 19px;
+  line-height: 1.9;
+}
+
+.s-daily {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  border-radius: 36px;
+  border: 6px solid var(--color-white);
+  background: var(--color-lapis);
+  color: var(--color-white);
+  box-shadow: 0 8px 26px rgba(20, 17, 43, 0.18);
+  padding: 36px 44px;
+}
+
+.s-daily-icon {
+  position: absolute;
+  top: -26px;
+  left: -20px;
+  width: 92px;
+  height: 92px;
+  rotate: -10deg;
+}
+
+.s-daily-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.s-daily-chip {
+  align-self: flex-start;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 4px 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.s-daily h2 {
+  margin: 0;
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 58px;
+  line-height: 1.05;
+}
+
+.s-daily-poem {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-poem), serif;
+  font-size: 28px;
+  line-height: 1.9;
+}
+
+.s-slots {
+  display: flex;
+  gap: 8px;
+}
+
+.s-slots i {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background: var(--color-white);
+  box-shadow: 0 2px 2px rgba(10, 10, 80, 0.3);
+}
+
+.s-daily-phone {
+  --w: 215px;
+  flex-shrink: 0;
+  rotate: 6deg;
+}
+
+/* The nine games */
+.s-gamegrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.s-gcard {
+  height: 100%;
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.s-gcard .s-gameicon {
+  width: 88px;
+  height: 88px;
+}
+
+.s-gcard .s-game-text {
+  gap: 4px;
+}
+
+.s-gcard h3 {
+  margin: 0;
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.s-gcard .s-game-text .s-game-play {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-lapis);
+}
+
+/* مشاعره با دوستات */
+.s-mosh {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  background: var(--color-white);
+  border-radius: 36px;
+  box-shadow: 0 3px 12px rgba(20, 17, 43, 0.08);
+  padding: 36px 44px;
+}
+
+.s-mosh-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.s-mosh h2 {
+  margin: 0;
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  font-size: 46px;
+  line-height: 1.2;
+}
+
+.s-mosh p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.9;
+  color: var(--color-muted);
+}
+
+.s-mosh-phone {
+  --w: 200px;
+  flex-shrink: 0;
+  rotate: -5deg;
+}
+
+@media (max-width: 1023px) {
+  .s-gamegrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .s-daily-phone {
+    --w: 170px;
+  }
+}
+
+@media (max-width: 767px) {
+  .s-games-top {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .s-games-lead {
+    margin-top: 0;
+    font-size: 16px;
+  }
+
+  .s-daily {
+    border-width: 5px;
+    border-radius: 30px;
+    padding: 34px 18px 22px;
+  }
+
+  .s-daily-icon {
+    width: 64px;
+    height: 64px;
+    top: -22px;
+  }
+
+  .s-daily h2 {
+    font-size: 38px;
+  }
+
+  .s-daily-poem {
+    font-size: 21px;
+    gap: 8px;
+  }
+
+  .s-slots {
+    gap: 5px;
+  }
+
+  .s-slots i {
+    width: 30px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  .s-daily-phone,
+  .s-mosh-phone {
+    display: none;
+  }
+
+  .s-gamegrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .s-gcard {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .s-gcard .s-gameicon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .s-gcard h3 {
+    font-size: 21px;
+  }
+
+  .s-mosh {
+    padding: 24px 20px;
+    border-radius: 30px;
+  }
+
+  .s-mosh h2 {
+    font-size: 32px;
+  }
+}
