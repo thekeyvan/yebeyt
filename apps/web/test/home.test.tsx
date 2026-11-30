@@ -56,6 +56,7 @@ describe("the Today card's first button", () => {
     expect(label("/ferdousi/shahnameh/sh1/sh2")).toContain("کل شعر");
     expect(label("/ferdousi/shahnameh/sh1/sh2")).not.toContain("کل غزل");
     expect(label("/khayyam/robaee/sh4")).toContain("کل شعر");
+    for (const path of ["/saadi/divan/ghazals/sh1", "/attar/ghazal-attar/sh2", "/moulavi/shams/ghazalsh/sh3"]) expect(label(path), path).toContain("کل غزل");
   });
 });
 

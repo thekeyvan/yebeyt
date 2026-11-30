@@ -25,7 +25,7 @@ export function Today({ couplet, poet, dateLine }: { couplet: DeckCouplet; poet:
         </a>
         <div className="s-today-actions">
           <a className="s-act s-act-lapis" href={couplet.poem}>
-            {/(^|\/)ghazal(\/|$)/.test(couplet.poem) ? "کل غزل" : "کل شعر"}
+            {/(^|\/)ghazal/.test(couplet.poem) ? "کل غزل" : "کل شعر"}
           </a>
           <a className="s-act s-act-fire" href={game}>
             بازی با این بیت
