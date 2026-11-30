@@ -87,6 +87,7 @@ export function createFals(deps: Deps, options: { pick?: () => string; holdMs?: 
   function change(run: Run, userId: string, holding: boolean) {
     const me = run.players.find((p) => p.userId === userId);
     if (!me || run.done || run.holding.has(userId) === holding) return;
+    if (holding && !deps.hub.isOnline(userId)) return; // the last socket closed while this hold was on its way
     const since = deps.now();
     const other = run.players.find((p) => p.userId !== userId)!;
     deps.hub.publish(other.userId, { type: "fal.hold", gameId: run.gameId, user: me.username, holding, since: since.toISOString() });

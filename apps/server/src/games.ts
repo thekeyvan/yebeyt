@@ -137,12 +137,15 @@ export async function endGame(deps: Deps, gameId: string, winnerId: string | nul
     if (!game) return null;
     const players = (await playersOf(tx, [gameId])).get(gameId)!;
     const week = weekOf(now);
-    for (const p of players) {
-      if (game.kind === "fal") break; // the fal has no score
-      const points = Math.min(p.score * POINTS_PER_UNIT[game.kind], GAME_CAPS[game.kind]);
-      if (points === 0) continue;
-      await tx.insert(scoreEvents).values({ id: randomUUID(), userId: p.userId, game: game.kind, points, playedAt: now, week, createdAt: now });
-      await joinLeague(tx, p.userId, week);
+    const scored = game.kind;
+    if (scored !== "fal") {
+      // the fal has no score
+      for (const p of players) {
+        const points = Math.min(p.score * POINTS_PER_UNIT[scored], GAME_CAPS[scored]);
+        if (points === 0) continue;
+        await tx.insert(scoreEvents).values({ id: randomUUID(), userId: p.userId, game: scored, points, playedAt: now, week, createdAt: now });
+        await joinLeague(tx, p.userId, week);
+      }
     }
     const [a, b] = players;
     let line;

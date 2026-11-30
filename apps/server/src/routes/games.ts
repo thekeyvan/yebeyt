@@ -78,7 +78,12 @@ export function gameRoutes(deps: Deps) {
     const conversationId = await getOrCreateConversation(db, me, other.id);
     const [message] = await db
       .insert(messages)
-      .values({ conversationId, senderId: me, kind: "game", payload: { event: "game_invite", gameId: game.id, kind: game.kind, code: game.code }, createdAt: deps.now() })
+      // Older apps cannot play a fal game, so its invitation is a `fal` message they do not draw, not a `game` card.
+      .values(
+        game.kind === "fal"
+          ? { conversationId, senderId: me, kind: "fal", payload: { event: "fal_invite", gameId: game.id, code: game.code }, createdAt: deps.now() }
+          : { conversationId, senderId: me, kind: "game", payload: { event: "game_invite", gameId: game.id, kind: game.kind, code: game.code }, createdAt: deps.now() },
+      )
       .returning();
     publishMessage(deps, [me, other.id], message!);
     return "invited";
@@ -91,7 +96,7 @@ export function gameRoutes(deps: Deps) {
       tags: ["games"],
       summary: "Start a game with a friend",
       description:
-        "Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); " +
+        "Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{event: \"game_invite\", gameId, kind, code}` (for a `fal` game, of kind `fal` with payload `{event: \"fal_invite\", gameId, code}`) (a chat is made if there is none, whatever their `messagesFrom` says); " +
         "A `fal` game (فال دونفره) is for a friend: with `with` it goes to that friend (403 `not_friends` when they are not one; 404 for no such person, a block or «یه بیت»), without it the game waits for whoever opens its link, and it is played live (`fal.hold`, see the README). " +
         "a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.",
       security,

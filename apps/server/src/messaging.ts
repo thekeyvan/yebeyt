@@ -22,7 +22,7 @@ export const messageSchema = z
     text: z.string().nullable().openapi({ description: "`text` messages only." }),
     key: coupletKeySchema.nullable().openapi({ description: "`couplet` messages only: the couplet to show." }),
     note: z.string().nullable().openapi({ description: "`couplet` messages only: the optional note that came with it." }),
-    payload: z.record(z.string(), z.unknown()).nullable().openapi({ description: "`system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: \"divan_add\", key }`; a `fal` message (the result of a فال دونفره, from nobody) is `{ event: \"fal\", gameId, path }`, `path` the ghazal that opened." }),
+    payload: z.record(z.string(), z.unknown()).nullable().openapi({ description: "`system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: \"divan_add\", key }`; a `fal` message is either the invitation to a فال دونفره (from the inviter) `{ event: \"fal_invite\", gameId, code }` or its result (from nobody) `{ event: \"fal\", gameId, path }`, `path` the ghazal that opened." }),
     deleted: z.boolean().openapi({ description: "The sender deleted it; text, key, note and payload are then null." }),
     createdAt: z.iso.datetime(),
   })

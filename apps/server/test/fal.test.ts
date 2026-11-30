@@ -77,20 +77,22 @@ type Client = Awaited<ReturnType<typeof live>>;
 const post = (user: User | undefined, path: string, json?: unknown) => h.request(path, { method: "POST", token: user?.token, json });
 const get = (user: User, path: string) => h.request(path, { token: user.token });
 /** Sends the message and lets the server take it in before time moves. */
+/** The fal results in the chats (not the invitations). */
+const results = async () => (await h.db.select().from(messages)).filter((m) => m.kind === "fal" && (m.payload as { event: string }).event === "fal");
 const hold = async (c: Client, gameId: string, holding: boolean) => {
   c.send({ type: "fal.hold", gameId, holding });
   await settle(60);
 };
 
 /** An active fal game of two friends, both online. Timers are faked from here on. */
-async function pair() {
-  const ali = await h.signUp("ali");
-  const sara = await h.signUp("sara");
+async function pair(first = "ali", second = "sara") {
+  const ali = await h.signUp(first);
+  const sara = await h.signUp(second);
   await h.befriend(ali, sara);
   const a = await live(ali);
   const s = await live(sara);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const created = await post(ali, "/v1/games", { kind: "fal", with: "sara" });
+  const created = await post(ali, "/v1/games", { kind: "fal", with: second });
   expect(created.status).toBe(201);
   const { game } = (await created.json()) as { game: { id: string } };
   await a.expect("message");
@@ -113,7 +115,21 @@ describe("starting a fal game", () => {
     expect(body.invited).toEqual(["sara"]);
     expect(body.skipped).toEqual([]);
     const [invite] = await h.db.select().from(messages);
-    expect(invite).toMatchObject({ kind: "game", payload: { event: "game_invite", kind: "fal", code: body.game.code } });
+    expect(invite).toMatchObject({ kind: "fal", payload: { event: "fal_invite", code: body.game.code } });
+    expect(await h.db.select().from(messages).where(eq(messages.kind, "game"))).toEqual([]);
+  });
+
+  it("still invites to mosh and duel with a game card", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    await h.befriend(ali, sara);
+    await post(ali, "/v1/games", { kind: "mosh", turnSeconds: 30, invite: ["sara"] });
+    await post(ali, "/v1/games", { kind: "duel", invite: ["sara"] });
+    const rows = await h.db.select().from(messages);
+    expect(rows.map((m) => [m.kind, m.payload!.event, m.payload!.kind]).sort()).toEqual([
+      ["game", "game_invite", "duel"],
+      ["game", "game_invite", "mosh"],
+    ]);
   });
 
   it("refuses a person who is not a friend, nobody, a blocked person and the house account", async () => {
@@ -185,7 +201,7 @@ describe("holding together", () => {
     expect(await s.expect("message")).toMatchObject({ message: { kind: "fal", payload: { path } } });
     expect(await s.expect("fal.opened")).toEqual({ type: "fal.opened", gameId: id, path });
 
-    const [row] = await h.db.select().from(messages).where(eq(messages.kind, "fal"));
+    const [row] = await results();
     expect(row).toMatchObject({ senderId: null, payload: { event: "fal", gameId: id, path } });
     const list = (await (await get(ali, `/v1/conversations/${row!.conversationId}/messages`)).json()) as { items: { kind: string; payload: { path: string } }[] };
     expect(list.items.find((m) => m.kind === "fal")?.payload.path).toBe(path);
@@ -204,7 +220,7 @@ describe("holding together", () => {
     await advance(5000);
     expect((await a.drain()).map((e) => e.type)).toEqual(["fal.hold", "fal.reset"]);
     expect((await s.drain()).map((e) => e.type)).toEqual(["fal.hold", "fal.hold", "fal.reset"]);
-    expect(await h.db.select().from(messages).where(eq(messages.kind, "fal"))).toEqual([]);
+    expect(await results()).toEqual([]);
   });
 
   it("does not count holds one after the other", async () => {
@@ -219,7 +235,7 @@ describe("holding together", () => {
     await advance(5000);
     expect((await a.drain()).map((e) => [e.type, e.holding])).toEqual([["fal.hold", true], ["fal.hold", false]]);
     expect((await s.drain()).map((e) => e.type)).toEqual(["fal.hold", "fal.hold"]);
-    expect(await h.db.select().from(messages).where(eq(messages.kind, "fal"))).toEqual([]);
+    expect(await results()).toEqual([]);
   });
 
   it("counts the 2 seconds again from when both hold again", async () => {
@@ -231,7 +247,7 @@ describe("holding together", () => {
     await advance(500);
     await hold(a, id, true);
     await advance(1999);
-    expect(await h.db.select().from(messages).where(eq(messages.kind, "fal"))).toEqual([]);
+    expect(await results()).toEqual([]);
     await advance(1);
     expect((await a.drain()).map((e) => e.type)).toEqual(["fal.hold", "fal.reset", "message", "fal.opened"]);
   });
@@ -245,7 +261,7 @@ describe("holding together", () => {
     await settle();
     await advance(5000);
     expect((await s.drain()).map((e) => [e.type, e.holding])).toEqual([["fal.hold", true], ["fal.hold", false], ["fal.reset", undefined]]);
-    expect(await h.db.select().from(messages).where(eq(messages.kind, "fal"))).toEqual([]);
+    expect(await results()).toEqual([]);
   });
 
   it("ignores holds after the game opened, from outsiders and for other games", async () => {
@@ -264,7 +280,7 @@ describe("holding together", () => {
     expect(await a.drain()).toEqual([]);
     expect(await s.drain()).toEqual([]);
     expect(await rita.drain()).toEqual([]);
-    expect(await h.db.select().from(messages).where(eq(messages.kind, "fal"))).toHaveLength(1);
+    expect(await results()).toHaveLength(1);
   });
 
   it("ignores a hold before the second player joined", async () => {
@@ -275,14 +291,28 @@ describe("holding together", () => {
     await a.idle();
   });
 
-  it("gives every game a ghazal of the list", async () => {
-    const { a, s, id } = await pair();
-    picks = [];
-    await hold(a, id, true);
-    await hold(s, id, true);
-    await advance(2000);
-    const opened = (await a.drain()).find((e) => e.type === "fal.opened")!;
-    expect(FAL_GHAZALS).toContain(opened.path);
+  it("draws every game's ghazal from the list with the real random pick", async () => {
+    h.deps.fals = createFals(h.deps);
+    const seen = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      const { a, s, id } = await pair(`alice${i}`, `bruno${i}`);
+      await hold(a, id, true);
+      await hold(s, id, true);
+      await advance(2000);
+      const opened = (await a.drain()).find((e) => e.type === "fal.opened")!;
+      expect(FAL_GHAZALS).toContain(opened.path);
+      seen.add(opened.path as string);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("ignores a hold that arrives after the player's last socket closed", async () => {
+    const { ali, a, s, id } = await pair();
+    a.ws.close();
+    await settle();
+    await h.deps.fals.hold(ali.id, id, true);
+    await advance(5000);
+    expect((await s.drain()).map((e) => e.type)).toEqual([]);
   });
 
   it("ends an active game nobody opened after an hour", async () => {

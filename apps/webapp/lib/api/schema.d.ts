@@ -3715,7 +3715,7 @@ export interface paths {
         put?: never;
         /**
          * Start a game with a friend
-         * @description Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{gameId, kind, code}` (a chat is made if there is none, whatever their `messagesFrom` says); A `fal` game (فال دونفره) is for a friend: with `with` it goes to that friend (403 `not_friends` when they are not one; 404 for no such person, a block or «یه بیت»), without it the game waits for whoever opens its link, and it is played live (`fal.hold`, see the README). a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.
+         * @description Makes a game that waits for a second player (the first to join takes the seat), with a four-character `code`. Each `invite` becomes a chat message of kind `game` with payload `{event: "game_invite", gameId, kind, code}` (for a `fal` game, of kind `fal` with payload `{event: "fal_invite", gameId, code}`) (a chat is made if there is none, whatever their `messagesFrom` says); A `fal` game (فال دونفره) is for a friend: with `with` it goes to that friend (403 `not_friends` when they are not one; 404 for no such person, a block or «یه بیت»), without it the game waits for whoever opens its link, and it is played live (`fal.hold`, see the README). a person who blocked you or whom you blocked, who has no such username, the demo friend «یه بیت» (`yebeyt`, which takes no games), or who takes game invitations only from friends (`gameInvitesFrom`) when you are not one, is skipped and named in `skipped`. 20 games an hour per user.
          */
         post: {
             parameters: {
@@ -5197,7 +5197,7 @@ export interface components {
             key: string | null;
             /** @description `couplet` messages only: the optional note that came with it. */
             note: string | null;
-            /** @description `system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: "divan_add", key }`; a `fal` message (the result of a فال دونفره, from nobody) is `{ event: "fal", gameId, path }`, `path` the ghazal that opened. */
+            /** @description `system`, `game` and `fal` messages: `{ event, ... }`, e.g. `{ event: "divan_add", key }`; a `fal` message is either the invitation to a فال دونفره (from the inviter) `{ event: "fal_invite", gameId, code }` or its result (from nobody) `{ event: "fal", gameId, path }`, `path` the ghazal that opened. */
             payload: {
                 [key: string]: unknown;
             } | null;
