@@ -22,6 +22,12 @@ enum LiveEvent: Equatable, Sendable {
     case duelAnswered(gameId: String, round: Int, username: String)
     case duelRound(gameId: String, round: Int, winner: String?, rightOption: Int, scores: [GameScore])
     case challengeResult(code: String, game: ChallengeGame, result: ChallengeLiveResult)
+    /// The other player of a فال دونفره put a finger down or lifted it.
+    case falHold(gameId: String, username: String, holding: Bool)
+    /// Somebody let go while both were holding: both start again.
+    case falReset(gameId: String)
+    /// Both held for two seconds: the ghazal.
+    case falOpened(gameId: String, path: String)
     case other(String)
 
     /// The event of a text frame; nil when it is not JSON or its fields are not as the contract says.

@@ -32,6 +32,20 @@ extension FalBar where Trailing == EmptyView {
     }
 }
 
+extension View {
+    /// The haptic that goes with a ring (`FalHold.pulse`): 1 light (the press), 2 medium (half way), 3 the success.
+    func falHaptics(pulse: Int) -> some View {
+        sensoryFeedback(trigger: pulse) { _, new in
+            switch new {
+            case 1: .impact(weight: .light)
+            case 2: .impact(weight: .medium)
+            case 3: .success
+            default: nil
+            }
+        }
+    }
+}
+
 /// A 44pt round button of the fal's header: white on paper, a light veil on the night.
 struct FalRoundButton<Content: View>: View {
     let label: String

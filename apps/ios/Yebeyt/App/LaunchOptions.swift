@@ -65,6 +65,8 @@ struct LaunchOptions {
         case falGhazal
         case falShare
         case falHistory
+        case falFriend
+        case falPair
 
         init?(_ text: String) {
             let (name, value) = text.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
@@ -101,6 +103,8 @@ struct LaunchOptions {
             case ("fal-ghazal", nil): self = .falGhazal
             case ("fal-share", nil): self = .falShare
             case ("fal-history", nil): self = .falHistory
+            case ("fal-friend", nil): self = .falFriend
+            case ("fal-pair", nil): self = .falPair
             case ("person", let username?) where !username.isEmpty: self = .person(username)
             case ("poem", let path?) where Self.isPath(path): self = .poem(path)
             case ("book", let path?) where Self.isPath(path): self = .book(path)
@@ -125,7 +129,7 @@ struct LaunchOptions {
         /// The route opens the fal over the کاوش tab.
         var isFal: Bool {
             switch self {
-            case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory: true
+            case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory, .falFriend, .falPair: true
             default: false
             }
         }
@@ -152,6 +156,7 @@ struct LaunchOptions {
     private(set) var falPoem: Int?
     /// `-beytSeedFals <n>`: past fals to keep first.
     private(set) var seedFals: Int?
+    private let falHold: Int?
     /// `-beytBoard league|friends|global`: the tab of رده‌بندی that opens first.
     private(set) var board: LeaderboardModel.Tab
     /// `-beytStub 1`: گوش کن plays canned recitations instead of asking Ganjoor.
@@ -187,6 +192,7 @@ struct LaunchOptions {
         play = number("beytPlay")
         falPoem = number("beytFalPoem")
         seedFals = number("beytSeedFals")
+        falHold = number("beytFalHold")
         board = switch values["beytBoard"] as? String {
         case "friends": .friends
         case "global": .global
@@ -229,7 +235,7 @@ struct LaunchOptions {
         case .section(let path): return library.section(path: path).map { [.library, .book($0.book.id), .section(book: $0.book.id, section: $0.section.id)] } ?? []
         case .stickers, .poem, .gamesCatalog, .daily, .jigsaw, .jigsawResult, .jigsawWrong, .roundEnd, .poetGame, .second, .bookGame, .match, .listen, nil: return []
         case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends, .people, .person, .leaderboard: return []
-        case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory: return []
+        case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory, .falFriend, .falPair: return []
         }
     }
 
@@ -284,13 +290,16 @@ struct LaunchOptions {
         case .falResult, .falGhazal: .fal(.result(falPath))
         case .falShare: .fal(.share(falPath))
         case .falHistory: .fal(.history)
+        case .falFriend: .fal(.friend)
+        case .falPair: .fal(.pair(FalPairStart(gameID: FalStub.gameID)))
         default: nil
         }
     }
 
     /// The ghazal the fal routes show: `-beytFalPoem`, else 255.
-    /// `-beytRoute fal-opening` draws the ring 70% full.
-    var falHoldPreview: Double? { route == .falOpening ? 0.7 : nil }
+    /// `-beytRoute fal-opening` draws the ring 70% full; `-beytFalHold <percent>` does the same on any screen of the fal (in
+    /// `fal-pair` mine is that full and the other's is full).
+    var falHoldPreview: Double? { falHold.map { Double($0) / 100 } ?? (route == .falOpening ? 0.7 : nil) }
 
     var falPath: String { "/hafez/ghazal/sh\(falPoem ?? 255)" }
 

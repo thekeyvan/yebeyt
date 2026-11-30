@@ -9,6 +9,13 @@ extension API {
         return try await call("POST", "/v1/games", body: Body(kind: kind.rawValue, turnSeconds: turnSeconds, invite: invite), token: token)
     }
 
+    /// Makes a فال دونفره: with `friend` it is for that friend, who gets the invitation in the chat; without one it waits for
+    /// whoever opens its link.
+    func createFalGame(with friend: String?, token: String) async throws -> GameCreated {
+        struct Body: Encodable { var kind = "fal"; var with: String? }
+        return try await call("POST", "/v1/games", body: Body(with: friend), token: token)
+    }
+
     /// Takes the free seat of a waiting game, by its id (always by id from an invitation, never by an old code).
     func joinGame(id: String, token: String) async throws -> FriendGame {
         try await call("POST", "/v1/games/\(id)/join", token: token)

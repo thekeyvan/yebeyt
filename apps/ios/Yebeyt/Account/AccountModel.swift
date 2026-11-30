@@ -3,7 +3,7 @@ import Observation
 
 /// What needs an account: the first use of it shows the account gate.
 enum AccountFeature: String, Sendable {
-    case likes, messages, invite, profile, leaderboard, games, follow
+    case likes, messages, invite, profile, leaderboard, games, follow, fal
 
     /// Fits «برای … یه حساب لازمه».
     var title: String {
@@ -15,6 +15,7 @@ enum AccountFeature: String, Sendable {
         case .leaderboard: "دیدن رده‌بندی"
         case .games: "مشاعره با دوستات"
         case .follow: "دنبال کردن آدم‌ها و دیدن تازه‌هاشون"
+        case .fal: "فال گرفتن با دوستت"
         }
     }
 }

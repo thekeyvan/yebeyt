@@ -79,8 +79,10 @@ final class EmptyStatesCUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["اولین پیام رو تو بده"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["startCouplet"].exists)
         XCTAssertTrue(app.buttons["startMosh"].exists)
-        XCTAssertFalse(app.staticTexts["فال دونفره بگیرید"].exists, "the pair fal comes with the fal")
+        XCTAssertTrue(app.buttons["startFal"].exists)
         keepScreenshot(app, "EmptyChatNew")
+        app.buttons["startFal"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["falPair"].waitForExistence(timeout: 10), "the starter opens the pair fal")
     }
 
     @MainActor func testEmptyPickerSheetOffersTodaysCouplet() {

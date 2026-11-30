@@ -20,12 +20,23 @@ enum QuizStart: Equatable, Sendable {
     }
 }
 
-/// Where the fal opens: the intro, the list of past fals, or a fal's result or its card to share.
+/// Where the fal opens: the intro, the list of past fals, a fal's result (with the day it was taken, today when left out) or
+/// its card to share, «فال با یه دوست» (who to take it with) or the فال دونفره itself.
 enum FalStart: Equatable, Hashable, Sendable {
     case intro
     case history
-    case result(String)
+    case result(String, day: TehranDay? = nil)
     case share(String)
+    case friend
+    case pair(FalPairStart)
+}
+
+/// What opens a فال دونفره: a friend to make the game for, or a game that exists (an invitation, a link game).
+struct FalPairStart: Equatable, Hashable, Sendable {
+    var gameID: String?
+    var friend: PersonShort?
+    /// It was opened from the list of friends, so closing goes back there; else closing leaves the fal.
+    var fromList = false
 }
 
 /// A game open in front of the tabs.

@@ -184,10 +184,9 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
 extension DebugBackend {
     /// The answer for a games or challenges request, nil when the request is about something else.
     static func playAnswer(_ request: URLRequest) -> (Int, String)? {
-        PlayStub.answer(
-            method: request.httpMethod ?? "GET", path: request.url?.path ?? "", body: bodyOf(request),
-            hasToken: request.value(forHTTPHeaderField: "Authorization") != nil
-        )
+        let method = request.httpMethod ?? "GET", path = request.url?.path ?? "", body = bodyOf(request)
+        return FalStub.answer(method: method, path: path, body: body)
+            ?? PlayStub.answer(method: method, path: path, body: body, hasToken: request.value(forHTTPHeaderField: "Authorization") != nil)
     }
 }
 #endif

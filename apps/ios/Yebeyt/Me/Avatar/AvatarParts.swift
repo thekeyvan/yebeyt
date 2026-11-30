@@ -2,7 +2,7 @@ import Foundation
 
 /// The six parts of a face, each an id from `AvatarCatalogue` (a short lower-case word, as the contract wants:
 /// letters, digits and dashes, up to 32).
-struct AvatarParts: Codable, Equatable, Sendable {
+struct AvatarParts: Codable, Hashable, Sendable {
     var face: String
     var eyes: String
     var hair: String

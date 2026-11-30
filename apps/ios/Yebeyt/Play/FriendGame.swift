@@ -106,7 +106,7 @@ struct DuelResult: Equatable, Sendable, Decodable {
 
 /// `Game` (and `GameSummary`, which has no moves or rounds).
 struct FriendGame: Equatable, Identifiable, Sendable, Decodable {
-    enum Kind: String, Sendable, Decodable { case mosh, duel }
+    enum Kind: String, Sendable, Decodable { case mosh, duel, fal }
     enum Status: String, Sendable, Decodable { case waiting, active, done }
     enum EndReason: String, Sendable, Decodable { case timeout, resigned, left, finished, expired }
 
@@ -123,10 +123,13 @@ struct FriendGame: Equatable, Identifiable, Sendable, Decodable {
     var turn: GameTurn?
     var moves: [MoshMove]
     var rounds: [DuelResult]
+    /// A فال دونفره that was opened: the ghazal both were given.
+    var falPath: String?
 
     init(
         id: String, kind: Kind, turnSeconds: Int, status: Status, code: String = "ABCD", createdAt: Date = .now, endedAt: Date? = nil,
-        winner: String? = nil, endReason: EndReason? = nil, players: [GamePlayer], turn: GameTurn? = nil, moves: [MoshMove] = [], rounds: [DuelResult] = []
+        winner: String? = nil, endReason: EndReason? = nil, players: [GamePlayer], turn: GameTurn? = nil, moves: [MoshMove] = [], rounds: [DuelResult] = [],
+        falPath: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -141,10 +144,11 @@ struct FriendGame: Equatable, Identifiable, Sendable, Decodable {
         self.turn = turn
         self.moves = moves
         self.rounds = rounds
+        self.falPath = falPath
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, turnSeconds, status, code, createdAt, endedAt, winner, endReason, players, turn, moves, rounds
+        case id, kind, turnSeconds, status, code, createdAt, endedAt, winner, endReason, players, turn, moves, rounds, falPath
     }
 
     init(from decoder: any Decoder) throws {
@@ -162,6 +166,7 @@ struct FriendGame: Equatable, Identifiable, Sendable, Decodable {
         turn = try values.decodeIfPresent(GameTurn.self, forKey: .turn)
         moves = try values.decodeIfPresent([MoshMove].self, forKey: .moves) ?? []
         rounds = try values.decodeIfPresent([DuelResult].self, forKey: .rounds) ?? []
+        falPath = try values.decodeIfPresent(String.self, forKey: .falPath)
     }
 
     func player(_ username: String) -> GamePlayer? { players.first { $0.username == username } }

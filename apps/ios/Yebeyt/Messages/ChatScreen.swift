@@ -199,7 +199,7 @@ private struct ChatContent: View {
         }
     }
 
-    /// A chat with no message yet (board `EmptyChatNew`): the friend, and the ways to start. «فال دونفره» comes with the fal.
+    /// A chat with no message yet (board `EmptyChatNew`): the friend, and the ways to start.
     private var newChat: some View {
         VStack(spacing: 10) {
             EmptyState(title: "اولین پیام رو تو بده", message: "یه بیت بفرست، یا یه بازی شروع کن:") {
@@ -218,6 +218,10 @@ private struct ChatContent: View {
                         title: "مشاعره رو شروع کن", detail: "تو اول، \(chat.other.name) تا فردا وقت داره", id: "startMosh",
                         icon: GameIcon(kind: .mosh, size: 42)
                     ) { model.play(.lobby(LobbyStart(game: .mosh, friend: person))) }
+                    starter(
+                        title: "فال دونفره بگیرید", detail: "یه نیت، یه غزل برای هر دو", id: "startFal",
+                        icon: ArtDisc(size: 42, fill: Tokens.Colors.amber, border: 3) { ArtGlyph(path: ArtIcon.sparkle, size: 20, color: Tokens.Colors.ink, width: 3) }
+                    ) { model.play(.fal(.pair(FalPairStart(friend: person)))) }
                 }
             }
             .padding(.top, 4)
@@ -276,6 +280,8 @@ private struct ChatContent: View {
                 )
             case .game:
                 GameCardView(message: message, other: chat.other)
+            case .fal:
+                FalCardView(message: message, other: chat.other)
             case .system where message.payload?.event == "game_ended":
                 GameCardView(message: message, other: chat.other)
             case .system:

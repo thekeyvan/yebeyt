@@ -1,23 +1,34 @@
 import SwiftUI
 
+/// The friend a فال دونفره was taken with: `FalPairResult` is this screen with both faces and «برو به پیام‌ها».
+struct FalPartner: Equatable {
+    let person: PersonShort
+}
+
 /// `FalResult`, back on paper: the fal's couplet on the big card, what Hafez says, کل غزل · بشنو · نگه دار, the next
-/// couplets fading out, «کارتش رو بفرست» and «برای یه نیت دیگه».
+/// couplets fading out, «کارتش رو بفرست» and «برای یه نیت دیگه». With a `partner` it is `FalPairResult`: the title and the
+/// line under it name them, both faces show, and «برو به پیام‌ها» (the chat with them) is the main button.
 struct FalResultScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Library.self) private var library
     @Environment(PoetryStore.self) private var store
     @Environment(ReaderMarks.self) private var marks
     @Environment(GameStats.self) private var stats
+    @Environment(AvatarStore.self) private var avatar
+    @Environment(MessagesCenter.self) private var messages
     @Environment(\.falReadings) private var readings
     let entry: FalEntry
     let close: () -> Void
     let share: () -> Void
     let again: () -> Void
+    var partner: FalPartner?
     @State private var result: FalResult?
+    /// «برو به پیام‌ها» counts here; each count opens the chat (and ends with the screen).
+    @State private var chatRequests = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            FalBar(title: "فال تو", subtitle: dateLine, close: close) {
+            FalBar(title: partner.map { PlayCopy.falTitle(with: $0.person.name) } ?? "فال تو", subtitle: dateLine, close: close) {
                 FalRoundButton(label: "بفرست", id: "falShareTop", action: share) {
                     LineIcon(shape: SVGShape(d: ArtIcon.plane), size: 20, lineWidth: 2.2, fill: nil)
                 }
@@ -26,6 +37,7 @@ struct FalResultScreen: View {
             if let result {
                 ScrollView {
                     VStack(spacing: 14) {
+                        if let partner { faces(partner) }
                         coupletCard(result)
                         if let reading = result.reading { readingCard(reading) }
                         buttons(result)
@@ -44,6 +56,10 @@ struct FalResultScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: entry.path) { result = await FalResult.load(path: entry.path, store: store, library: library, readings: readings) }
+        .task(id: chatRequests) {
+            guard chatRequests > 0, let partner else { return }
+            if let line = await messages.openChat(username: partner.person.username) { app.showToast(line) } else { close() }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("falResult")
     }
@@ -51,6 +67,21 @@ struct FalResultScreen: View {
     /// «امروز · ۷ آذر», or just the day for an older fal.
     private var dateLine: String {
         entry.day == stats.today ? "امروز · \(entry.day.shortLine)" : entry.day.shortLine
+    }
+
+    /// «یه غزل برای تو و سارا · توی پیام‌هاتون هم هست», with the two faces.
+    private func faces(_ partner: FalPartner) -> some View {
+        HStack(spacing: 10) {
+            HStack(spacing: -14) {
+                Face(parts: partner.person.avatar, size: 46, border: 3)
+                Face(parts: avatar.parts, size: 46, border: 3)
+            }
+            Text("یه غزل برای تو و \(partner.person.name) · توی پیام‌هاتون هم هست").font(.ui(13)).foregroundStyle(Color(hex: 0x4A4660))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 14)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("falPairFaces")
     }
 
     private func coupletCard(_ result: FalResult) -> some View {
@@ -154,12 +185,21 @@ struct FalResultScreen: View {
 
     private var bottom: some View {
         VStack(spacing: 10) {
-            Button("کارتش رو بفرست", action: share).buttonStyle(GameBigButtonStyle(height: 62, border: 4, fontSize: 20)).accessibilityIdentifier("falShare")
-            Button(action: again) { Text("برای یه نیت دیگه").font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).frame(minHeight: 32) }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("falAgain")
+            if partner == nil {
+                Button("کارتش رو بفرست", action: share).buttonStyle(GameBigButtonStyle(height: 62, border: 4, fontSize: 20)).accessibilityIdentifier("falShare")
+                secondary("برای یه نیت دیگه", id: "falAgain", action: again)
+            } else {
+                Button("برو به پیام‌ها") { chatRequests += 1 }.buttonStyle(GameBigButtonStyle(height: 62, border: 4, fontSize: 20)).accessibilityIdentifier("falToMessages")
+                secondary("کارتش رو بفرست", id: "falShare", action: share)
+            }
         }
         .padding(.horizontal, 20).padding(.bottom, 30).padding(.top, 8)
+    }
+
+    private func secondary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(.ui(14, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).frame(minHeight: 32) }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(id)
     }
 
     private func openReader(listen: Bool) {

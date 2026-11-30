@@ -2,7 +2,7 @@ import SwiftUI
 
 /// `FalIntro` and `FalOpening`: night, the closed divan, the old words to Hafez and the ring. Holding the ring for two
 /// seconds opens the divan (the scene turns its pages while it fills); letting go early drains it and the intro comes
-/// back. «با یه دوست فال بگیر» belongs to a later slice and is not here.
+/// back. «با یه دوست فال بگیر» under the ring goes on to `FalFriend`.
 struct FalIntroScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Library.self) private var library
@@ -10,6 +10,7 @@ struct FalIntroScreen: View {
     @State private var hold = FalHold()
     let close: () -> Void
     let showHistory: () -> Void
+    let withFriend: () -> Void
     /// A ghazal was drawn: its path.
     let opened: (String) -> Void
 
@@ -37,14 +38,7 @@ struct FalIntroScreen: View {
         .padding(.bottom, 34)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .nightPaper()
-        .sensoryFeedback(trigger: hold.pulse) { _, new in
-            switch new {
-            case 1: .impact(weight: .light)
-            case 2: .impact(weight: .medium)
-            case 3: .success
-            default: nil
-            }
-        }
+        .falHaptics(pulse: hold.pulse)
         // A frame at a time only while a finger is down or the ring drains.
         .task(id: hold.isActive) {
             while hold.isActive, !Task.isCancelled {
@@ -101,8 +95,25 @@ struct FalIntroScreen: View {
                 .accessibilityAddTraits([.isButton, .allowsDirectInteraction])
                 .accessibilityAction(named: "باز کن") { hold.finish() }
                 .accessibilityIdentifier("falRing")
-            if opening { Text("زودتر ول کنی، از اول شروع می‌شه.").font(.ui(12)).foregroundStyle(Color.white.opacity(0.6)) }
+            if opening {
+                Text("زودتر ول کنی، از اول شروع می‌شه.").font(.ui(12)).foregroundStyle(Color.white.opacity(0.6))
+            } else {
+                friendButton
+            }
         }
+    }
+
+    private var friendButton: some View {
+        Button(action: withFriend) {
+            HStack(spacing: 8) {
+                LineIcon(shape: SVGShape(d: ArtIcon.users), size: 18, lineWidth: 2.2, fill: nil)
+                Text("با یه دوست فال بگیر").font(.ui(14, weight: .bold))
+            }
+            .padding(.horizontal, 16).frame(height: 40)
+            .background(Capsule().fill(Color.white.opacity(0.14)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("falWithFriend")
     }
 
     /// The ring is full: a ghazal is drawn from the 495 of Hafez's main section, which are bundled, so no network is asked.

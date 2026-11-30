@@ -19,12 +19,12 @@ final class FalUITests: XCTestCase {
 
     private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-    @MainActor func testTheIntroHasTheWordsTheRingAndNoFriendButton() {
+    @MainActor func testTheIntroHasTheWordsTheRingAndTheFriendButton() {
         let app = launch("fal")
         XCTAssertTrue(any(app, "falRing").waitForExistence(timeout: 15))
         XCTAssertTrue(any(app, "falWish").exists)
         XCTAssertTrue(any(app, "falWish").label.contains("ای حافظ شیرازی"))
-        XCTAssertFalse(app.buttons["با یه دوست فال بگیر"].exists, "the fal with a friend is a later slice")
+        XCTAssertTrue(app.buttons["falWithFriend"].exists)
         shot(app, "FalIntro")
     }
 

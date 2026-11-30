@@ -336,6 +336,7 @@ final class ChatModel {
         case .text, .couplet: true
         case .system: message.payload?.event == "divan_add" || message.payload?.event == "game_ended"
         case .game: message.payload?.event == "game_invite" || message.payload?.event == "challenge_result"
+        case .fal: message.payload?.event == "fal" || message.payload?.event == "fal_invite"
         }
     }
 

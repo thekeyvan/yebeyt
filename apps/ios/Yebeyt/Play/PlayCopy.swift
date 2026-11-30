@@ -58,6 +58,7 @@ enum PlayCopy {
     static func gameError(_ error: APIError) -> String {
         switch error.code {
         case .gameFull: "یکی دیگه زودتر اومده توی این بازی"
+        case .notFriends: "فقط با دوستات می‌شه فال گرفت"
         case .notFound: "این بازی پیدا نشد"
         case .forbidden, .usernameRequired: "برای بازی با دوستات یه نام کاربری لازمه"
         default: error.persianMessage
@@ -130,6 +131,14 @@ enum PlayCopy {
     // MARK: رودررو
 
     static let answerNotSent = "جوابت نرسید؛ دوباره بزن"
+
+    // MARK: فال دونفره
+
+    static let holdNotSent = "نرسید؛ دوباره نگه دار"
+    static func falShare(url: String) -> String { "بیا با هم فال حافظ بگیریم · \(url)" }
+    /// «فال تو و سارا»
+    static func falTitle(with name: String) -> String { "فال تو و \(name)" }
+    static func falWith(_ name: String) -> String { "فال با \(name)" }
     static func duelWaiting(for name: String) -> String { "منتظر \(name)…" }
     static func duelLeft(_ name: String) -> String { "\(name) رفت" }
     static func duelRound(winner: String?, me: String, otherName: String) -> String {

@@ -26,6 +26,8 @@ final class FriendGames {
     private(set) var mineAsked = false
     private(set) var mineLoaded = false
     private(set) var duels: [String: DuelState] = [:]
+    /// The two rings of each فال دونفره that is open on this phone.
+    private(set) var fals: [String: FalPairHold] = [:]
     /// Why a game that is not known could not be read (a game already known keeps showing when a later read fails).
     private(set) var loadFailures: [String: GameLoadFailure] = [:]
     /// Sends a text over the live socket; false when it is not open.
@@ -147,7 +149,43 @@ final class FriendGames {
         }
     }
 
+    // MARK: فال دونفره
+
+    /// Makes a فال دونفره for a friend, or for a link (no friend). The line to show when it failed is the error's.
+    func createFal(with friend: String?) async throws -> FriendGame {
+        let made = try await session.authorized { try await self.session.api.createFalGame(with: friend, token: $0) }
+        store(made.game)
+        return made.game
+    }
+
+    func fal(_ id: String) -> FalPairHold { fals[id] ?? FalPairHold() }
+
+    /// My finger went down or lifted: the ring follows at once and the other player is told (the returned task is that send).
+    /// A press that could not be sent (the socket is not open) is taken back.
+    @discardableResult
+    func holdFal(_ id: String, holding: Bool) -> Task<Void, Never>? {
+        var state = fal(id)
+        let at = now()
+        guard holding ? state.press(at: at) : state.release(at: at) else { return nil }
+        fals[id] = state
+        return Task {
+            let sent = await sendLive?(LiveEvent.falHoldFrame(gameId: id, holding: holding)) ?? false
+            guard !sent, holding, var again = fals[id], again.fingerDown else { return }
+            again.release(at: now())  // the press did not leave the phone: the ring goes back and the finger can try again
+            fals[id] = again
+            toast?(PlayCopy.holdNotSent)
+        }
+    }
+
+    /// A frame of the animation: the rings move on.
+    func advanceFal(_ id: String) {
+        guard var state = fals[id], state.isActive else { return }
+        state.advance(to: now())
+        fals[id] = state
+    }
+
     // MARK: رودررو
+
 
     /// The live state of a duel: what the events have told so far, or a fresh one from the game. A game that is done
     /// (read after a reconnect, or opened from a list) has its end from the game itself.
@@ -177,7 +215,7 @@ final class FriendGames {
     func handle(_ event: LiveEvent) {
         switch event {
         case .gameStarted(let game): touched[game.id] = nextTick()
-        case .gameMove(let id, _, _), .gameTurn(let id, _, _), .gameEnded(let id, _, _, _, _): touched[id] = nextTick()
+        case .gameMove(let id, _, _), .gameTurn(let id, _, _), .gameEnded(let id, _, _, _, _), .falOpened(let id, _): touched[id] = nextTick()
         default: break
         }
         switch event {
@@ -201,6 +239,15 @@ final class FriendGames {
             apply(scores, to: &game)
             games[id] = game
             applyToDuel(event, in: id)
+        case .falHold(let id, let username, let holding):
+            guard username != me else { return }
+            fals[id, default: FalPairHold()].theirHold(holding, at: now())
+        case .falReset(let id):
+            fals[id]?.reset(at: now())
+        case .falOpened(let id, let path):
+            games[id]?.falPath = path
+            games[id]?.status = .done
+            fals[id, default: FalPairHold()].open(path: path)
         case .duelQuestion(let question):
             applyToDuel(event, in: question.gameId)
         case .duelAnswered(let id, _, _), .duelRound(let id, _, _, _, _):
@@ -213,7 +260,7 @@ final class FriendGames {
     }
 
     private func applyToDuel(_ event: LiveEvent, in id: String) {
-        guard var state = duel(id) else { return }
+        guard games[id]?.kind != .fal, var state = duel(id) else { return }
         state.apply(event, now: now())
         duels[id] = state
     }
@@ -238,7 +285,9 @@ final class FriendGames {
             if game.rounds.isEmpty { merged.rounds = old.rounds }
         }
         games[game.id] = merged
-        if let me, game.player(me) != nil, !mineIDs.contains(game.id) { mineIDs.insert(game.id, at: 0) }
+        // A فال دونفره is not one of the games of the بازی tab (the server leaves it out of that list too).
+        if game.kind != .fal, let me, game.player(me) != nil, !mineIDs.contains(game.id) { mineIDs.insert(game.id, at: 0) }
+        if game.kind == .fal, let path = game.falPath { fals[game.id, default: FalPairHold()].open(path: path) }
     }
 
     /// Signed out: nothing of the account stays in memory.
@@ -246,6 +295,7 @@ final class FriendGames {
         games = [:]
         mineIDs = []
         duels = [:]
+        fals = [:]
         mineAsked = false
         mineLoaded = false
     }

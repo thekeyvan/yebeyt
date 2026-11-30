@@ -94,7 +94,8 @@ struct ConversationPage: Equatable, Sendable, Decodable {
 
 /// What a system or game message carries: `{ event, … }`. `divan_add` has the couplet `key`; `game_invite` the game's
 /// `gameId`, `kind` and `code`; `game_ended` the `gameId`, `kind`, `reason` and `by` (the winner's user id, absent for a
-/// draw); `challenge_result` the challenge's `code`, its `game` and the player's `score` and `seconds`.
+/// draw); `challenge_result` the challenge's `code`, its `game` and the player's `score` and `seconds`;
+/// a `fal` message has the result's `gameId` and `path`, `fal_invite` the `gameId` and `code`.
 struct MessagePayload: Equatable, Sendable, Decodable {
     var event: String
     var key: String?
@@ -106,12 +107,14 @@ struct MessagePayload: Equatable, Sendable, Decodable {
     var seconds: Int?
     var reason: String?
     var by: String?
+    /// The ghazal of a `fal` message.
+    var path: String?
 }
 
 /// `Message`.
 struct ChatMessage: Equatable, Identifiable, Sendable, Decodable {
     enum Kind: String, Sendable, Decodable {
-        case text, couplet, system, game
+        case text, couplet, system, game, fal
 
         /// A kind this app does not know is read as a system line, which hides itself when it has no event it knows.
         init(from decoder: any Decoder) throws {
@@ -163,9 +166,9 @@ struct ChatMessage: Equatable, Identifiable, Sendable, Decodable {
     }
 
     /// Counts toward «نخونده», as on the server: anything the other person sent (text, couplet, game), not deleted;
-    /// system lines have no sender and never count.
+    /// system lines have no sender and never count, nor do the فال دونفره's (its invitation and its result).
     var countsAsUnread: Bool {
-        !fromMe && !deleted && kind != .system
+        !fromMe && !deleted && kind != .system && kind != .fal
     }
 }
 

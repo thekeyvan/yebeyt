@@ -4,7 +4,7 @@ import Foundation
 
 /// `PersonShort`: someone as a row shows them. `canPlay` comes with the friends list and search; it is false only for the
 /// demo friend «یه بیت», and a server that doesn't say counts as yes.
-struct PersonShort: Codable, Equatable, Sendable {
+struct PersonShort: Codable, Hashable, Sendable {
     var username: String
     var displayName: String?
     var avatar: AvatarParts?

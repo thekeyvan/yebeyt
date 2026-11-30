@@ -21,7 +21,7 @@ struct DuelQuestion: Equatable, Sendable {
 }
 
 extension LiveEvent {
-    /// The events of games and challenges (`game.*`, `duel.*`, `challenge.result`); nil when it is another event or
+    /// The events of games and challenges (`game.*`, `duel.*`, `fal.*`, `challenge.result`); nil when it is another event or
     /// the fields are not as the contract says.
     static func decodeGame(type: String, data: Data) -> LiveEvent? {
         func read<Frame: Decodable>(_ frame: Frame.Type) -> Frame? { try? JSONDecoder().decode(frame, from: data) }
@@ -72,12 +72,28 @@ extension LiveEvent {
         case "duel.round":
             struct Frame: Decodable { var gameId: String; var round: Int; var winner: String?; var rightOption: Int; var scores: [GameScore] }
             return read(Frame.self).map { .duelRound(gameId: $0.gameId, round: $0.round, winner: $0.winner, rightOption: $0.rightOption, scores: $0.scores) }
+        case "fal.hold":
+            struct Frame: Decodable { var gameId: String; var user: String; var holding: Bool }
+            return read(Frame.self).map { .falHold(gameId: $0.gameId, username: $0.user, holding: $0.holding) }
+        case "fal.reset":
+            struct Frame: Decodable { var gameId: String }
+            return read(Frame.self).map { .falReset(gameId: $0.gameId) }
+        case "fal.opened":
+            struct Frame: Decodable { var gameId: String; var path: String }
+            return read(Frame.self).map { .falOpened(gameId: $0.gameId, path: $0.path) }
         case "challenge.result":
             struct Frame: Decodable { var code: String; var game: ChallengeGame; var result: ChallengeLiveResult }
             return read(Frame.self).map { .challengeResult(code: $0.code, game: $0.game, result: $0.result) }
         default:
             return nil
         }
+    }
+
+    /// The frame a finger going down or lifting is sent as: `{"type":"fal.hold","gameId":…,"holding":true}`.
+    static func falHoldFrame(gameId: String, holding: Bool) -> String {
+        struct Frame: Encodable { var type = "fal.hold"; var gameId: String; var holding: Bool }
+        let data = (try? JSONEncoder().encode(Frame(gameId: gameId, holding: holding))) ?? Data()
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// The frame a player's answer is sent as: `{"type":"duel.answer","gameId":…,"round":…,"option":…}`.

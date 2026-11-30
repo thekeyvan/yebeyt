@@ -25,13 +25,17 @@ enum MessagesStub {
         Person(username: "bardia", name: "بردیا", skin: "peach", hair: "amber", background: "sun", online: "null"),
     ]
 
+    /// The face of a person of the stub as JSON, null for anyone else.
+    static func avatar(_ username: String) -> String {
+        people.first { $0.username == username }.map {
+            #"{"face":"\#($0.skin)","eyes":"round","hair":"\#($0.hair)","mouth":"smile","accessory":"none","background":"\#($0.background)"}"#
+        } ?? "null"
+    }
+
     static func person(_ username: String) -> (name: String, json: String) {
         let known = people.first { $0.username == username }
         let name = known?.name ?? username
-        let avatar = known.map {
-            #"{"face":"\#($0.skin)","eyes":"round","hair":"\#($0.hair)","mouth":"smile","accessory":"none","background":"\#($0.background)"}"#
-        } ?? "null"
-        return (name, #"{"username":"\#(username)","displayName":"\#(name)","avatar":\#(avatar),"online":\#(known?.online ?? "null"),"canPlay":\#(username != "yebeyt")}"#)
+        return (name, #"{"username":"\#(username)","displayName":"\#(name)","avatar":\#(avatar(username)),"online":\#(known?.online ?? "null"),"canPlay":\#(username != "yebeyt")}"#)
     }
 
     static func conversation(_ username: String) -> Conversation {
@@ -103,10 +107,21 @@ enum MessagesStub {
                 message("h2", conversation, mine: true, text: "فردا معما رو با هم حل کنیم؟", at: at(1, 18, 30)),
                 message("h1", conversation, text: "مهسا تو رو به جورچین بیت چالش کشید · yebeyt.com/c/7KQ2", at: at(1, 18, 0)),
             ]
+        case "c-aryan":
+            chat = [
+                message("f1", conversation, kind: "fal", payload: #"{"event":"fal_invite","gameId":"\#(FalStub.inviteID)","code":"F4L2"}"#, at: at(0, 9, 10)),
+                message("x1", conversation, text: "سلام", at: at(0, 9, 9)),
+            ]
         default:
             chat = [message("x1", conversation, text: "سلام", at: at(0, 9, 10))]
         }
-        return #"{"items":[\#(chat.joined(separator: ","))],"nextBefore":null,"otherReadMessageId":\#(otherRead)}"#
+        let fal = FalStub.opened.flatMap { "c-\($0.other)" == conversation ? [falResult($0.gameID, conversation, path: $0.path)] : nil } ?? []
+        return #"{"items":[\#((fal + chat).joined(separator: ","))],"nextBefore":null,"otherReadMessageId":\#(otherRead)}"#
+    }
+
+    /// The message the server writes into the chat when a فال دونفره opens: kind `fal`, no sender.
+    static func falResult(_ gameID: String, _ conversation: String, path: String) -> String {
+        message("fal-\(gameID)", conversation, kind: "fal", payload: #"{"event":"fal","gameId":"\#(gameID)","path":"\#(path)"}"#, at: now)
     }
 
     static var liveMessageFrame: String {

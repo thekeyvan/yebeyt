@@ -92,6 +92,7 @@ private final class DebugLiveSocket: LiveSocket, @unchecked Sendable {
         frames = stream.makeAsyncIterator()
         continuation.yield(#"{"type":"ready"}"#)
         PlayStub.connect { continuation.yield($0) }
+        FalStub.connect { continuation.yield($0) }
         script = PlayLaunchOptions.fromProcess.route == .duel ? DuelScript { continuation.yield($0) } : nil
         if sendsEvents {
             Task {
@@ -103,6 +104,7 @@ private final class DebugLiveSocket: LiveSocket, @unchecked Sendable {
 
     func send(_ text: String) async throws {
         script?.answer(text)
+        FalStub.answer(frame: text)
     }
 
     func receive() async throws -> String {

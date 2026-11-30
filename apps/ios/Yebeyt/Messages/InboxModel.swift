@@ -124,6 +124,12 @@ final class InboxModel {
             case "challenge_result": body = last.fromMe ? "توی چالش بازی کردی" : "توی چالشت بازی کرد"
             default: return ""
             }
+        case (.fal, _):
+            switch last.event {
+            case "fal_invite": body = last.fromMe ? "به فال دونفره دعوتش کردی" : "دعوتت کرد به فال دونفره"
+            case "fal": return "فال دونفره"  // no sender: the same line for both
+            default: return ""
+            }
         case (.system, _):
             switch last.event {
             case "divan_add": body = last.fromMe ? "یه بیت به دیوان مشترک اضافه کردی" : "یه بیت به دیوان مشترک اضافه کرد"
