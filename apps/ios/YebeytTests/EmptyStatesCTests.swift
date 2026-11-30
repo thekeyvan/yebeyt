@@ -68,4 +68,11 @@ struct EmptyStatesCTests {
         app.openInvite()
         #expect(app.selectedTab == .me && app.mePath == [.invite])
     }
+
+    @Test func signingOutPutsAwayTheScreensPushedOnTheMessagesTab() {
+        let app = AppModel(tab: .messages, messagesPath: [.chat("c-sara.ghazal"), .friendRequests])
+        app.signedOut()
+        #expect(app.messagesPath.isEmpty, "a guest sees the tab's own screen, not a chat of the account that left")
+        #expect(app.selectedTab == .messages)
+    }
 }

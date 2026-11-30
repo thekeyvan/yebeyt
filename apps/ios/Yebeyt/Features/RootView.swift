@@ -84,6 +84,7 @@ struct RootView: View {
             if !signedIn {
                 messages.reset()
                 friendGames.reset()
+                model.signedOut()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in stats.refreshToday() }

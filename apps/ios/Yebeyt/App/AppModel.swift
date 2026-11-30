@@ -135,6 +135,11 @@ final class AppModel {
         selectedTab = .home
     }
 
+    /// The account left: what was pushed on the پیام‌ها tab (a chat, a shared divan, the requests) was the account's, so the tab shows its own screen.
+    func signedOut() {
+        messagesPath = []
+    }
+
     /// «دعوت با لینک»: the invite screen on the من tab, whichever tab asked.
     func openInvite() {
         game = nil
