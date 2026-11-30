@@ -63,6 +63,14 @@ export default function Privacy() {
           Accounts made before this stayed private, and nothing they did earlier became public. The app tells them just once that they can make their page public.
         </p>
 
+        <h2>Finding friends from your contacts</h2>
+        <p>
+          If you tap “From contacts” in the app and the phone allows it, the app reads only the email addresses in your contacts (no phone numbers, photos or anything else). Each address is hashed on the phone itself (SHA-256, a one-way fingerprint) and only these hashes reach our server; the addresses and names never leave the phone. The server compares the hashes with the hashes of the emails of accounts and answers only with the accounts it found. What was sent is not stored and not logged, and the app does not keep your contacts anywhere. Nobody in your contacts is emailed: “Invite” only opens the phone’s share sheet, and you choose where it goes. Apple’s relay addresses (Hide My Email) are never matched.
+        </p>
+        <p>
+          You are found this way too unless you switch it off: Me → Settings → Privacy → “با ایمیلم پیدام کنن” (“Let people find me by email”). With it off, nobody who has your email in their contacts sees you. On iOS you can close the contacts access in the phone’s settings at any time.
+        </p>
+
         <h2>Reporting people and messages</h2>
         <p>
           You can block or report anyone. If you report a message, we keep a copy of that message (its kind, text, couplet and note) with the report so we can review it, even if the sender later deletes the message or their account. A report stays after the account of the reporter or the reported person is deleted, but it is no longer linked to that account. Nothing about your connection, such as your IP address, is stored with a report.
