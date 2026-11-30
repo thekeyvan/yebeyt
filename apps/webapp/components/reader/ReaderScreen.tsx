@@ -110,7 +110,8 @@ export function ReaderScreen({ route, modal }: { route: ReaderRoute; modal: bool
           {loaded && reader.mode === "scroll" && <WholePoem reader={reader} settings={settings} />}
           {loaded && reader.mode === "couplet" && <ProgressRail index={reader.index} count={reader.couplets.length} secondary={theme.secondary} track={theme.track} />}
         </div>
-        {reader.player && view && view.state !== "idle" && <PlayerBar player={reader.player} view={view} couplet={reader.actionIndex} />}
+        {/* The fal's whole ghazal has its own bar (`FalListenBar`). */}
+        {initial.highlight === undefined && reader.player && view && view.state !== "idle" && <PlayerBar player={reader.player} view={view} couplet={reader.actionIndex} />}
       </motion.div>
       <TextSheet open={reader.textSheetOpen} onClose={() => reader.setTextSheetOpen(false)} settings={settings} update={update} />
       {loaded && reader.holdIndex !== undefined && <HoldMenu reader={reader} index={reader.holdIndex} settings={settings} onPlay={(index) => start({ kind: "couplet", poem: initial.path, index })} />}

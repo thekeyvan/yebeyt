@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drainSeconds, FalHold, holdSeconds } from "../lib/fal/hold";
-import { FalHistory, historyKey, sampleFalPaths } from "../lib/fal/history";
+import { FalHistory, historyKey, historyLimit, sampleFalPaths } from "../lib/fal/history";
 import { ghazalNumber, makeResult, pickGhazal, shareText } from "../lib/fal/ghazal";
 import { firstSentence, parseReadings } from "../lib/fal/readings";
 import { TehranDay } from "../lib/games/tehranDay";
@@ -95,6 +95,16 @@ describe("FalHistory", () => {
     history.add("/hafez/ghazal/sh2", new TehranDay(20_400));
     history.add("/hafez/ghazal/sh1", new TehranDay(20_400));
     expect(history.snapshot().map((entry) => entry.poemPath)).toEqual(["/hafez/ghazal/sh1", "/hafez/ghazal/sh2"]);
+  });
+
+  it("keeps only the newest hundred", () => {
+    const storage = memory();
+    const history = new FalHistory(storage);
+    for (let number = 0; number < historyLimit + 5; number++) history.add(`/hafez/ghazal/sh${number}`, new TehranDay(20_000 + number));
+    expect(history.snapshot()).toHaveLength(historyLimit);
+    expect(history.snapshot()[0]?.poemPath).toBe(`/hafez/ghazal/sh${historyLimit + 4}`);
+    expect(history.snapshot().at(-1)?.poemPath).toBe("/hafez/ghazal/sh5");
+    expect(new FalHistory(storage).snapshot()).toHaveLength(historyLimit);
   });
 
   it("is kept in the browser, and holds nothing but the day and the poem", () => {

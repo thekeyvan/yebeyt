@@ -14,6 +14,8 @@ struct FalEntry: Codable, Hashable, Identifiable, Sendable {
 @MainActor @Observable
 final class FalHistory {
     static let defaultsKey = "fal.history"
+    /// How many past fals are kept: the newest.
+    static let limit = 100
 
     private(set) var entries: [FalEntry]
     @ObservationIgnored private let defaults: UserDefaults
@@ -27,6 +29,7 @@ final class FalHistory {
     func add(path: String, on day: TehranDay) {
         entries.removeAll { $0.day == day && $0.path == path }
         entries.insert(FalEntry(day: day, path: path), at: 0)
+        entries = Array(entries.prefix(Self.limit))
         save()
     }
 

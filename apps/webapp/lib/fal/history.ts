@@ -7,6 +7,9 @@ export type FalEntry = { date: string; poemPath: string };
 /** Where the history is kept in localStorage. It is device data like the divan on the phone: not synced, not the account's, so signing out leaves it. */
 export const historyKey = "fal.history";
 
+/** How many past fals are kept: the newest. */
+export const historyLimit = 100;
+
 const isEntry = (value: unknown): value is FalEntry => typeof value === "object" && value !== null && typeof (value as FalEntry).date === "string" && typeof (value as FalEntry).poemPath === "string";
 
 function load(storage: KeyValueStorage): readonly FalEntry[] {
@@ -23,7 +26,7 @@ export class FalHistory extends Store<readonly FalEntry[]> {
   /** A fal was taken: it goes first. The same ghazal again on the same day is one entry. */
   add(poemPath: string, day: TehranDay): void {
     const date = day.key;
-    this.save([{ date, poemPath }, ...this.snapshot().filter((entry) => entry.date !== date || entry.poemPath !== poemPath)]);
+    this.save([{ date, poemPath }, ...this.snapshot().filter((entry) => entry.date !== date || entry.poemPath !== poemPath)].slice(0, historyLimit));
   }
 
   /** `sessionStorage.beytSeedFals = "<n>"` in a debug build: `count` past fals on different days ending today, for the tests and screenshots. */

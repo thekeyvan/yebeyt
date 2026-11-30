@@ -13,7 +13,6 @@ struct FalIntroScreen: View {
     /// A ghazal was drawn: its path.
     let opened: (String) -> Void
 
-    private static let ticks = Timer.publish(every: 1.0 / 60, on: .main, in: .common).autoconnect()
     private var shownProgress: Double {
         #if DEBUG
         if let preview = app.falHoldPreview { return preview }
@@ -46,7 +45,13 @@ struct FalIntroScreen: View {
             default: nil
             }
         }
-        .onReceive(Self.ticks) { date in if hold.isActive { hold.advance(to: date) } }
+        // A frame at a time only while a finger is down or the ring drains.
+        .task(id: hold.isActive) {
+            while hold.isActive, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(16))
+                hold.advance(to: .now)
+            }
+        }
         .task(id: hold.isDone) {
             guard hold.isDone else { return }
             await draw()

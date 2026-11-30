@@ -8,6 +8,7 @@ struct FalShareScreen: View {
     @Environment(Library.self) private var library
     @Environment(PoetryStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(Session.self) private var session
     @Environment(\.falReadings) private var readings
     let path: String
     let close: () -> Void
@@ -33,7 +34,7 @@ struct FalShareScreen: View {
             ShareSheet(items: sharing ?? []).presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $choosingFriend) {
-            FalSendSheet(key: ReaderMarks.key(poemPath: path, couplet: 0)) { app.showToast($0) }
+            FalSendSheet(session: session, key: ReaderMarks.key(poemPath: path, couplet: 0)) { app.showToast($0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("falShareScreen")

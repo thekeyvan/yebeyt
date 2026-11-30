@@ -96,6 +96,16 @@ struct FalHistoryTests {
         #expect(history.entries.map(\.path) == ["/hafez/ghazal/sh1", "/hafez/ghazal/sh2"])
     }
 
+    @Test func onlyTheNewestHundredAreKept() {
+        let store = defaults()
+        let history = FalHistory(defaults: store)
+        for number in 0..<(FalHistory.limit + 5) { history.add(path: "/hafez/ghazal/sh\(number)", on: TehranDay(number: 20_000 + number)) }
+        #expect(history.entries.count == FalHistory.limit)
+        #expect(history.entries.first?.path == "/hafez/ghazal/sh\(FalHistory.limit + 4)")
+        #expect(history.entries.last?.path == "/hafez/ghazal/sh5")
+        #expect(FalHistory(defaults: store).entries.count == FalHistory.limit)
+    }
+
     @Test func itIsKeptOnThePhoneAndNothingElseIsStored() throws {
         let store = defaults()
         FalHistory(defaults: store).add(path: "/hafez/ghazal/sh7", on: TehranDay(number: 20_400))
