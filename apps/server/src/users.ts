@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "./db/index.js";
 import { isUniqueViolation } from "./db/index.js";
 import { identities, users } from "./db/schema.js";
+import { emailSha256 } from "./contacts.js";
 import { mergeEmptyAccount } from "./mergeAccounts.js";
 import type { UserView } from "./schemas.js";
 
@@ -104,7 +105,7 @@ export async function upsertUser(
         userId ??= (await tx.insert(users).values({}).returning({ id: users.id }))[0]!.id;
         const [created] = await tx
           .insert(identities)
-          .values({ userId, provider, subject, appleRefreshToken: appleRefreshToken ?? null, email: email?.address ?? null, emailLinkable: email?.linkable ?? false })
+          .values({ userId, provider, subject, appleRefreshToken: appleRefreshToken ?? null, email: email?.address ?? null, emailLinkable: email?.linkable ?? false, emailSha256: emailSha256(email?.address) })
           .returning();
         return created!;
       });
@@ -116,9 +117,11 @@ export async function upsertUser(
   if (!identity) throw new Error("identity vanished");
   const changes: Partial<typeof identities.$inferInsert> = {};
   if (appleRefreshToken && identity.appleRefreshToken !== appleRefreshToken) changes.appleRefreshToken = appleRefreshToken;
-  if (email && (identity.email !== email.address || identity.emailLinkable !== email.linkable)) {
+  const hash = emailSha256(email?.address);
+  if (email && (identity.email !== email.address || identity.emailLinkable !== email.linkable || identity.emailSha256 !== hash)) {
     changes.email = email.address;
     changes.emailLinkable = email.linkable;
+    changes.emailSha256 = hash;
   }
   if (Object.keys(changes).length > 0) await db.update(identities).set(changes).where(eq(identities.id, identity.id));
 

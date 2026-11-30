@@ -757,6 +757,56 @@
           }
         ]
       },
+      "ContactMatches": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactPerson"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ContactPerson": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PersonShort"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "canPlay": {
+                "type": "boolean",
+                "description": "Whether this person can be invited to a game; when false an invitation is skipped as `not_found`, so leave them out of invite pickers."
+              },
+              "friendship": {
+                "$ref": "#/components/schemas/Friendship"
+              },
+              "isFriend": {
+                "type": "boolean"
+              },
+              "visibility": {
+                "$ref": "#/components/schemas/Visibility"
+              },
+              "following": {
+                "type": "boolean",
+                "description": "I follow them."
+              }
+            },
+            "required": [
+              "canPlay",
+              "friendship",
+              "isFriend",
+              "visibility",
+              "following"
+            ]
+          }
+        ]
+      },
       "BlockedPage": {
         "type": "object",
         "properties": {
@@ -5033,6 +5083,97 @@
           },
           "401": {
             "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/contacts": {
+      "post": {
+        "tags": [
+          "friends"
+        ],
+        "summary": "Find people from the emails in my contacts",
+        "description": "The phone sends the SHA-256 of each contact's email (up to 1000 a call, 5 calls an hour per user). The server compares them with the hashes of the verified emails of accounts and answers the people found, never an email. Only accounts with `findableByEmail` on and a username are matched, never me, the house account, anyone blocked either way, or an Apple private relay address (no hash is ever kept for one). Nothing sent is stored or logged.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hashes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "maxItems": 1000,
+                    "description": "SHA-256 of each contact's email as 64 lower-case hex digits: the address trimmed and lower-cased first (dots and plus parts kept)."
+                  }
+                },
+                "required": [
+                  "hashes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The people found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMatches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: a hash that is not 64 lower-case hex digits, or more than 1000.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large: body over 80 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: more than 5 calls in the last hour.",
             "content": {
               "application/json": {
                 "schema": {

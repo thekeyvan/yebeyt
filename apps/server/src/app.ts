@@ -10,6 +10,7 @@ import { newRouter } from "./router.js";
 import { authRoutes } from "./routes/auth.js";
 import { blockRoutes } from "./routes/blocks.js";
 import { challengeRoutes } from "./routes/challenges.js";
+import { contactRoutes } from "./routes/contacts.js";
 import { conversationRoutes } from "./routes/conversations.js";
 import { divanRoutes } from "./routes/divan.js";
 import { feedRoutes } from "./routes/feed.js";
@@ -45,10 +46,10 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   });
 
   // Every JSON body is tiny. Only the admin picture upload (limited in routes/pictures.ts), the divan sync (routes/divan.ts)
-  // and the feedback attachments (routes/feedback.ts) may be larger.
+  // the contacts' hashes (routes/contacts.ts) and the feedback attachments (routes/feedback.ts) may be larger.
   const smallBodies = bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "payload_too_large" as const }, 413) });
   const hasOwnLimit = (path: string) =>
-    path.startsWith("/v1/admin/") || path === "/v1/me/divan" || /^\/v1\/feedback\/[^/]+\/(screenshot|recording)$/.test(path);
+    path.startsWith("/v1/admin/") || path === "/v1/me/divan" || path === "/v1/people/contacts" || /^\/v1\/feedback\/[^/]+\/(screenshot|recording)$/.test(path);
   app.use("*", (c, next) => (hasOwnLimit(c.req.path) ? next() : smallBodies(c, next)));
 
   app.onError((err, c) => {
@@ -89,6 +90,7 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   app.route("/", friendRoutes(deps));
   app.route("/", followRoutes(deps));
   app.route("/", suggestionRoutes(deps));
+  app.route("/", contactRoutes(deps));
   app.route("/", blockRoutes(deps));
   app.route("/", reportRoutes(deps));
   app.route("/", conversationRoutes(deps));

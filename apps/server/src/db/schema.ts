@@ -68,9 +68,11 @@ export const identities = pgTable(
     email: text("email"),
     /** Whether `email` may join accounts: Apple's always; Google's only for @gmail.com or a Workspace domain (`hd`), where Google is the authority for the address. */
     emailLinkable: boolean("email_linkable").notNull().default(false),
+    /** The sha256 (hex) of `email`, trimmed and lower-cased, for finding friends from contacts; null with no email and for Apple's private relay addresses, which are never matched. Contacts sent to the server are compared with it and never stored. */
+    emailSha256: text("email_sha256"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
-  (t) => [unique("identities_provider_subject").on(t.provider, t.subject), index("identities_user").on(t.userId), index("identities_email").on(t.email)],
+  (t) => [unique("identities_provider_subject").on(t.provider, t.subject), index("identities_user").on(t.userId), index("identities_email").on(t.email), index("identities_email_sha256").on(t.emailSha256)],
 );
 
 /** Refresh tokens. Only the sha256 of the token is stored. A family is one sign-in and its rotations. */
