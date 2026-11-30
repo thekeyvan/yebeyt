@@ -379,7 +379,7 @@ export interface paths {
         get?: never;
         /**
          * Set or change the username
-         * @description Free the first time; later changes only 30 days after the last one.
+         * @description Free the first time; later changes only 30 days after the last one. The onboarding choice of the page, `visibility`, may be sent with it (as `PUT /v1/me/visibility`); it is applied even when the username is the same.
          */
         put: {
             parameters: {
@@ -1213,7 +1213,7 @@ export interface paths {
         };
         /**
          * A person's public profile
-         * @description Name, avatar, how many friends they have, whether we are friends or a request is open (`friendship`). Their league tier and points this week are given only to a friend, to themselves and when they allow the global leaderboard.
+         * @description Name, avatar, how many friends they have, whether we are friends or a request is open (`friendship`), whether their page is `public` or `private`, whether I follow them and may, and their badges. Their league tier and points this week are given only to a friend, to themselves and when they allow the global leaderboard. There are no follower counts.
          */
         get: {
             parameters: {
@@ -1608,7 +1608,7 @@ export interface paths {
         post?: never;
         /**
          * Stop being friends
-         * @description Idempotent and silent: they are not told, and either of us may send a new request.
+         * @description Idempotent and silent: they are not told, and either of us may send a new request. Follows between us of a private page go too.
          */
         delete: {
             parameters: {
@@ -1884,7 +1884,7 @@ export interface paths {
         get?: never;
         /**
          * Block someone
-         * @description Idempotent. Removes the friendship and the friend requests between the two. A blocked pair cannot send friend requests, message or share a divan with each other (and cannot invite each other to games), and each is hidden from the other's profile lookup (404) and search. The blocked person is not told.
+         * @description Idempotent. Removes the friendship, the friend requests and the follows (both ways) between the two. A blocked pair cannot send friend requests, message or share a divan with each other (and cannot invite each other to games), and each is hidden from the other's profile lookup (404) and search. The blocked person is not told.
          */
         put: {
             parameters: {
@@ -2275,8 +2275,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What my friends did: the home «دوستات» feed
-         * @description Newest first, 30 a page, from friends only. A friend's likes and reposts are shown only when their `keptVisibility` is `friends` (the switch that also hides their divan). Their solved daily puzzles are shown only when their `dailyVisibility` is `friends`. Taking back a like, or ending the friendship, removes the item.
+         * What my friends and the people I follow did: the home «تازه‌ها» feed
+         * @description Newest first, 30 a page, from friends and from the people I follow. What a person shows is their own choice: likes and reposts by `reactionsVisibility`, solved daily puzzles by `dailyVisibility` (`everyone` counts as `friends` while their page is private, `me` hides it from everyone). Taking back a like, or ending the friendship or the follow, removes the item. On the first page, when fewer than 10 items are from the last 7 days, it adds items of public people I do not follow (the house account «یه بیت» too), never anyone blocked either way, ranked by the reactions their couplet got in the last 48 hours, one person once, after the others, with `suggested: true`.
          */
         get: {
             parameters: {
@@ -4389,6 +4389,11 @@ export interface components {
                 familyName?: string | null;
             } | null;
         };
+        /**
+         * @description Who sees my divan.
+         * @enum {string}
+         */
+        Audience: "everyone" | "friends" | "me";
         Avatar: {
             face: string;
             eyes: string;
@@ -4539,7 +4544,7 @@ export interface components {
         };
         Error: {
             /** @enum {string} */
-            error: "invalid_request" | "bad_timestamp" | "points_too_high" | "username_required" | "messages_closed" | "conflict" | "already_uploaded" | "divan_full" | "invalid_token" | "unauthorized" | "forbidden" | "not_found" | "rate_limited" | "username_taken" | "username_reserved" | "username_too_short" | "username_too_long" | "username_bad_chars" | "username_change_too_soon" | "apple_revoke_failed" | "payload_too_large" | "unsupported_media_type" | "busy" | "upload_timeout" | "internal_error" | "unavailable" | "bad_couplet" | "wrong_letter" | "already_played" | "not_your_turn" | "turn_over" | "game_full" | "game_not_active";
+            error: "invalid_request" | "bad_timestamp" | "points_too_high" | "username_required" | "messages_closed" | "conflict" | "already_uploaded" | "divan_full" | "invalid_token" | "unauthorized" | "forbidden" | "not_found" | "private" | "rate_limited" | "username_taken" | "username_reserved" | "username_too_short" | "username_too_long" | "username_bad_chars" | "username_change_too_soon" | "apple_revoke_failed" | "payload_too_large" | "unsupported_media_type" | "busy" | "upload_timeout" | "internal_error" | "unavailable" | "bad_couplet" | "wrong_letter" | "already_played" | "not_your_turn" | "turn_over" | "game_full" | "game_not_active";
             /**
              * Format: date-time
              * @description With username_change_too_soon: when the next change is allowed.
@@ -4569,6 +4574,8 @@ export interface components {
             tries?: number;
             /** Format: date-time */
             at: string;
+            /** @description True for an item of someone I do not follow, added to fill up a quiet feed (the app tags it «پیشنهاد»). */
+            suggested: boolean;
         };
         FoundPerson: components["schemas"]["PersonShort"] & {
             /** @description Whether this person can be invited to a game; when false an invitation is skipped as `not_found`, so leave them out of invite pickers. */
@@ -4816,10 +4823,11 @@ export interface components {
             url: string;
         }[];
         PrivacyPatch: {
-            /** @enum {string} */
-            keptVisibility?: "friends" | "me";
-            /** @enum {string} */
-            dailyVisibility?: "friends" | "me";
+            keptVisibility?: components["schemas"]["Audience"];
+            reactionsVisibility?: components["schemas"]["Audience"] & unknown;
+            dailyVisibility?: components["schemas"]["Audience"] & unknown;
+            /** @description Whether people who have my email in their contacts may find me. */
+            findableByEmail?: boolean;
             showOnline?: boolean;
             inGlobalLeaderboard?: boolean;
             /** @enum {string} */
@@ -4829,10 +4837,11 @@ export interface components {
             allowReposts?: boolean;
         };
         PrivacySettings: {
-            /** @enum {string} */
-            keptVisibility: "friends" | "me";
-            /** @enum {string} */
-            dailyVisibility: "friends" | "me";
+            keptVisibility: components["schemas"]["Audience"];
+            reactionsVisibility: components["schemas"]["Audience"] & unknown;
+            dailyVisibility: components["schemas"]["Audience"] & unknown;
+            /** @description Whether people who have my email in their contacts may find me. */
+            findableByEmail: boolean;
             showOnline: boolean;
             inGlobalLeaderboard: boolean;
             /** @enum {string} */
@@ -4863,6 +4872,15 @@ export interface components {
             } | null;
             /** @description Only for a friend, for yourself, or someone who allows the global leaderboard; else null. */
             weekPoints: number | null;
+            visibility: components["schemas"]["Visibility"];
+            /** @description I follow them. A friend is in my feed without it. */
+            following: boolean;
+            /** @description I may follow them: not myself, and their page is public (or we are friends). */
+            canFollow: boolean;
+            /** @description I may open their page: it is public, or we are friends, or it is mine. When false the app shows the lock card and «دوستی بخواه»; `badges` is then empty. */
+            canSeeActivity: boolean;
+            /** @description The badge ids they earned that the server can tell (`streak7`, `firstMosh`); empty while `canSeeActivity` is false. */
+            badges: string[];
         };
         ReactionCounts: {
             likes: number;
@@ -4952,6 +4970,7 @@ export interface components {
         SetUsernameRequest: {
             /** @example hafez_fan */
             username: string;
+            visibility?: components["schemas"]["Visibility"];
         };
         SharedDivan: {
             /** Format: uuid */
@@ -5018,6 +5037,7 @@ export interface components {
             providers: ("apple" | "google")[];
             /** @description The verified email Apple or Google gave for this account (the newest sign-in method that has one; Apple's private relay address counts), or null. */
             email: string | null;
+            visibility: components["schemas"]["Visibility"];
             /** @description Whether the person chose to get news and offers by email. Off by default; `PUT /v1/me/news` changes it. */
             newsOptIn: boolean;
         };
@@ -5032,6 +5052,11 @@ export interface components {
         UsernameSuggestions: {
             suggestions: string[];
         };
+        /**
+         * @description `public`: anyone signed in sees the page and may follow. `private`: only friends see it; others may ask to be friends.
+         * @enum {string}
+         */
+        Visibility: "public" | "private";
     };
     responses: never;
     parameters: never;

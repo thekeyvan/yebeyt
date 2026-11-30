@@ -5,7 +5,9 @@ export type Patch = PrivacyPatch;
 /** The defaults are the board's selection (and the server's: `PRIVACY_DEFAULTS` in apps/server/src/routes/privacy.ts). */
 export const defaultPrivacy: PrivacySettings = {
   keptVisibility: "friends",
-  dailyVisibility: "friends",
+  reactionsVisibility: "everyone",
+  dailyVisibility: "everyone",
+  findableByEmail: true,
   showOnline: true,
   inGlobalLeaderboard: false,
   messagesFrom: "friends",

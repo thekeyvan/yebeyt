@@ -5,7 +5,7 @@ import type { FeedItem } from "../lib/friends/models";
 // Friends/Feed/FeedText.swift: the words of a feed item. The day is Tuesday 24 November 2026, 12:00 in Tehran.
 const now = new Date("2026-11-24T08:30:00.000Z");
 const user = { username: "kian_k", displayName: "کیان", avatar: null };
-const item = (extra: Partial<FeedItem>): FeedItem => ({ type: "like", user, at: "2026-11-24T08:00:00.000Z", ...extra });
+const item = (extra: Partial<FeedItem>): FeedItem => ({ type: "like", user, at: "2026-11-24T08:00:00.000Z", suggested: false, ...extra });
 
 describe("the words of a feed item", () => {
   it("says what the friend did", () => {

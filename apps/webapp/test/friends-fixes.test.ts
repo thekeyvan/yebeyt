@@ -8,7 +8,7 @@ import { fakeServer, ok, person } from "./friends";
 // The ports of FriendsFixTests.swift: what comes of blocking, and the feed's counts and pages.
 
 const found = (username: string, friendship: FoundPerson["friendship"]): FoundPerson => ({ ...person(username), friendship, isFriend: friendship === "friends", canPlay: true });
-const entry = (username: string): FeedEntry => ({ id: username, item: { type: "like", user: person(username), key: "/a/b#0", at: "2026-11-24T08:00:00.000Z" } });
+const entry = (username: string): FeedEntry => ({ id: username, item: { type: "like", user: person(username), key: "/a/b#0", at: "2026-11-24T08:00:00.000Z", suggested: false } });
 
 describe("whom I blocked (BlockedPeople)", () => {
   it("a blocked person leaves every loaded list at once", () => {
