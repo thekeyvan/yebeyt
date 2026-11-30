@@ -3,10 +3,10 @@ import { persianNumber } from "../../lib/persian";
 import { ChevronIcon } from "../site/icons";
 import { SectionHead } from "./SectionHead";
 
-export function MostRead({ items, total }: { items: Item[]; total: number }) {
+export function MostRead({ items, total, title = "غزل‌های پرخواننده‌ی حافظ" }: { items: Item[]; total: number; title?: string }) {
   return (
     <section className="s-section s-wrap" aria-labelledby="top-title">
-      <SectionHead id="top-title" title="غزل‌های پرخواننده‌ی حافظ" link={{ href: "/hafez/ghazal", label: `همه‌ی ${persianNumber(total)} غزل` }} />
+      <SectionHead id="top-title" title={title} link={{ href: "/hafez/ghazal", label: `همه‌ی ${persianNumber(total)} غزل` }} />
       <ol className="s-top">
         {items.map(({ number, first, path }) => (
           <li key={path}>

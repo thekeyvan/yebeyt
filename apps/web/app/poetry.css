@@ -704,7 +704,8 @@
   display: block;
   font-family: var(--font-title), sans-serif;
   font-weight: 400;
-  font-size: 24px;
+  font-size: 21px;
+  white-space: nowrap;
 }
 
 .s-side-card small {
@@ -793,7 +794,6 @@
 }
 
 @media (max-width: 1023px) {
-
   .s-phero {
     padding: 28px;
     gap: 24px;

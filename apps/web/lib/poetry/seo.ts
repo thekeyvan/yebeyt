@@ -103,7 +103,7 @@ export const poetDescription = (view: PoetView): string => {
 
 const OPEN_GRAPH = { siteName: BRAND, locale: "fa_IR", type: "website" } as const;
 
-function page(path: string, title: string, description: string, type: "website" | "article" = "website"): Metadata {
+export function page(path: string, title: string, description: string, type: "website" | "article" = "website"): Metadata {
   return { title: { absolute: title }, description, alternates: { canonical: path }, openGraph: { ...OPEN_GRAPH, type, title, description, url: path } };
 }
 
