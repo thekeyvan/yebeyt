@@ -66,7 +66,9 @@ test("the whole ghazal marks the fal's couplet and the recitation starts from it
   await openFal(page);
   await takeFal(page);
   await page.getByTestId("fal-listen").click();
-  await expect(page).toHaveURL(/\/poem\/hafez\/ghazal\/sh255\?c=0&mode=scroll&fal=0&listen=1/);
+  // The address keeps the fal's couplet but not «listen», so a reload does not start the audio by itself.
+  await expect(page).toHaveURL(/\/poem\/hafez\/ghazal\/sh255\?c=0&mode=scroll&fal=0$/);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __audio?: unknown }).__audio !== undefined), { message: "the recitation started by itself" }).toBe(true);
   await expect(page.getByTestId("reader-title")).toHaveText("کل غزل");
   await expect(page.getByTestId("reader-subtitle")).toHaveText("حافظ · غزل ۲۵۵ · فال تو");
   await expect(page.getByTestId("reader").getByText("بیتِ فالت", { exact: true })).toBeVisible();
