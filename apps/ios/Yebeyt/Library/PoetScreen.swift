@@ -20,7 +20,7 @@ struct PoetScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 hero
-                chips
+                PoetBooks(poet: poet)
                 if deck.hasRound(of: poet.slug) { gameCard }
                 if let top, !top.poems.isEmpty { topCard(top) }
             }
@@ -116,54 +116,6 @@ struct PoetScreen: View {
                 .allowsHitTesting(false)
         }
         .padding(.top, 8)
-    }
-
-    // MARK: Books and sections
-
-    private struct Chip: Identifiable {
-        var id: String
-        var title: String
-        var destination: Destination
-    }
-
-    /// The poet's books, or when there is only one, its sections.
-    private var chipItems: [Chip] {
-        let books = library.books(of: poet.slug)
-        if let only = books.first, books.count == 1 {
-            if let sections = only.sections, sections.count > 1 {
-                return sections.map { Chip(id: "\($0.id)", title: $0.title, destination: .section(book: only.id, section: $0.id)) }
-            }
-        }
-        return books.map { Chip(id: "\($0.id)", title: $0.title, destination: .book($0.id)) }
-    }
-
-    private var chips: some View {
-        let items = chipItems
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { ForEach(items) { chip($0).frame(maxWidth: .infinity) } }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) { ForEach(items) { chip($0) } }.padding(.horizontal, 18).padding(.vertical, 4)
-            }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -18)
-        }
-    }
-
-    private func chip(_ item: Chip) -> some View {
-        NavigationLink(value: item.destination) {
-            Text(item.title)
-                .font(.ui(13, weight: .bold))
-                .foregroundStyle(Tokens.Colors.ink)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background {
-                    RoundedRectangle(cornerRadius: 16).fill(Tokens.Colors.white).shadow(color: Tokens.Colors.ink.opacity(0.10), radius: 4, x: 0, y: 2)
-                }
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: The game card

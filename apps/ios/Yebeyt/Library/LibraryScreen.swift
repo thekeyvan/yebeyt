@@ -6,12 +6,15 @@ struct LibraryScreen: View {
     @Environment(ReadingProgress.self) private var progress
     @Environment(AppModel.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
+    /// A poet's slug when the screen shows only their books.
+    var poet: String?
     @State private var type: BookType?
     @State private var query = ""
 
     private var shown: [LibraryBook] {
         library.books.filter { book in
-            (type == nil || book.type == type)
+            (poet == nil || book.poet == poet)
+                && (type == nil || book.type == type)
                 && (TextNormalizer.normalize(query).isEmpty || TextNormalizer.contains(book.title, query: query)
                     || library.poet(of: book).map { TextNormalizer.contains($0.name, query: query) } == true)
         }
@@ -21,7 +24,7 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 SearchBox(text: $query, placeholder: "کتاب یا شاعر…")
-                if let last = progress.last, let book = library.book(containing: last.path) {
+                if poet == nil, let last = progress.last, let book = library.book(containing: last.path) {
                     ContinueCard(book: book, last: last)
                 }
                 chips
@@ -44,7 +47,7 @@ struct LibraryScreen: View {
         .stickyHeader {
             ScreenHeader(
                 title: "کتابخونه",
-                subtitle: "\(PersianDigits.string(library.books.count)) کتاب از \(PersianDigits.string(library.poetCount)) شاعر"
+                subtitle: subtitle
             )
         }
         .dismissesKeyboard()
@@ -55,6 +58,13 @@ struct LibraryScreen: View {
             query = app.libraryStart
             app.libraryStart = ""  // only the first opening starts with text
         }
+    }
+
+    private var subtitle: String {
+        if let poet, let name = library.poet(slug: poet)?.name {
+            return "\(PersianDigits.string(library.books(of: poet).count)) کتاب از \(name)"
+        }
+        return "\(PersianDigits.string(library.books.count)) کتاب از \(PersianDigits.string(library.poetCount)) شاعر"
     }
 
     private var none: some View {

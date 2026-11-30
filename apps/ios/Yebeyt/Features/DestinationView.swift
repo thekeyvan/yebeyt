@@ -9,6 +9,8 @@ struct DestinationView: View {
         switch destination {
         case .library:
             LibraryScreen()
+        case .poetBooks(let slug):
+            LibraryScreen(poet: slug)
         case .book(let id):
             if let book = library.book(id: id) { BookScreen(book: book) } else { NotFoundScreen() }
         case .section(let bookId, let sectionId):

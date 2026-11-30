@@ -58,6 +58,17 @@ enum BookType: String, Decodable, CaseIterable, Sendable {
         case .modern: "معاصر"
         }
     }
+
+    /// What one book of this type is, under its cover on the poet page.
+    var kind: String {
+        switch self {
+        case .divan: "دیوان"
+        case .masnavi: "مثنوی"
+        case .robai: "رباعی"
+        case .prose: "نثر"
+        case .modern: "معاصر"
+        }
+    }
 }
 
 /// A category inside a book (غزلیات, or a part of the Shahnameh), with every poem below it counted.

@@ -56,7 +56,7 @@ enum ScreenName: String, Sendable, CaseIterable {
 
     init(_ destination: Destination) {
         switch destination {
-        case .library: self = .library
+        case .library, .poetBooks: self = .library
         case .book: self = .book
         case .section: self = .section
         case .poet: self = .poet

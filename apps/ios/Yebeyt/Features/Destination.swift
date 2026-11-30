@@ -3,6 +3,8 @@ import Foundation
 /// A screen pushed on a tab's navigation stack.
 enum Destination: Hashable, Sendable {
     case library
+    /// The library with only one poet's books (the poet page's «همه»), by slug.
+    case poetBooks(String)
     /// A library book, by its category id.
     case book(Int)
     case section(book: Int, section: Int)
