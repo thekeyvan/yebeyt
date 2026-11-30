@@ -195,7 +195,7 @@ result("FalPairResult.dc.html", "فال تو و سارا", "امروز · ۷ آ�
 
 # ---------------- 9 my fals ----------------
 HIST = [("امروز", "یوسف گم گشته بازآید به کنعان غم مخور", "غزل ۲۵۵", ""), ("۳ آذر", "دوش دیدم که ملائک در میخانه زدند", "غزل ۱۸۴", "با سارا"),
-        ("۲۹ آبان", "صبا به لطف بگو آن غزال رعنا را", "غزل ۴", ""), ("۲۰ آبان", "روز وصل دوستداران یاد باد", "غزل ۱۰۴", "")]
+        ("۲۹ آبان", "صبا به لطف بگو آن غزال رعنا را", "غزل ۴", ""), ("۲۰ آبان", "روز وصل دوستداران یاد باد", "غزل ۱۰۳", "")]
 def h_row(d, m, g, w):
     chip = f'<span style="background: #FFE3EE; color: {MAGENTA}; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700;">{w}</span>' if w else ""
     return (f'<a href="FalResult.dc.html" style="text-decoration: none; color: {INK}; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 20px; padding: 14px; box-shadow: 0 2px 8px rgba(20,17,43,0.06);">'

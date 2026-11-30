@@ -15,7 +15,7 @@ Run each script with the `project` folder as its only argument, in this order. L
 cd design/canvas
 for g in gen_explore gen_calm gen_home gen_player gen_fonts gen_v11 gen_map gen_divan; do python3 -I $g.py project; done
 cp Explore_before_names.html project/Explore.dc.html
-for g in gen_names gen_shared gen_library gen_games gen_invite gen_play gen_icons gen_onboard gen_links gen_poetbooks apply_fonts gen_v12 gen_feedback gen_fal gen_empty gen_social; do python3 -I $g.py project; done
+for g in gen_names gen_shared gen_library gen_games gen_invite gen_play gen_icons gen_onboard gen_links gen_poetbooks apply_fonts gen_v12 gen_feedback gen_fal gen_empty gen_social gen_site; do python3 -I $g.py project; done
 ```
 
 | Script | What it makes |
@@ -39,6 +39,7 @@ for g in gen_names gen_shared gen_library gen_games gen_invite gen_play gen_icon
 | `gen_fal` | فال حافظ: make a wish and hold, the opening, the result with what Hafez says, the whole ghazal, the share card, a fal with a friend, past fals |
 | `gen_empty` | Every empty state (first time, nothing found, done for today, offline or failed, guest, loading) and the rules board; `emptyart.py` holds the sticker illustrations both use |
 | `gen_social` | Public and private profiles (onboarding choice, someone's public or private page, privacy), finding friends: the people screen and contacts by email |
+| `gen_site` | The public website yebeyt.com (row ۱۴): home, a poet, a poem, the fal and the games, desktop and phone, and the SEO rules. The phones in its pictures are the app's own boards, drawn in |
 
 ## Previewing a board without the canvas
 

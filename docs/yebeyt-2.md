@@ -27,6 +27,7 @@ It is a new app built from scratch, in a monorepo (layout in `AGENTS.md`). Nothi
 | ۱۱ | حالت‌های خالی: دوستا، پیام‌ها و من | `EmptyPeopleNone` · `EmptyRequests` · `EmptyFriends` · `EmptyInbox` · `EmptyInboxGuest` · `EmptyChatNew` · `EmptySharedDivan` · `EmptyPickerSheet` · `EmptyDivan` · `EmptyDivanNone` · `EmptyDivanOffline` · `EmptyProfileGuest` · `EmptyInviteNoName` · `EmptyFalHistory` |
 | ۱۲ | فال حافظ | `FalIntro` · `FalOpening` · `FalResult` · `FalGhazal` · `FalShare` · `FalFriend` · `FalPair` · `FalPairResult` · `FalHistory` |
 | ۱۳ | صفحه‌ی عمومی و پیدا کردن دوست | `OnbVisibility` · `PersonPublic` · `PersonPrivate` · `PrivacyVisibility` · `PeopleStart` · `ContactsAsk` · `ContactsFound` · `ContactsNone` |
+| ۱۴ | وبسایت yebeyt.com | `SiteHome` · `SiteHomeM` · `SitePoet` · `SitePoem` · `SitePoemM` · `SiteFal` · `SiteFalM` · `SiteGames` · `SiteSEO` |
 
 Boards on the second canvas page (`Main`, `Games`, `GamesA`–`GamesD`, `Jigsaw`, `Leaderboard`, `Circle`, `Player`, `PoemFonts`) are old explorations. Don't build from them.
 
@@ -257,7 +258,18 @@ Signing in with Apple and with Google using the same email gives one account, on
 - **News by email is opt-in, off by default** (`users.news_opt_in_at`, null is no; `GET /v1/me` has `newsOptIn`, `PUT /v1/me/news` with `{ optIn }` changes it). The switch «خبرهای یه بیت رو برام ایمیل کن» is in settings, on iOS and on the web (built in a follow-up slice). Every such email has a way to stop it. Mail about the account itself needs no opt-in. Before any email is sent, `yebeyt.com` and `hello@yebeyt.com` must be registered at Apple (owner-todo §4), or relay addresses get nothing.
 - The email and the choice go when the account is deleted. The privacy policy (both languages) says what is kept and why.
 
+## The public website (owner, 30 Nov: «باید یه صفحه‌ی پابلیک هم داشته باشیم که بشه روش سئو کرد … ازونجا باید بشه اپ رو از استورها دانلود کرد یا اینکه توی وب بازی کرد»)
+
+- yebeyt.com becomes a real site that search engines index, in the app's sticker style. Its pages: the home, a page for each poet, a page for each poem (text, meaning of each couplet, recitation), the fal played on the page, and the games.
+- Every page has two ways forward: install the app (App Store; Android «به‌زودی») or play on the web (app.yebeyt.com).
+- app.yebeyt.com stays the app on the web. Its reader and library pages point their canonical at the yebeyt.com page for the same poem, and its personal pages are kept out of search.
+- Poem pages add what Ganjoor doesn't have (our introductions, «حافظ چی می‌گه؟», the game for the poem, related poems) and always say the text and recitations come from Ganjoor. Meanings Ganjoor marks as written by AI keep that label.
+- The fal on the site keeps nothing; the history and the fal with a friend stay in the app.
+- What to build, slice by slice: [build-list-website-2026-11-30.md](build-list-website-2026-11-30.md).
+
 ## Still open (ask the user)
+
+- Website: should it measure visits (only with a cookie-free tool that stores no IP), and who writes our short poet introductions.
 
 - Public profiles: should any follower count ever show?
 - The fal's reading text («حافظ چی می‌گه؟»): who writes the 495 short readings.

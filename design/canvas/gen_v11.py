@@ -143,12 +143,18 @@ FLOWS = [
         ("PrivacyVisibility.dc.html", "حریم خصوصی: کی چی ببینه"), ("PeopleStart.dc.html", "پیدا کردن دوست"), ("ContactsAsk.dc.html", "مخاطبات: قبل از اجازه"),
         ("ContactsFound.dc.html", "مخاطبات: کیا اینجان"), ("ContactsNone.dc.html", "مخاطبات: هیچ‌کس هنوز نیومده")]),
 ]
+SITE = ("FlowSite.dc.html", "۱۴", "وبسایت yebeyt.com", "#14112B", "#FFFFFF", [  # boards of their own sizes: (file, title, w, h)
+    ("SiteHome.dc.html", "صفحه‌ی اصلی", 1440, 4560), ("SiteHomeM.dc.html", "صفحه‌ی اصلی، گوشی", 390, 4060),
+    ("SitePoet.dc.html", "صفحه‌ی شاعر: حافظ", 1440, 3030), ("SitePoem.dc.html", "صفحه‌ی شعر: غزل ۳ حافظ", 1440, 3000),
+    ("SitePoemM.dc.html", "صفحه‌ی شعر، گوشی", 390, 2600), ("SiteFal.dc.html", "فال حافظ", 1440, 3180),
+    ("SiteFalM.dc.html", "فال حافظ، جواب روی گوشی", 390, 2120), ("SiteGames.dc.html", "بازی‌ها", 1440, 2780),
+    ("SiteSEO.dc.html", "قاعده‌های سئو", 1280, 1460)])
 REFERENCE = [  # row ۰: the wide reference boards
     ("StickerSystem.dc.html", 880, "زبان طراحی استیکری"), ("Map.dc.html", 880, "نقشه‌ی اپ"), ("Poets.dc.html", 880, "چهره‌ی شاعرها"),
     ("GameIcons.dc.html", 844, "آیکن بازی‌ها"), ("GamesCatalog.dc.html", 844, "همه‌ی بازی‌ها"),
     ("EmptyRules.dc.html", 880, "حالت‌های خالی: قاعده‌ها"),
 ]
-SECTIONS = [(h, n, t, bg, fg, [pt for _, pt in pages]) for h, n, t, bg, fg, pages in FLOWS]
+SECTIONS = [(h, n, t, bg, fg, [pt for _, pt in pages]) for h, n, t, bg, fg, pages in FLOWS] + [SITE[:5] + ([t for _, t, _, _ in SITE[5]],)]
 def fa(n):
     return "".join("۰۱۲۳۴۵۶۷۸۹"[int(d)] for d in str(n))
 def section_board(num, title, bg, fg, items):
@@ -186,6 +192,13 @@ for header, num, title, bg, fg, pages in FLOWS:
     for i, (k, t) in enumerate(pages, start=1):
         layout.append((k, R - PH - i * PITCH, y, PH, 844, f"{num}-{fa(i)} · {t}"))
     y += 844 + ROW_GAP
+header, num, title, bg, fg, boards = SITE
+layout.append((header, R - PH, y, PH, 844, f"{num} · {title}"))
+x = R - PH - 80
+for i, (k, t, w, h) in enumerate(boards, start=1):
+    x -= w
+    layout.append((k, x, y, w, h, f"{num}-{fa(i)} · {t}"))
+    x -= 80
 
 sticker_order = []
 for k, x, y, w, h, t in layout:
