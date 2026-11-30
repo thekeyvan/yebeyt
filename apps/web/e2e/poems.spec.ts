@@ -104,6 +104,17 @@ test.describe("the pages", () => {
     }
   });
 
+  test("on a phone the side cards are short bars as wide as the page", async ({ page }) => {
+    test.skip(!phone(page), "the bars are for phones");
+    await page.goto("/hafez/ghazal/sh3");
+    const width = await page.locator(".s-poem-grid").evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight));
+    for (const selector of [".s-side-fire", ".s-side-amber", ".s-side-app"]) {
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(box.width, selector).toBeGreaterThanOrEqual(width * 0.9);
+      expect(box.height, selector).toBeLessThan(selector === ".s-side-app" ? 200 : 140);
+    }
+  });
+
   test("the poem column lines up with the breadcrumbs and the related list", async ({ page }) => {
     test.skip(phone(page), "measured on a desktop");
     await page.goto("/hafez/ghazal/sh3");

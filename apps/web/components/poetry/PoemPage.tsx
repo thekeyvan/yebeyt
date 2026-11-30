@@ -88,7 +88,7 @@ export function PoemPage({ view }: { view: PoemView }) {
           {poet.slug === "hafez" && (
             <a className="s-side-card s-side-amber" href="/fal">
               <span className="s-side-fal" aria-hidden="true">
-                فال
+                <Nabat />
               </span>
               <span>
                 <b>فال حافظ بگیر</b>
@@ -115,6 +115,26 @@ export function PoemPage({ view }: { view: PoemView }) {
         </section>
       )}
     </Frame>
+  );
+}
+
+/** شاخ نبات, the fal's candy stick (design/canvas/emptyart.py `nabat`): a brown stick with crystals of rock candy round it. */
+function Nabat() {
+  const crystals = [
+    [22, 9, 11, 30, "#FFD36B"],
+    [34, 13, 12, 55, "#F7B731"],
+    [20, 23, 13, 40, "#FFE49A"],
+    [35, 28, 11, 65, "#E89B0B"],
+    [24, 38, 12, 25, "#FFC94A"],
+    [35, 43, 10, 50, "#FFD36B"],
+  ] as const;
+  return (
+    <svg width="34" height="46" viewBox="12 2 36 56" aria-hidden="true">
+      <rect x="28" y="4" width="4" height="52" rx="2" fill="#B9803A" />
+      {crystals.map(([x, y, size, turn, fill]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={size} height={size} rx="3" fill={fill} transform={`rotate(${turn} ${x + size / 2} ${y + size / 2})`} />
+      ))}
+    </svg>
   );
 }
 

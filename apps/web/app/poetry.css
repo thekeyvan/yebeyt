@@ -861,6 +861,26 @@
     display: contents;
   }
 
+  /* The cards are bars as wide as the page (the 1259 px rule gave them a 260 px basis, which in a column is a height). */
+  .s-poem-side > * {
+    flex: none;
+    align-self: stretch;
+  }
+
+  .s-side-card {
+    padding: 14px 16px;
+  }
+
+  .s-side-card b {
+    font-size: 22px;
+  }
+
+  .s-side-card .s-gameicon,
+  .s-side-fal {
+    width: 52px;
+    height: 52px;
+  }
+
   .s-couplets {
     padding: 4px 16px;
     position: relative;
@@ -961,6 +981,7 @@
 
   .s-pager {
     flex-direction: column;
+    align-self: stretch;
   }
 
   .s-summary {
