@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { identities } from "../src/db/schema.js";
+import { identities, users } from "../src/db/schema.js";
 import { NONCE, makeHarness, type Harness } from "./helpers.js";
 
 let h: Harness;
@@ -30,7 +30,7 @@ const found = async (u: User, emails: string[]) => {
 const names = (items: Person[]) => items.map((p) => p.username).sort();
 
 describe("POST /v1/people/contacts", () => {
-  it("needs a sign-in and a username", async () => {
+  it("needs a sign-in", async () => {
     expect((await h.request("/v1/people/contacts", { method: "POST", json: { hashes: [] } })).status).toBe(401);
   });
 
@@ -86,7 +86,7 @@ describe("POST /v1/people/contacts", () => {
     expect(row!.email).toBe(relay);
     expect(row!.emailSha256).toBeNull();
     expect(await found(me, [relay])).toEqual([]);
-    // Even a hash planted by hand is not served once the address is a relay one: the hash column is the only door.
+    // A normal address keeps its hash; only the null hash keeps a relay address out.
     const [plain] = await h.db.select().from(identities).where(eq(identities.userId, me.id));
     expect(plain!.emailSha256).toBe(sha("me@gmail.com"));
   });
@@ -111,6 +111,9 @@ describe("POST /v1/people/contacts", () => {
 
   it("leaves out the house account and people with no username", async () => {
     const me = await withEmail("mina", "me@gmail.com");
+    const [house] = await h.db.select({ id: users.id }).from(users).where(eq(users.isHouse, true));
+    await h.db.insert(identities).values({ userId: house!.id, provider: "google", subject: "house-id", email: "house@gmail.com", emailSha256: sha("house@gmail.com") });
+    expect(await found(me, ["house@gmail.com"])).toEqual([]);
     const res = await h.request("/v1/auth/google", { method: "POST", json: { idToken: await h.googleToken("g-nameless", {}, { email: "nameless@gmail.com", email_verified: true }) } });
     expect(res.status).toBe(200);
     expect(await found(me, ["nameless@gmail.com"])).toEqual([]);
@@ -127,6 +130,14 @@ describe("POST /v1/people/contacts", () => {
     expect((await send(me, "nope")).status).toBe(400);
     expect((await h.request("/v1/people/contacts", { method: "POST", token: me.token, json: { hashes: [], extra: 1 } })).status).toBe(400);
     expect(await found(me, [])).toEqual([]);
+  });
+
+  it("answers 413 for a body over 80 KB, and that does not use up the 5 calls", async () => {
+    const me = await withEmail("mina", "me@gmail.com");
+    const res = await h.request("/v1/people/contacts", { method: "POST", token: me.token, json: { hashes: [sha("a")], pad: "x".repeat(81 * 1024) } });
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "payload_too_large" });
+    for (let i = 0; i < 5; i++) expect((await send(me, [])).status).toBe(200);
   });
 
   it("allows 5 calls an hour per user, then 429 until the hour is over; a rejected body does not count", async () => {
