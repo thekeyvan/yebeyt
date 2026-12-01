@@ -121,8 +121,11 @@ struct YebeytApp: App {
         _divanSync = State(initialValue: DivanSync(marks: marks, session: accounts.session))
         let reactions = ReactionsSync(marks: marks, session: accounts.session)
         _reactionsSync = State(initialValue: reactions)
-        accounts.account.onSwitched = { old, new in reactions.transfer(from: old, to: new) }
         let scores = ScoreSync(session: accounts.session)
+        accounts.account.onSwitched = { old, new in
+            reactions.transfer(from: old, to: new)
+            scores.transfer(from: old, to: new)
+        }
         let myStats = MyStats(local: stats, session: accounts.session)
         scores.didSend = { Task { await myStats.refresh() } }
         stats.finishedRoundHandler = { kind, points in

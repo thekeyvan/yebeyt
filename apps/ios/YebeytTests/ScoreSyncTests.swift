@@ -18,6 +18,27 @@ struct ScoreSyncTests {
         #expect(ScoreGame.match.clipped(-3) == 0)
     }
 
+    @Test func aSwitchToAnotherAccountKeepsTheQueuedRoundsAndSendsThemToTheNewOne() async throws {
+        let env = SignedInStub { _ in .offline }
+        defer { env.cleanUp() }
+        func user(_ id: String) -> APIUser {
+            APIUser(id: id, username: "x", displayName: nil, usernameChangedAt: nil, createdAt: "2026-11-23T08:00:00.000Z", providers: [.google])
+        }
+        env.session.apply(APISession(accessToken: "a0", refreshToken: "r0", user: user("old-id")))
+        let scores = sync(env)
+        scores.report(.poet, points: 200)
+        await scores.flush()
+        #expect(scores.hasUnsent)  // the network was down
+        env.session.apply(APISession(accessToken: "a-new", refreshToken: "r-new", user: user("new-id")))
+        scores.transfer(from: "old-id", to: "new-id")
+        env.respond { _ in .json(200, "{}") }
+        await scores.flush()
+        #expect(!scores.hasUnsent)
+        let call = try #require(env.stub.requests(to: "/v1/scores").last)
+        #expect(call.authorization == "Bearer a-new")
+        #expect(call.json["points"] as? Int == 200)
+    }
+
     @Test func aFinishedRoundIsSentWithItsOwnRoundId() async throws {
         let env = SignedInStub()
         defer { env.cleanUp() }

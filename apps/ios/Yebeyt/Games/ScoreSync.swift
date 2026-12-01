@@ -54,6 +54,16 @@ final class ScoreSync {
         if solved { report(.daily, points: points) }
     }
 
+    /// The account was merged into another (a link that switched accounts): what waits is the other's now, so the next flush sends it.
+    func transfer(from old: String, to new: String) {
+        queue = queue.map { entry in
+            var entry = entry
+            if entry.userId == old { entry.userId = new }
+            return entry
+        }
+        save()
+    }
+
     /// Forgets what is waiting (the account is gone from this phone).
     func clear() {
         queue = []
