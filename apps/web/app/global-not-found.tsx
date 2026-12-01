@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "../components/site/Analytics";
 import { FontPreloads } from "../components/site/FontPreloads";
 import { NotFound } from "../components/poetry/NotFound";
 import "./tokens.css";
@@ -18,6 +19,7 @@ export default function GlobalNotFound() {
       <body>
         <FontPreloads />
         <NotFound />
+        <Analytics />
       </body>
     </html>
   );

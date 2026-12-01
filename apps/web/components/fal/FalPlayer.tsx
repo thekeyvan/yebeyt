@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FalEntry } from "../../lib/fal/entry";
 import { FAL_WISH } from "../../lib/fal/copy";
 import { pickGhazal } from "../../lib/fal/pick";
+import { track } from "../../lib/stats/track";
 import { persianNumber } from "../../lib/persian";
 import { HistoryCard } from "./HistoryCard";
 import { FalResult } from "./FalResult";
@@ -33,7 +34,9 @@ export function FalPlayer({ count, storeId }: { count: number; storeId: string }
     try {
       const response = await fetch(`/api/fal/${pickGhazal(count)}`);
       if (!response.ok) throw new Error(String(response.status));
-      setState({ phase: "result", entry: (await response.json()) as FalEntry });
+      const entry = (await response.json()) as FalEntry;
+      setState({ phase: "result", entry });
+      track("fal-done");
     } catch {
       setState({ phase: "error" });
     }

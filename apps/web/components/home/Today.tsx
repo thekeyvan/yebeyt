@@ -27,7 +27,7 @@ export function Today({ couplet, poet, dateLine }: { couplet: DeckCouplet; poet:
           <a className="s-act s-act-lapis" href={couplet.poem}>
             {/(^|\/)ghazal/.test(couplet.poem) ? "کل غزل" : "کل شعر"}
           </a>
-          <a className="s-act s-act-fire" href={game}>
+          <a className="s-act s-act-fire" href={game} data-umami-event="web-play">
             بازی با این بیت
           </a>
           {couplet.meaning && (

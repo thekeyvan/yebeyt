@@ -9,6 +9,8 @@ import { Footer } from "../components/site/Footer";
 import { Qr, qrPath } from "../components/site/Qr";
 import { SoonLine } from "../components/site/SoonLine";
 import { StoreButton } from "../components/site/StoreButton";
+import { WebButton } from "../components/site/WebButton";
+import { GameGrid } from "../components/games/GameGrid";
 import { readData } from "../lib/data";
 import { SEO_DESCRIPTION, SEO_TITLE, faqItems } from "../lib/home/copy";
 import { FOOTER_POETS, FOOTER_READ } from "../lib/home/footer";
@@ -225,5 +227,14 @@ describe("the footer", () => {
     for (const name of ["فروغ", "سهراب", "نیما"]) expect(markup).not.toContain(name);
     expect(markup).toContain("© ۱۴۰۵ یه بیت");
     expect(markup).toContain('href="https://ganjoor.net"');
+  });
+});
+
+describe("the counted buttons", () => {
+  it("name their event and carry no data", () => {
+    expect(html(<StoreButton storeId="6837700208" />)).toContain('data-umami-event="store"');
+    expect(html(<WebButton href="https://app.yebeyt.com" />)).toContain('data-umami-event="web-play"');
+    expect(html(<WebButton href="https://app.yebeyt.com" />)).not.toMatch(/data-umami-event-/);
+    expect(html(<GameGrid />).match(/data-umami-event="web-play"/g)).toHaveLength(GAMES.length);
   });
 });

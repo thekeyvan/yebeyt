@@ -79,7 +79,7 @@ export function PoemPage({ view }: { view: PoemView }) {
               </WebButton>
             </div>
           </div>
-          <a className="s-side-card s-side-fire" href={`${WEBAPP_URL}/games/jigsaw?poem=${poem.path}`}>
+          <a className="s-side-card s-side-fire" href={`${WEBAPP_URL}/games/jigsaw?poem=${poem.path}`} data-umami-event="web-play">
             <GameIcon game="jigsaw" />
             <span>
               <b>{`بازی با این ${view.genre}`}</b>

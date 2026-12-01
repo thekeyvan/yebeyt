@@ -8,7 +8,7 @@ export function GameGrid() {
     <ul className="s-gamegrid">
       {GAMES.map(({ key, name, line, path, friends }) => (
         <li key={key}>
-          <a className="s-card s-gcard" href={webApp(path)}>
+          <a className="s-card s-gcard" href={webApp(path)} data-umami-event="web-play">
             <GameIcon game={key} />
             <span className="s-game-text">
               <h3>{name}</h3>

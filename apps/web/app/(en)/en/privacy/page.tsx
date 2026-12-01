@@ -12,7 +12,7 @@ export default function Privacy() {
       <DraftNote />
       <DocPage lang="en" doc="privacy">
         <h1>Privacy Policy</h1>
-        <p className="muted">Last updated: 30 November 2026</p>
+        <p className="muted">Last updated: 1 December 2026</p>
         <p>yebeyt is for reading poetry and playing with couplets, not for collecting data. This page explains what we store, where and why.</p>
 
         <h2>Without an account</h2>
@@ -90,7 +90,12 @@ export default function Privacy() {
         </ul>
 
         <h2>Ads and tracking</h2>
-        <p>There are no ads and we use no tracking or analytics tools, neither in the app nor on this website. This website sets no cookies.</p>
+        <p>There are no ads, and we do not track people or analyse their behaviour, in the app or on this website. The only thing counted is visits to this website (described below). This website sets no cookies.</p>
+
+        <h2>Site visit counts</h2>
+        <p>
+          To know which pages get read, we count visits to yebeyt.com: no cookies, no stored IP addresses and no personal data. The counting is done by Umami, which is installed on our own server, so nobody else sees the numbers. Only this is counted: which page was viewed, which site you came from (the site&apos;s name only), your browser, device type and language, and whether the App Store button, «Play on the web» or «Send the card» was pressed or a fal was opened. If «Do Not Track» is on in your browser, nothing is counted.
+        </p>
 
         <h2>IP addresses and logs</h2>
         <p>For every request our server logs only the method, the route, the status and the time; no IP address, no username, no content. An IP address is never stored with a report or with feedback. Our host (Railway) itself sees the visitor&apos;s IP address and browser in its own request logs for a short time, as part of running the network.</p>

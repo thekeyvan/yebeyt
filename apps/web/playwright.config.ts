@@ -14,6 +14,8 @@ const sizes = [
 
 export default defineConfig({
   testDir: "e2e",
+  // The visit counter's tests have a build of their own (playwright.stats.config.ts).
+  testIgnore: "**/stats/**",
   fullyParallel: true,
   reporter: "list",
   use: { baseURL: `http://localhost:${port}`, locale: "fa-IR" },
@@ -26,7 +28,7 @@ export default defineConfig({
       timeout: 240_000,
       reuseExistingServer: false,
       // The link pages ask the server; nothing here should reach the network.
-      env: { API_URL: "http://127.0.0.1:9", GANJOOR_DATA_URL: `http://127.0.0.1:${dataPort}` },
+      env: { API_URL: "http://127.0.0.1:9", NEXT_PUBLIC_UMAMI_WEBSITE_ID: "", UMAMI_URL: "", GANJOOR_DATA_URL: `http://127.0.0.1:${dataPort}` },
     },
   ],
   projects: (["chromium", "webkit"] as const).flatMap((browser) =>

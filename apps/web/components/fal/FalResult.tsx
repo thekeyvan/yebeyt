@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FalEntry } from "../../lib/fal/entry";
+import { track } from "../../lib/stats/track";
 import { persianNumber } from "../../lib/persian";
 import { Nabat } from "../site/Nabat";
 import { ShareSheet } from "./ShareSheet";
@@ -32,6 +33,7 @@ export function FalResult({ entry, onAgain }: { entry: FalEntry; onAgain: () => 
   }, [entry.n]);
 
   async function share() {
+    track("fal-share");
     const files = story.current ? [story.current] : [];
     if (files.length && navigator.canShare?.({ files })) {
       try {

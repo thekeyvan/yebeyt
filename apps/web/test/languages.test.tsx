@@ -91,7 +91,7 @@ describe("English pages", () => {
 
   it("the English home opens the web app, and the logo links to /en", () => {
     const markup = html(EnHome);
-    expect(markup).toMatch(/href="https:\/\/app\.yebeyt\.com"><svg[^]*<\/svg>Play on the web<\/a>/);
+    expect(markup).toMatch(/href="https:\/\/app\.yebeyt\.com" data-umami-event="web-play"><svg[^]*<\/svg>Play on the web<\/a>/);
     expect(markup).toContain('class="s-logo" href="/en"');
   });
 

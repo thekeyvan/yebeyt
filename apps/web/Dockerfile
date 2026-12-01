@@ -8,6 +8,9 @@ COPY packages/avatar/package.json packages/avatar/
 
 FROM base AS build
 ENV NEXT_TELEMETRY_DISABLED=1
+# The site's id in Umami (the visit counter), read when the site is built; set it in Railway, which rebuilds. UMAMI_URL is a run-time variable.
+ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
+ENV NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 RUN pnpm install --frozen-lockfile --filter "@yebeyt/web..."
 COPY apps/web apps/web
 # The build cuts the fonts named in tokens.json (assets/fonts) into woff2 subsets in public/fonts (scripts/make-fonts.mjs), and copies

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "pretypecheck": "node scripts/copy-data.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:stats": "playwright test -c playwright.stats.config.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",

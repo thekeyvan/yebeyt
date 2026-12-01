@@ -11,7 +11,7 @@ export function Games({ storeId }: { storeId: string }) {
       <SectionHead id="games-title" title="بازی با شعر" sub="همه روی وب هم هست؛ برای امتیاز و رده‌بندی وارد شو" link={{ href: "/games", label: "همه‌ی بازی‌ها" }} />
       <div className="s-games">
         {GAMES.map(({ key, name, line, path }) => (
-          <a key={key} className="s-card s-game" href={webApp(path)}>
+          <a key={key} className="s-card s-game" href={webApp(path)} data-umami-event="web-play">
             <GameIcon game={key} />
             <span className="s-game-text">
               <b>{name}</b>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "../../../components/site/Analytics";
 import { FontPreloads } from "../../../components/site/FontPreloads";
 import { SITE_URL } from "../../../lib/config";
 import "../../tokens.css";
@@ -22,6 +23,7 @@ export default function EnglishLayout({ children }: { children: ReactNode }) {
       <body>
         <FontPreloads />
         {children}
+        <Analytics />
       </body>
     </html>
   );
