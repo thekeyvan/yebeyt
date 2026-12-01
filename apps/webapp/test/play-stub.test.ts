@@ -61,8 +61,9 @@ describe("the debug server's games and challenges (the phone's PlayStub)", () =>
     expect(((await (await join(gameLinkCode.toLowerCase())).json()) as { id: string; kind: string; status: string }).kind).toBe("mosh");
     expect(((await (await join("D4EL")).json()) as { id: string }).id).toBe(duelId);
     expect(((await (await join("F4L2")).json()) as { kind: string; status: string })).toMatchObject({ kind: "fal", status: "active" });
-    const over = await join("D0NE");
-    expect([over.status, await over.json()]).toEqual([409, { error: "game_full" }]);
+    expect((await join("D0NE")).status).toBe(404);
+    const full = await join("FULL");
+    expect([full.status, await full.json()]).toEqual([409, { error: "game_full" }]);
     expect((await join("ZZZZ")).status).toBe(404);
   });
 

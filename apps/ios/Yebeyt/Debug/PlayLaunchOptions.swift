@@ -5,7 +5,7 @@ import Foundation
 /// «بازی با دوست», PlayMosh (a game with Sara where it is my turn), PlayDuel (round four of five, played out by fake live events),
 /// the end of a جورچین round with the challenge card (8 of 10), the board of a challenge (`challenge:7KQ2` is نیلوفر's,
 /// 8 of 10 on ten couplets by Saadi), or a game's link as if it was tapped (`game:7KQ3` joins the مشاعره that waits for me, `game:D4EL` the
-/// duel, `game:D0NE` is over; it wants `-beytSignedIn 1`). With `-beytSignedIn 1` the phone answers for the server (`PlayStub`); `-beytPlayStub 1`
+/// duel, `game:D0NE` is over (404), `game:FULL` is full (409); it wants `-beytSignedIn 1`). With `-beytSignedIn 1` the phone answers for the server (`PlayStub`); `-beytPlayStub 1`
 /// does that without a fake sign-in, for a guest opening a challenge (with `-beytPlay <n>` the round is played out at once).
 struct PlayLaunchOptions {
     enum Route: Equatable {

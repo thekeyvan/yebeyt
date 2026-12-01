@@ -12,7 +12,7 @@ enum PlayStub {
     static let duelID = "d1"
     static let challengeCode = "7KQ2"
     /// The link `yebeyt.com/g/7KQ3` of a مشاعره that waits for me (joining it opens `g1`, with Sara); «D4EL» is the duel `d1`, «M4R9» the
-    /// game made in the lobby and «D0NE» one that is over.
+    /// game made in the lobby, «D0NE» one that is over (the server answers 404 for it, as for any unknown code) and «FULL» one that has its two players.
     static let gameLinkCode = "7KQ3"
 
     private final class State: @unchecked Sendable {
@@ -167,7 +167,7 @@ enum PlayStub {
         case gameLinkCode: return (200, mosh(id: moshID, resigned: false))
         case "D4EL": return (200, duelGame)
         case "M4R9": return state.firstMade.map { (200, waiting(id: $0.id, kind: $0.kind)) } ?? (404, #"{"error":"not_found"}"#)
-        case "D0NE": return (409, #"{"error":"game_full"}"#)
+        case "FULL": return (409, #"{"error":"game_full"}"#)
         default: return (404, #"{"error":"not_found"}"#)
         }
     }

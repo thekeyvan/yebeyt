@@ -224,9 +224,9 @@ struct TextMessageView: View {
                 .accessibilityIdentifier("bubble-\(message.id)")
                 // The link of a challenge or a game in the text is a button of its own over the bubble, for VoiceOver and the tests.
                 .overlay {
-                    if !message.deleted, let text = message.text, let link = AppLink.firstURL(in: text) {
+                    if !message.deleted, let text = message.text, let appLink = AppLink(in: text), let link = appLink.url {
                         Button { openURL(link) } label: { Color.clear }
-                            .accessibilityLabel(link.absoluteString)
+                            .accessibilityLabel(FeedbackPrivacy.shared.covering ? "پنهان" : appLink.accessibilityLabel)
                             .accessibilityAddTraits(.isLink)
                             .accessibilityIdentifier("bubbleLink-\(message.id)")
                     }

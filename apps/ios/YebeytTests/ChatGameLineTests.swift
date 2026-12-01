@@ -106,9 +106,18 @@ struct AppLinkTests {
         #expect(AppLink(in: "yebeyt.com/g/m4r9") == .game("m4r9"))
     }
 
+    @Test func anInviteLinkGivesTheUsername() {
+        #expect(AppLink(in: "بیا یه بیت · https://yebeyt.com/i/sara.ghazal") == .person("sara.ghazal"))
+        #expect(AppLink(in: "yebeyt.com/i/Kian_k9") == .person("Kian_k9"))
+        #expect(AppLink(in: "yebeyt.com/i/sara.") == .person("sara"))  // the dot ends the sentence
+        #expect(AppLink(in: "yebeyt.com/i/_sara") == nil)
+        #expect(AppLink(in: "yebeyt.com/i/") == nil)
+        #expect(AppLink.person("sara").route == nil)
+        #expect(AppLink.firstURL(in: "ببین yebeyt.com/i/sara.") == URL(string: "https://yebeyt.com/i/sara"))
+    }
+
     @Test func aTextWithoutALinkOfTheAppHasNone() {
         #expect(AppLink(in: "سلام") == nil)
-        #expect(AppLink(in: "yebeyt.com/i/sara") == nil)  // an invite link is another thing
         #expect(AppLink(in: "yebeyt.com/c/7KQ2X") == nil)  // five characters are not a code
         #expect(AppLink(in: "yebeyt.com/g/M4R") == nil)
         #expect(AppLink(in: "other.com/c/7KQ2") == nil)
@@ -120,7 +129,9 @@ struct AppLinkTests {
         #expect(AppLink(url: URL(string: "https://www.yebeyt.com/g/M4R9")!) == .game("M4R9"))
         #expect(AppLink(url: URL(string: "https://example.com")!) == nil)
         #expect(AppLink(url: URL(string: "https://example.com/g/M4R9")!) == nil)
-        #expect(AppLink(url: URL(string: "https://yebeyt.com/i/sara")!) == nil)
+        #expect(AppLink(url: URL(string: "https://yebeyt.com/i/sara")!) == .person("sara"))
+        #expect(AppLink(url: URL(string: "https://yebeyt.com/i/9sara")!) == nil)  // a name starts with a letter
+        #expect(AppLink(url: URL(string: "https://yebeyt.com/h/sara")!) == nil)
         #expect(AppLink(url: URL(string: "com.googleusercontent.apps.123:/oauth")!) == nil)  // Google sign-in coming back
     }
 

@@ -246,6 +246,11 @@ final class PlayUITests: XCTestCase {
 
     @MainActor func testTheLinkOfAGameThatIsOverSaysSo() {
         let app = launch(["-beytRoute", "game:D0NE"])
+        XCTAssertTrue(app.staticTexts["این بازی پیدا نشد یا تموم شده"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor func testTheLinkOfAFullGameSaysSo() {
+        let app = launch(["-beytRoute", "game:FULL"])
         XCTAssertTrue(app.staticTexts["یکی دیگه زودتر اومده"].waitForExistence(timeout: 15))
     }
 

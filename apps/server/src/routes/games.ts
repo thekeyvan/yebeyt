@@ -41,8 +41,8 @@ const createdSchema = z
     game: gameSchema,
     invited: z.array(z.string()).openapi({ description: "The usernames that got a `game` message." }),
     skipped: z
-      .array(z.object({ username: z.string(), reason: z.enum(["not_found", "friends_only", "yourself"]) }))
-      .openapi({ description: "Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends." }),
+      .array(z.object({ username: z.string(), reason: z.enum(["not_found", "friends_only", "yourself", "already_invited"]) }))
+      .openapi({ description: "Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends; `already_invited`: they already have this game's card in their chat (nothing is sent again)." }),
   })
   .openapi("GameCreated");
 const inviteBody = z
@@ -78,7 +78,7 @@ export function gameRoutes(deps: Deps) {
   };
 
   /** Sends the invitation to one person, or says why not. `friendsOnly`: whatever their settings say, only a friend gets it. */
-  const invite = async (me: string, username: string, game: { id: string; kind: string; code: string }, friendsOnly = false): Promise<"invited" | "not_found" | "friends_only" | "yourself"> => {
+  const invite = async (me: string, username: string, game: { id: string; kind: string; code: string }, friendsOnly = false): Promise<"invited" | "not_found" | "friends_only" | "yourself" | "already_invited"> => {
     const other = await findByUsername(db, username);
     if (!other) return "not_found";
     if (other.id === me) return "yourself";
@@ -86,6 +86,12 @@ export function gameRoutes(deps: Deps) {
     const [settings] = await db.select({ from: privacySettings.gameInvitesFrom }).from(privacySettings).where(eq(privacySettings.userId, other.id));
     if ((friendsOnly || (settings?.from ?? PRIVACY_DEFAULTS.gameInvitesFrom) === "friends") && !(await areFriends(db, me, other.id))) return "friends_only";
     const conversationId = await getOrCreateConversation(db, me, other.id);
+    const [card] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.conversationId, conversationId), eq(messages.senderId, me), inArray(messages.kind, ["game", "fal"]), sql`${messages.payload}->>'gameId' = ${game.id}`))
+      .limit(1);
+    if (card) return "already_invited";
     const [message] = await db
       .insert(messages)
       // Older apps cannot play a fal game, so its invitation is a `fal` message they do not draw, not a `game` card.
@@ -150,7 +156,7 @@ export function gameRoutes(deps: Deps) {
         }
       }
       const invited: string[] = [];
-      const skipped: { username: string; reason: "not_found" | "friends_only" | "yourself" }[] = [];
+      const skipped: { username: string; reason: "not_found" | "friends_only" | "yourself" | "already_invited" }[] = [];
       for (const username of new Set(friend ? [friend] : body.invite.map((u) => u.toLowerCase()))) {
         const result = await invite(me, username, game);
         if (result === "invited") invited.push(username);
@@ -186,7 +192,7 @@ export function gameRoutes(deps: Deps) {
       if (game.status !== "waiting") throw new ApiError(409, "game_not_waiting");
       if (!inviting.take(me)) throw new ApiError(429, "rate_limited");
       const invited: string[] = [];
-      const skipped: { username: string; reason: "not_found" | "friends_only" | "yourself" }[] = [];
+      const skipped: { username: string; reason: "not_found" | "friends_only" | "yourself" | "already_invited" }[] = [];
       for (const username of new Set(c.req.valid("json").invite.map((u) => u.toLowerCase()))) {
         const result = await invite(me, username, game, game.kind === "fal");
         if (result === "invited") invited.push(username);

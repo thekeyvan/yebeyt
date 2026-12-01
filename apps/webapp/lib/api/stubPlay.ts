@@ -12,7 +12,7 @@ export const duelId = "d1";
 /** The duel Aryan invited me to in the chat. */
 export const aryanDuelId = "g2";
 export const challengeCode = "7KQ2";
-/** The link `yebeyt.com/g/7KQ3` of a مشاعره that waits for me (joining it opens `g1`, with Sara); «D4EL» is the duel `d1`, «F4L1» and «F4L2» the فال games, «M4R9» the game made in the lobby, and «D0NE» one that is over. */
+/** The link `yebeyt.com/g/7KQ3` of a مشاعره that waits for me (joining it opens `g1`, with Sara); «D4EL» is the duel `d1`, «F4L1» and «F4L2» the فال games, «M4R9» the game made in the lobby, «D0NE» one that is over (404, as the server answers for any unknown code) and «FULL» one that has its two players. */
 export const gameLinkCode = "7KQ3";
 /** The فال دونفره with Sara that is on, and the invitation Aryan sent in the chat (it waits until I join). A فال دونفره made here is `new-fal`. */
 export const falId = "fal1";
@@ -143,7 +143,7 @@ function joinByCode(world: PlayWorld, code: string): Response {
       const [made] = [...world.made];
       return made ? json(200, waiting(made[0], made[1])) : error(404, "not_found");
     }
-    case "D0NE":
+    case "FULL":
       return error(409, "game_full");
     default:
       return error(404, "not_found");

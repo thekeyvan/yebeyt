@@ -185,6 +185,21 @@ describe("POST /v1/games/{id}/invite", () => {
     expect(events.map((e) => e.type)).toEqual(["message"]);
   });
 
+  it("does not invite the same person to the same game twice, whether at the start or later", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    const reza = await h.signUp("reza");
+    const { game } = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "mosh", turnSeconds: 120, invite: ["sara"] }));
+    const again = await json<{ invited: string[]; skipped: unknown[] }>(await post(ali, `/v1/games/${game.id}/invite`, { invite: ["sara", "reza"] }));
+    expect(again).toEqual({ invited: ["reza"], skipped: [{ username: "sara", reason: "already_invited" }] });
+    const third = await json<{ invited: string[]; skipped: unknown[] }>(await post(ali, `/v1/games/${game.id}/invite`, { invite: ["sara", "reza"] }));
+    expect(third).toEqual({ invited: [], skipped: [{ username: "sara", reason: "already_invited" }, { username: "reza", reason: "already_invited" }] });
+    expect(await chatOf(sara)).toHaveLength(1);
+    expect(await chatOf(reza)).toHaveLength(1);
+    const other = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "mosh", turnSeconds: 120 }));
+    expect((await json<{ invited: string[] }>(await post(ali, `/v1/games/${other.game.id}/invite`, { invite: ["sara"] }))).invited).toEqual(["sara"]); // another game is another card
+  });
+
   it("skips and names who cannot be invited, as when the game is made", async () => {
     const ali = await h.signUp("ali");
     const closed = await h.signUp("closed");

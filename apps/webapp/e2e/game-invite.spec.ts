@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openAccountApp } from "./account";
+import { newId, openAccountApp, signInAs } from "./account";
 import { expectRightToLeftAndFits, openSignedIn } from "./friends";
 import { toasts } from "./me";
 
@@ -144,6 +144,8 @@ test.describe("opening the link of a game: /g/<code>", () => {
     await openSignedIn(page, "/g/ZZZZ");
     await expect(page.getByRole("heading", { name: "این بازی پیدا نشد یا تموم شده" })).toBeVisible();
     await page.goto("/g/D0NE");
+    await expect(page.getByRole("heading", { name: "این بازی پیدا نشد یا تموم شده" })).toBeVisible();
+    await page.goto("/g/FULL");
     await expect(page.getByRole("heading", { name: "یکی دیگه زودتر اومده" })).toBeVisible();
     expect((await page.goto("/g/ABCDE"))?.status()).toBe(404);
   });
@@ -151,6 +153,8 @@ test.describe("opening the link of a game: /g/<code>", () => {
   test("a guest gets the gate, and the game opens after the sign-in", async ({ page }) => {
     await openAccountApp(page, "/g/7KQ3");
     await expect(gate(page)).toBeVisible();
+    await signInAs(page, { id: newId(), username: "niloofar" });
+    await expect(page).toHaveURL(/\/games\/mosh\/g1$/);
   });
 
   test("a link in a chat joins it over the chat, and closing goes back", async ({ page }) => {

@@ -224,13 +224,23 @@ final class AppModel {
         game = nil
     }
 
-    /// A link to yebeyt.com tapped in a chat or opened from outside (Universal Link): a challenge's board opens at once, a game's
+    /// A link to yebeyt.com tapped in a chat or opened from outside (Universal Link): a challenge's board opens at once, an invite link opens the person's page, a game's
     /// link asks a guest for an account first (it joins the game). A round that has started asks before it is left (`startGame`).
     func open(_ link: AppLink, account: AccountModel) {
         switch link {
-        case .challenge: startGame { self.play(link.route) }
-        case .game: account.require(.games) { self.startGame { self.play(link.route) } }
+        case .challenge(let code): startGame { self.play(.challenge(code)) }
+        case .game(let code): account.require(.games) { self.startGame { self.play(.gameLink(code)) } }
+        case .person(let username): startGame { self.openPerson(username) }
         }
+    }
+
+    /// A friend's invite link: that person's page on the خونه tab, whatever is in front.
+    func openPerson(_ username: String) {
+        reader = nil
+        hold = nil
+        game = nil
+        selectedTab = .home
+        homePath = [.person(username)]
     }
 
     /// «بازی با این بیت»: leaves the reader and starts جورچین with that couplet.

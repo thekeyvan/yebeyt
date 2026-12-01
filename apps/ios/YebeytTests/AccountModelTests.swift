@@ -72,6 +72,32 @@ struct AccountModelTests {
         #expect(f.account.prompt == .gate(.likes))
     }
 
+    @Test func aGuestOpeningAGameLinkMeetsTheGateAndTheGameOpensAfterTheSignIn() async {
+        let f = fixture(credentials: .google(), username: "niloofar")
+        defer { f.keychain.delete() }
+        let model = AppModel()
+        model.open(.game("M4R9"), account: f.account)
+        #expect(model.game == nil)
+        #expect(f.account.prompt == .gate(.games))
+        #expect(await f.account.signInFromGate(with: .google) == nil)
+        #expect(model.game == .gameLink("M4R9"))
+    }
+
+    @Test func aChallengeLinkNeedsNoAccountAndAnInviteLinkOpensThePersonsPage() {
+        let f = fixture(credentials: .google())
+        defer { f.keychain.delete() }
+        let model = AppModel()
+        model.open(.challenge("7KQ2"), account: f.account)
+        #expect(model.game == .challenge("7KQ2"))
+        #expect(f.account.prompt == nil)
+        model.select(.explore)
+        model.open(.person("sara"), account: f.account)
+        #expect(model.game == nil)
+        #expect(model.selectedTab == .home)
+        #expect(model.homePath == [.person("sara")])
+        #expect(f.account.prompt == nil)
+    }
+
     @Test func aSignedInPersonGoesStraightThrough() async {
         let f = fixture(credentials: .google(), signedIn: true)
         defer { f.keychain.delete() }

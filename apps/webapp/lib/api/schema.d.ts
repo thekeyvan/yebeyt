@@ -5263,21 +5263,21 @@ export interface components {
             game: components["schemas"]["Game"];
             /** @description The usernames that got a `game` message. */
             invited: string[];
-            /** @description Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends. */
+            /** @description Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends; `already_invited`: they already have this game's card in their chat (nothing is sent again). */
             skipped: {
                 username: string;
                 /** @enum {string} */
-                reason: "not_found" | "friends_only" | "yourself";
+                reason: "not_found" | "friends_only" | "yourself" | "already_invited";
             }[];
         };
         GameInvited: {
             /** @description The usernames that got a `game` message. */
             invited: string[];
-            /** @description Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends. */
+            /** @description Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends; `already_invited`: they already have this game's card in their chat (nothing is sent again). */
             skipped: {
                 username: string;
                 /** @enum {string} */
-                reason: "not_found" | "friends_only" | "yourself";
+                reason: "not_found" | "friends_only" | "yourself" | "already_invited";
             }[];
         };
         GameList: {

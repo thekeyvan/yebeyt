@@ -201,7 +201,7 @@ struct YebeytApp: App {
                 .preferredColorScheme(model.reader != nil && textSettings.settings.theme.isDark ? .dark : .light)
                 .font(.ui(16))
                 .tint(Tokens.Colors.lapis)
-                // A link to a challenge or a game (`yebeyt.com/c/…`, `/g/…`) opens it; anything else is Google sign-in coming back.
+                // A link to a challenge or a game (`yebeyt.com/c/…`, `/g/…`, `/i/…`) opens it; anything else is Google sign-in coming back.
                 .onOpenURL { url in
                     if let link = AppLink(url: url) { model.open(link, account: accounts.account) } else { GIDSignIn.sharedInstance.handle(url) }
                 }
