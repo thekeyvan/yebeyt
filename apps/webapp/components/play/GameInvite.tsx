@@ -62,7 +62,7 @@ export function GameInvite({ services, game }: { services: Services; game: Frien
 function Person({ person, state, invite }: { person: PersonShort; state: InviteState; invite: () => void }) {
   const done = state === "invited";
   return (
-    <div data-testid={`invite-person-${person.username}`} className="flex w-16 shrink-0 flex-col items-center gap-1">
+    <div data-testid={`invite-person-${person.username}`} className="flex w-[76px] shrink-0 flex-col items-center gap-1">
       <FacePerson parts={person.avatar} size={50} />
       <span className="max-w-full truncate text-xs font-medium text-ink">{person.displayName?.trim() || person.username}</span>
       <button
@@ -70,7 +70,7 @@ function Person({ person, state, invite }: { person: PersonShort; state: InviteS
         data-testid={`invite-${person.username}`}
         disabled={state !== "idle"}
         onClick={invite}
-        className={cn("inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-xs font-bold", done ? "bg-[#ECE9F1] text-muted" : "bg-lapis text-white disabled:opacity-60")}
+        className={cn("inline-flex min-h-7 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-bold", done ? "bg-[#ECE9F1] text-muted" : "bg-lapis text-white disabled:opacity-60")}
       >
         {done && <CheckIcon size={11} lineWidth={3.4} />}
         {done ? "دعوت شد" : "دعوت"}

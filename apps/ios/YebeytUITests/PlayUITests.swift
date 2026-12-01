@@ -175,19 +175,11 @@ final class PlayUITests: XCTestCase {
 
     // MARK: Challenges
 
-    /// A tap on the link at the end of a bubble's text. The bubble is one element for VoiceOver, with the time under the text and its
-    /// padding around it, and the text lines up at the start (the right, here): the link is the last line, a fixed distance from the
-    /// element's bottom and right edges, however wide the row or the bubble is.
-    @MainActor private func tapTheLink(in bubble: XCUIElement, of app: XCUIApplication) {
-        let frame = bubble.frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 70, dy: frame.maxY - 40)).tap()
-    }
-
     @MainActor func testTappingAChallengeLinkInAChatOpensTheBoard() {
         let app = launch(["-beytRoute", "chat:mahsa.m"])
-        let bubble = element(app, "bubble-h1")
-        XCTAssertTrue(bubble.waitForExistence(timeout: 10))
-        tapTheLink(in: bubble, of: app)
+        let link = element(app, "bubbleLink-h1")  // the link at the end of Mahsa's message, as an element of its own
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        link.tap()
         XCTAssertTrue(element(app, "challengeAccept").waitForExistence(timeout: 10))
     }
 
@@ -198,9 +190,9 @@ final class PlayUITests: XCTestCase {
         composer.tap()
         composer.typeText("yebeyt.com/g/7KQ3")
         app.buttons["sendMessage"].tap()
-        let sent = first(app, prefix: "bubble-sent-")
-        XCTAssertTrue(sent.waitForExistence(timeout: 10))
-        tapTheLink(in: sent, of: app)
+        let link = first(app, prefix: "bubbleLink-sent-")
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        link.tap()
         XCTAssertTrue(element(app, "mosh").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "moshLetter").waitForExistence(timeout: 10))  // the game with Sara, where it is my turn
     }

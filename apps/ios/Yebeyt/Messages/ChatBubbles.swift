@@ -213,6 +213,7 @@ struct TextMessageView: View {
     let seen: Bool
     let delete: () -> Void
     let report: () -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let mine = message.fromMe
@@ -236,6 +237,14 @@ struct TextMessageView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(FeedbackPrivacy.shared.covering ? "پنهان" : spoken)
         .accessibilityIdentifier("bubble-\(message.id)")
+        // The link of a challenge or a game in the text stays reachable for VoiceOver (and the tests), as a button of its own inside the bubble.
+        .accessibilityChildren {
+            if !message.deleted, let text = message.text, let link = AppLink.firstURL(in: text) {
+                Button(link.absoluteString) { openURL(link) }
+                    .accessibilityAddTraits(.isLink)
+                    .accessibilityIdentifier("bubbleLink-\(message.id)")
+            }
+        }
     }
 }
 

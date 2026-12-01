@@ -21,6 +21,11 @@ enum AppLink: Equatable, Sendable {
         self.init(kind: match.output.1, code: match.output.2)
     }
 
+    /// The address the first link in a text opens («https://yebeyt.com/c/7KQ2»), nil when there is none.
+    static func firstURL(in text: String) -> URL? {
+        text.firstMatch(of: pattern).flatMap { URL(string: "https://yebeyt.com/\($0.output.1)/\($0.output.2)") }
+    }
+
     /// The link of a tapped URL («https://yebeyt.com/g/M4R9»), nil for any other address.
     init?(url: URL) {
         guard let host = url.host()?.lowercased(), host == "yebeyt.com" || host == "www.yebeyt.com" else { return nil }
