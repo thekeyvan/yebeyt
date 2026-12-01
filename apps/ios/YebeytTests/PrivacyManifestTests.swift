@@ -21,7 +21,11 @@ struct PrivacyManifestTests {
         for entry in collected {
             #expect(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
             #expect(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool == true)
-            #expect(entry["NSPrivacyCollectedDataTypePurposes"] as? [String] == ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
+            let isProductInteraction = entry["NSPrivacyCollectedDataType"] as? String == "NSPrivacyCollectedDataTypeProductInteraction"
+            let expected = isProductInteraction
+                ? ["NSPrivacyCollectedDataTypePurposeAppFunctionality", "NSPrivacyCollectedDataTypePurposeAnalytics"]
+                : ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            #expect(entry["NSPrivacyCollectedDataTypePurposes"] as? [String] == expected)
         }
     }
 

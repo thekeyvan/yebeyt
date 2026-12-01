@@ -42,6 +42,7 @@ struct ShareRow: View {
                 if let story {
                     action("استوری", id: "story", fill: Tokens.Colors.white, ink: Tokens.Colors.ink, perform: { payload in
                         if let image = story(payload) { sharing = Sharing(items: [image]) }
+                        return false
                     }) { StoryIcon() }
                 }
                 copy(fill: Tokens.Colors.lapis, ink: Tokens.Colors.white)
@@ -59,7 +60,14 @@ struct ShareRow: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .sheet(item: $sharing) { ShareSheet(items: $0.items).presentationDetents([.medium, .large]) }
+        .sheet(item: $sharing) { sharing in
+            ShareSheet(items: sharing.items, completed: { if $0 { count() } }).presentationDetents([.medium, .large])
+        }
+    }
+
+    /// Counted when a link is copied or a messenger opens, and for a share sheet only once it says something was sent.
+    private func count() {
+        if let event { StatsCenter.shared.event(event) }
     }
 
     private var labelled: Bool { style == .labelled }
@@ -72,24 +80,24 @@ struct ShareRow: View {
         action("کپی لینک", id: "copyLink", fill: fill, ink: ink, perform: { payload in
             UIPasteboard.general.string = payload.url
             copied()
+            return true
         }) { LineIcon(shape: LinkIcon(), size: labelled ? 22 : 18, lineWidth: 2.2, fill: nil) }
     }
 
     private func more() -> some View {
-        action("بیشتر", id: "more", fill: Tokens.Colors.white, ink: Tokens.Colors.ink, perform: { sharing = Sharing(items: [$0.text]) }) {
+        action("بیشتر", id: "more", fill: Tokens.Colors.white, ink: Tokens.Colors.ink, perform: { sharing = Sharing(items: [$0.text]); return false }) {
             LineIcon(shape: MoreIcon(), size: labelled ? 22 : 18, lineWidth: 2.2, fill: nil)
         }
     }
 
     private func action(
-        _ title: String, id: String, fill: Color, ink: Color, perform: @escaping @MainActor (SharePayload) -> Void, @ViewBuilder icon: () -> some View
+        _ title: String, id: String, fill: Color, ink: Color, perform: @escaping @MainActor (SharePayload) -> Bool, @ViewBuilder icon: () -> some View
     ) -> some View {
         let size: CGFloat = labelled ? 50 : 40
         return Button {
             Task {
                 guard let payload = await prepare() else { return }
-                perform(payload)
-                if let event { StatsCenter.shared.event(event) }
+                if perform(payload) { count() }
             }
         } label: {
             VStack(spacing: 5) {
@@ -106,14 +114,19 @@ struct ShareRow: View {
     }
 
     /// The messenger's compose screen with the text; when it isn't installed, the share sheet.
-    private func open(_ channel: InviteChannel, _ payload: SharePayload) {
-        guard let url = channel.url(for: payload.text) else { sharing = Sharing(items: [payload.text]); return }
+    /// Returns whether the messenger opened at once (to count now); the share sheet counts itself when it completes.
+    private func open(_ channel: InviteChannel, _ payload: SharePayload) -> Bool {
+        guard let url = channel.url(for: payload.text) else { sharing = Sharing(items: [payload.text]); return false }
         if channel == .sms {
-            UIApplication.shared.open(url) { opened in if !opened { Task { @MainActor in sharing = Sharing(items: [payload.text]) } } }
+            UIApplication.shared.open(url) { opened in
+                Task { @MainActor in if opened { count() } else { sharing = Sharing(items: [payload.text]) } }
+            }
+            return false
         } else if UIApplication.shared.canOpenURL(url) {
             UIApplication.shared.open(url)
-        } else {
-            sharing = Sharing(items: [payload.text])
+            return true
         }
+        sharing = Sharing(items: [payload.text])
+        return false
     }
 }

@@ -34,6 +34,9 @@ final class MessagesCenter {
     @ObservationIgnored private var live: LiveConnection?
     @ObservationIgnored private let sockets: any LiveSocketFactory
 
+    /// Where a send is counted; tests give their own.
+    @ObservationIgnored var stats = StatsCenter.shared
+
     init(session: Session, sockets: any LiveSocketFactory = URLSessionLiveSockets()) {
         self.session = session
         self.sockets = sockets
@@ -199,6 +202,7 @@ final class MessagesCenter {
             let conversation = try await session.authorized { try await self.session.api.openConversation(username: username, token: $0) }
             let outgoing = OutgoingMessage(clientId: UUID().uuidString.lowercased(), content: content)
             _ = try await session.authorized { try await self.session.api.sendMessage(outgoing, conversation: conversation.id, token: $0) }
+            stats.event(.messageSent)
             return nil
         } catch let error as APIError {
             return MessageCopy.toast(for: error)

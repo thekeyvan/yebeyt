@@ -47,6 +47,9 @@ final class FriendGames {
     @ObservationIgnored private var tick = 0
     @ObservationIgnored private var touched: [String: Int] = [:]
 
+    /// Where the end of a game is counted; tests give their own.
+    @ObservationIgnored var stats = StatsCenter.shared
+
     init(session: Session, now: @escaping @MainActor () -> Date = { .now }) {
         self.session = session
         self.now = now
@@ -271,7 +274,7 @@ final class FriendGames {
             games[id]?.turn = GameTurn(username: username, deadline: deadline)
         case .gameEnded(let id, let winner, let reason, let scores, let couplets):
             guard var game = games[id] else { return }
-            if game.status != .done, game.kind != .fal { StatsCenter.shared.event(.gameFinished(game.kind == .duel ? .duel : .mosh)) }
+            if game.status != .done { countEnd(of: game) }
             game.status = .done
             game.winner = winner
             game.endReason = reason
@@ -319,9 +322,15 @@ final class FriendGames {
         return tick
     }
 
+    /// A مشاعره or رودررو went from not done to done: counted once, by whichever of the live event, the move's reply or a reload tells first.
+    private func countEnd(of game: FriendGame) {
+        if game.kind != .fal { stats.event(.gameFinished(game.kind == .duel ? .duel : .mosh)) }
+    }
+
     private func store(_ game: FriendGame, asked ticket: Int? = nil) {
         if let ticket, (touched[game.id] ?? 0) > ticket { return }  // an event came after this was asked: it is the older word
         var merged = game
+        if let old = games[game.id], old.status != .done, game.status == .done { countEnd(of: game) }
         if let old = games[game.id] {
             if game.moves.isEmpty { merged.moves = old.moves }
             if game.rounds.isEmpty { merged.rounds = old.rounds }

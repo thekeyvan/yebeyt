@@ -141,3 +141,81 @@ struct StatsTests {
         #expect(StatsContext.clean(nil) == "0")
     }
 }
+
+private final class Quiet: StatsTransport {
+    func send(_ body: Data) async throws {}
+}
+
+@MainActor
+struct StatsHookTests {
+    private func center() -> StatsCenter {
+        StatsCenter(transport: Quiet(), allowed: true, defaults: UserDefaults(suiteName: "stats-\(UUID().uuidString)")!, interval: .seconds(3600))
+    }
+
+    private func games(_ stats: StatsCenter, _ handler: @escaping @Sendable (StubServer.Request) -> StubServer.Response) -> FriendGames {
+        let games = FriendGames(session: signedInSession(StubServer(handler).api), now: { MessageClock.now })
+        games.stats = stats
+        return games
+    }
+
+    private let done = GameJSON.game(kind: "duel", status: "done", winner: "sara.ghazal", reason: "resigned", turn: nil)
+
+    @Test func aResignThatAnswersBeforeTheEventCountsTheEndOnce() async {
+        let stats = center()
+        let done = done
+        let games = games(stats) { request in
+            request.path == "/v1/games/g1" ? .json(200, GameJSON.game(kind: "duel", turn: nil)) : .json(200, done)
+        }
+        await games.load("g1")
+        #expect(await games.resign("g1") == nil)
+        #expect(stats.queue == [.event(.gameFinished(.duel))])
+        games.handle(.gameEnded(gameId: "g1", winner: "sara.ghazal", reason: .resigned, scores: [], couplets: []))
+        #expect(stats.queue.count == 1)  // the live event after the reply does not count it again
+    }
+
+    @Test func aGameThatEndedWhileTheSocketWasDownCountsWhenItIsReloaded() async {
+        let stats = center()
+        let counter = Counter()
+        let done = done
+        let games = games(stats) { _ in .json(200, counter.next() == 0 ? GameJSON.game(kind: "mosh") : done.replacingOccurrences(of: "duel", with: "mosh")) }
+        await games.load("g1")
+        #expect(stats.queue.isEmpty)
+        await games.load("g1")
+        #expect(stats.queue == [.event(.gameFinished(.mosh))])
+        await games.load("g1")
+        #expect(stats.queue.count == 1)  // already done: not counted again
+    }
+
+    @Test func aGameFirstSeenAsDoneIsNotCounted() async {
+        let stats = center()
+        let done = done
+        let games = games(stats) { _ in .json(200, done) }
+        await games.load("g1")
+        #expect(stats.queue.isEmpty)
+    }
+
+    @Test func aTextSentFromACardCountsOnceAfterItWentThrough() async {
+        let stats = center()
+        let stub = StubServer { request in
+            switch request.path {
+            case "/v1/conversations": .json(200, #"{"id":"c1","other":\#(MessageJSON.person)}"#)
+            case "/v1/conversations/c1/messages": .json(201, MessageJSON.message(id: "m1", fromMe: true, text: "سلام"))
+            default: .json(404, "{}")
+            }
+        }
+        let center = MessagesCenter(session: signedInSession(stub.api))
+        center.stats = stats
+        _ = await center.sendText("سلام", to: "sara")
+        #expect(stats.queue == [.event(.messageSent)])
+        let closed = MessagesCenter(session: signedInSession(StubServer { _ in .json(403, #"{"error":"messages_closed"}"#) }.api))
+        closed.stats = stats
+        _ = await closed.sendText("سلام", to: "sara")
+        #expect(stats.queue.count == 1)  // a refused send is not counted
+    }
+}
+
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = -1
+    func next() -> Int { lock.withLock { value += 1; return value } }
+}
