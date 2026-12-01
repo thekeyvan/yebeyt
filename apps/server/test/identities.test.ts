@@ -163,11 +163,11 @@ describe("POST /v1/me/identities", () => {
     expect((await list(me.accessToken)).map((i) => i.provider)).toEqual(["apple", "google"]);
   });
 
-  it("two empty accounts linking each other's sign-ins at once both finish", async () => {
+  it("two empty accounts linking each other's sign-ins at once none hangs or fails", async () => {
     const a = await apple("a1");
     const g = await google("g1");
     const res = await Promise.all([linkGoogle(a.accessToken, "g1"), linkApple(g.accessToken, "a1")]);
-    expect(res.map((r) => r.status).every((s) => s === 200 || s === 409)).toBe(true);
+    expect(res.map((r) => r.status)).toSatisfy((st: number[]) => st.every((x) => [200, 401, 409].includes(x))); // 401: that account was merged away while its request ran
     expect(await userCount()).toBeLessThanOrEqual(2);
   });
 
