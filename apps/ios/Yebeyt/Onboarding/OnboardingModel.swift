@@ -76,6 +76,7 @@ final class OnboardingModel {
 
     /// «فعلاً بدون حساب», «بریم خونه», «بعداً».
     func finish() {
+        if step != nil { StatsCenter.shared.event(.onboardingDone) }
         defaults.set(true, forKey: Self.doneKey)
         step = nil
     }

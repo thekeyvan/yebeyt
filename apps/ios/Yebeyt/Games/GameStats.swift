@@ -110,6 +110,7 @@ final class GameStats {
     @ObservationIgnored var finishedRoundHandler: (@MainActor (GameKind, Int) -> Void)?
 
     func finishRound(of game: GameKind, points: Int) {
+        StatsCenter.shared.event(.gameFinished(game))
         finishedRoundHandler?(game, points)
     }
 
@@ -141,6 +142,7 @@ final class GameStats {
         }
         persist()
         if before == .playing, record.outcome != .playing {
+            StatsCenter.shared.event(.gameFinished(.daily))
             finishedDailyHandler?(day, record.outcome == .solved, record.tries.count, record.points)
         }
     }

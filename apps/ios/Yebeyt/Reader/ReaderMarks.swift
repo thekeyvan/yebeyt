@@ -145,6 +145,7 @@ final class ReaderMarks {
         divan[key] = item
         saveDivan()
         keptDidChange?()
+        if isOn { StatsCenter.shared.event(.coupletKept) }
         return isOn
     }
 

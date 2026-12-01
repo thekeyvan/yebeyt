@@ -154,7 +154,8 @@ struct InviteScreen: View {
             style: .labelled,
             prepare: { SharePayload(text: message, url: username.map(InviteLink.url(username:)) ?? "https://yebeyt.com") },
             story: { _ in InviteStoryCard.image(link: link) },
-            copied: { showToast("کپی شد") }
+            copied: { showToast("کپی شد") },
+            event: .inviteShared
         )
         .disabled(username == nil)
         .opacity(username == nil ? 0.5 : 1)

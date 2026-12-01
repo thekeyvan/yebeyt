@@ -23,6 +23,8 @@ struct ShareRow: View {
     /// The picture «استوری» shares; nil leaves the button out.
     var story: (@MainActor (SharePayload) -> UIImage?)?
     let copied: @MainActor () -> Void
+    /// What the usage stats count when a way to share is used: the invite or the challenge; nil counts nothing.
+    var event: StatsEvent?
     @State private var sharing: Sharing?
 
     private struct Sharing: Identifiable {
@@ -84,7 +86,11 @@ struct ShareRow: View {
     ) -> some View {
         let size: CGFloat = labelled ? 50 : 40
         return Button {
-            Task { if let payload = await prepare() { perform(payload) } }
+            Task {
+                guard let payload = await prepare() else { return }
+                perform(payload)
+                if let event { StatsCenter.shared.event(event) }
+            }
         } label: {
             VStack(spacing: 5) {
                 icon().foregroundStyle(ink)

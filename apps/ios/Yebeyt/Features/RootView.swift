@@ -51,7 +51,10 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // ReplayKit stops by itself in the background: keep what was recorded and bring the form back.
-            if phase == .background { Task { await feedback.stopRecording() } }
+            if phase == .background {
+                Task { await feedback.stopRecording() }
+                Task { await StatsCenter.shared.flush() }
+            }
             if phase == .active {
                 stats.refreshToday()
                 Task {
@@ -88,7 +91,10 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in stats.refreshToday() }
-        .onChange(of: model.currentScreen, initial: true) { _, screen in FeedbackLog.shared.visit(screen) }
+        .onChange(of: model.currentScreen, initial: true) { _, screen in
+            FeedbackLog.shared.visit(screen)
+            StatsCenter.shared.view(screen)
+        }
         .accountPrompt()
         .leaveGameQuestion(model)
         .sheet(item: $model.share) { ShareSheet(text: $0.text).presentationDetents([.medium, .large]) }

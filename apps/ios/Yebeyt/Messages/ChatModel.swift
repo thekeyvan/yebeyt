@@ -197,6 +197,7 @@ final class ChatModel {
             let outgoing = OutgoingMessage(clientId: clientId, content: sending.content)
             let message = try await session.authorized { try await self.session.api.sendMessage(outgoing, conversation: self.id, token: $0) }
             pending.removeAll { $0.clientId == clientId }
+            StatsCenter.shared.event(.messageSent)
             sendIDs[message.id] = clientId
             insert(message)
         } catch let error as APIError {

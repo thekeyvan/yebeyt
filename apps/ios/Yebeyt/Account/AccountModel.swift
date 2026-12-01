@@ -129,6 +129,7 @@ final class AccountModel {
                 signedIn = try await api.signInWithGoogle(idToken: idToken)
             }
             session.apply(signedIn)
+            StatsCenter.shared.event(.signIn)
             self.provider = provider
             providerName = result.name
             if stats.claim(for: signedIn.user.id) { await carryOverProgress() }  // another account's points are not carried over

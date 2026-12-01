@@ -5,6 +5,7 @@ struct PrivacyScreen: View {
     @Environment(PrivacyStore.self) private var privacy
     @Environment(AccountModel.self) private var account
     @State private var visibilityError: String?
+    @State private var usageOn = StatsCenter.shared.isEnabled
 
     var body: some View {
         ScrollView {
@@ -32,6 +33,7 @@ struct PrivacyScreen: View {
                 section("بازنشر") {
                     toggle("دوستام بتونن بیت‌هایی که می‌فرستم رو بازنشر کنن", \.allowReposts, id: "reposts")
                 }
+                section(nil) { usageToggle }
                 note
             }
             .padding(.horizontal, 18)
@@ -131,6 +133,20 @@ struct PrivacyScreen: View {
         .toggleStyle(MeSwitchStyle())
         .padding(.vertical, 12)
         .accessibilityIdentifier("privacy-\(id)")
+    }
+
+    /// «آمار استفاده»: on this phone only, for guests too; it never goes to the server's privacy settings.
+    private var usageToggle: some View {
+        Toggle(isOn: Binding(get: { usageOn }, set: { usageOn = $0; StatsCenter.shared.isEnabled = $0 })) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("آمار استفاده").font(.ui(14, weight: .medium)).foregroundStyle(Tokens.Colors.ink).multilineTextAlignment(.leading)
+                Text("فقط اینکه کدوم صفحه‌ها و بازی‌ها استفاده می‌شن، بدون اسم، متن یا هر چیزی که تو رو بشناسونه.")
+                    .font(.ui(12)).foregroundStyle(Tokens.Colors.muted)
+            }
+        }
+        .toggleStyle(MeSwitchStyle())
+        .padding(.vertical, 12)
+        .accessibilityIdentifier("privacy-usage")
     }
 
     private var note: some View {

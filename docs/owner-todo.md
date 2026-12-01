@@ -112,20 +112,22 @@ For you:
 
 ## 5. App Store Connect: the privacy label (don't fill it in yet)
 
-This table covers only feedback. Accounts, the divan sync, friends, messages and game scores also send data, and those rows are still missing. The lead will finish the full table before the first upload; fill in the label then, all at once.
+This table covers only feedback (and the usage stats in the Product Interaction row). Accounts, the divan sync, friends, messages and game scores also send data, and those rows are still missing. The lead will finish the full table before the first upload; fill in the label then, all at once.
 
-The app has a privacy manifest (`apps/ios/Yebeyt/PrivacyInfo.xcprivacy`): no tracking, UserDefaults (reason CA92.1, the app's own settings), and the data that feedback sends. In App Store Connect → the app → App Privacy → Data Types, tick (for the lead to review; Apple's names):
+The app has a privacy manifest (`apps/ios/Yebeyt/PrivacyInfo.xcprivacy`): no tracking, UserDefaults (reason CA92.1, the app's own settings), and the data that feedback sends and the usage stats. In App Store Connect → the app → App Privacy → Data Types, tick (for the lead to review; Apple's names):
 
 | Data type (Apple's group) | What it is here | Linked to the user | Tracking | Purpose |
 |---|---|---|---|---|
 | Diagnostics → Other Diagnostic Data | The «اطلاعات فنی» of a bug report (screen, couplet, reader mode, recitation position, text settings, network type, account state, recent error codes), plus app version, phone model and system version on every report | Yes (the report carries the user when signed in; a guest's report carries nobody) | No | App Functionality |
-| Usage Data → Product Interaction | The last ≤20 screen names visited, sent only with a bug report (names only, never text) | Yes (same) | No | App Functionality |
+| Usage Data → Product Interaction | (1) The last ≤20 screen names visited, sent only with a bug report (names only, never text). (2) **Usage stats (1 Dec):** which screens are opened and a fixed list of events (onboarding done, sign-in, fal, a game finished with its kind, a link shared, a message sent, a couplet kept), by name only, with the app and system version, phone or tablet, language and a random number the phone makes every day (never tied to the account, never an IP, IDFA or IDFV); sent to our server, which stores nothing and passes it to our own Umami; can be switched off in the app («آمار استفاده») | Yes (the label asks once per type, and (1) is linked; the stats themselves are not tied to anyone) | No | App Functionality **and Analytics** |
 | User Content → Other User Content | The text of a report, its screenshot (the person may draw on or cover parts of it) and the optional screen recording | Yes (same) | No | App Functionality |
 | Contact Info → Email Address | The verified email Apple or Google gives at sign-in, kept on the account (Apple's private relay address too) to run the account, to make Apple and Google with one email a single account, and to write to the person about the account | Yes | No | App Functionality |
 | Contact Info → Email Address (the same row) | The same email, used for news and offers **only** when the person switches on «خبرهای یه بیت رو برام ایمیل کن» (off by default; `users.news_opt_in_at`) | Yes | No | Developer's Advertising or Marketing |
 | Contact Info → Name | The display name, which is shown on the person's page, in lists and on invite and challenge links (optional) | Yes | No | App Functionality |
 | Identifiers → User ID | The username and the account's id, shown on the person's page and on invite and challenge links, and used for follows, friends and scores | Yes | No | App Functionality |
 | User Content → Other User Content (the same row) | What a public page shows to other people: the likes and reposts, the solved daily puzzles and the badges, and who the person follows (the follows are never shown to others) | Yes | No | App Functionality |
+
+To change in App Store Connect for the usage stats: on the existing **Product Interaction** row, add the purpose **Analytics** next to App Functionality; leave Linked as Yes and Tracking as No. No new data type. `PrivacyInfo.xcprivacy` already has the same change (the entry was not duplicated).
 
 Notes:
 - **Public profiles (slice 5, 30 Nov):** a person's page can be seen by every signed-in person unless they chose «خصوصی» (the choice is made in onboarding, with «عمومی» preselected; accounts that existed before stay private). So **Name, User ID and Other User Content are visible to other users** (answer «Yes, linked to the user», purpose App Functionality; none is used for tracking). The «Other User Content» row above covers feedback and, now, the activity a public page shows. The taste picked in onboarding (poets and moods) is stored only to suggest people and is never shown to others; it needs no extra row beyond what is already ticked (Other User Content, linked, App Functionality). The manifest still does not list these account entries (see the last note).

@@ -44,6 +44,7 @@ struct FalHost: View {
             case .intro:
                 FalIntroScreen(close: app.closeGame, showHistory: { go(.history) }, withFriend: { account.require(.fal) { go(.friend) } }) { path in
                     history.add(path: path, on: stats.today)
+                    StatsCenter.shared.event(.falDone)
                     go(.result(FalEntry(day: stats.today, path: path)))
                 }
             case .history:
@@ -60,6 +61,7 @@ struct FalHost: View {
             case .pair(let start):
                 FalPairScreen(start: start, close: { if start.fromList { go(.friend) } else { app.closeGame() } }) { path, friend in
                     history.add(path: path, on: stats.today)
+                    StatsCenter.shared.event(.falPairDone)
                     go(.pairResult(path: path, friend: friend))
                 }
             case .pairResult(let path, let friend):

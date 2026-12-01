@@ -65,7 +65,8 @@ struct ChallengeSendCard: View {
                 ShareRow(
                     style: .labelled, prepare: { await shareable() },
                     story: { payload in ChallengeStoryCard.image(brag: sender.brag, couplet: sender.offer.first.m1, link: sender.linkText) },
-                    copied: { toast = "کپی شد" }
+                    copied: { toast = "کپی شد" },
+                    event: .challengeShared
                 )
             }
             .padding(16)

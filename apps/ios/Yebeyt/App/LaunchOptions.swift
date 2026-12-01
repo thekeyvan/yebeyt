@@ -214,7 +214,7 @@ struct LaunchOptions {
     @MainActor static let savedStateKeys = [
         ReaderMarks.defaultsKey, ReaderMarks.divanKey, ReadingProgress.defaultsKey, Follows.defaultsKey, HomeModel.defaultsKey, GameStats.defaultsKey, GameStats.ownerKey, GameStats.claimedKey,
         FalHistory.defaultsKey, PrivacyStore.defaultsKey, PrivacyStore.unsentKey, AvatarStore.defaultsKey, AvatarStore.unsentKey, Achievements.defaultsKey,
-        FeedbackSettings.shakeKey, VisibilityCardSeen.defaultsKey,
+        FeedbackSettings.shakeKey, VisibilityCardSeen.defaultsKey, StatsCenter.enabledKey, StatsCenter.visitorKey,
     ]
 
     @MainActor static func resetSavedState(in defaults: UserDefaults = .standard) {

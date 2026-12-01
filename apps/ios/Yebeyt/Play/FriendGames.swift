@@ -271,6 +271,7 @@ final class FriendGames {
             games[id]?.turn = GameTurn(username: username, deadline: deadline)
         case .gameEnded(let id, let winner, let reason, let scores, let couplets):
             guard var game = games[id] else { return }
+            if game.status != .done, game.kind != .fal { StatsCenter.shared.event(.gameFinished(game.kind == .duel ? .duel : .mosh)) }
             game.status = .done
             game.winner = winner
             game.endReason = reason
