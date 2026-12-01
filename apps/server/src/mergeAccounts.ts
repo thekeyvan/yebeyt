@@ -1,4 +1,4 @@
-import { eq, or, sql, type SQL } from "drizzle-orm";
+import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { getTableName } from "drizzle-orm";
 import type { Db } from "./db/index.js";
@@ -91,6 +91,8 @@ async function hasRows(tx: Db, userId: string): Promise<boolean> {
  */
 export async function mergeEmptyAccount(db: Db, identityId: string, fromId: string, toId: string, opts: { emptyTarget?: boolean } = {}): Promise<string> {
   return db.transaction(async (tx) => {
+    // Two empty accounts linking each other's sign-ins at once would each hold one row and wait for the other: take both in id order.
+    if (opts.emptyTarget) await tx.select({ id: users.id }).from(users).where(inArray(users.id, [fromId, toId])).orderBy(users.id).for("update");
     const [from] = await tx.select({ username: users.username, displayName: users.displayName, avatar: users.avatar }).from(users).where(eq(users.id, fromId)).for("update");
     if (!from) {
       const [moved] = await tx.select({ userId: identities.userId }).from(identities).where(eq(identities.id, identityId));

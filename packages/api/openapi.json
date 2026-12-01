@@ -247,7 +247,7 @@
               "string",
               "null"
             ],
-            "description": "With identity_in_use: the username of the account that sign-in belongs to (null when that account has none yet)."
+            "description": "With identity_in_use: the username of the account that sign-in belongs to (null when that account has no username yet but could not be merged into yours: it holds scores or friends, or has a provider you already have)."
           }
         },
         "required": [
@@ -4455,7 +4455,7 @@
           "me"
         ],
         "summary": "Link an Apple or Google sign-in to my account",
-        "description": "The body is a sign-in as `/v1/auth/apple` or `/v1/auth/google` takes it, plus `provider`; it is verified the same way (10 link and unlink calls an hour per user). A sign-in nobody has used joins my account. One that is already mine changes nothing. One that belongs to an account with no username yet moves that account into mine. When my account has no username and theirs has one, mine moves into theirs: `switched` is true and the answer holds a new session for that account (mine has ended). Two accounts that both have usernames are never merged: 409 `identity_in_use` with the other username. I already have a sign-in of that provider with another id: 409 `provider_taken`.",
+        "description": "The body is a sign-in as `/v1/auth/apple` or `/v1/auth/google` takes it, plus `provider`; it is verified the same way (10 link and unlink calls an hour per user). A sign-in nobody has used joins my account. One that is already mine changes nothing. One that belongs to an account with no username yet moves that account into mine, unless it holds more than the guest carry-over (scores, friends, chats), or has a sign-in of a provider I already have: that is `identity_in_use` with `username` null. When my account has no username and theirs has one, mine moves into theirs: `switched` is true and the answer holds a new session for that account (mine has ended). Two accounts that both have usernames are never merged: 409 `identity_in_use` with the other username. I already have a sign-in of that provider with another id: 409 `provider_taken`.",
         "security": [
           {
             "bearerAuth": []
@@ -4503,7 +4503,7 @@
             }
           },
           "409": {
-            "description": "identity_in_use (with `username`: the account this sign-in belongs to; null when it has none) or provider_taken.",
+            "description": "identity_in_use (with `username`: the account this sign-in belongs to; null when that account has none yet and could not be merged into mine) or provider_taken.",
             "content": {
               "application/json": {
                 "schema": {

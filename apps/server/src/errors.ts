@@ -48,7 +48,7 @@ export const errorSchema = z
   .object({
     error: z.enum(ERROR_CODES),
     allowedAt: z.iso.datetime().optional().openapi({ description: "With username_change_too_soon: when the next change is allowed." }),
-    username: z.string().nullable().optional().openapi({ description: "With identity_in_use: the username of the account that sign-in belongs to (null when that account has none yet)." }),
+    username: z.string().nullable().optional().openapi({ description: "With identity_in_use: the username of the account that sign-in belongs to (null when that account has no username yet but could not be merged into yours: it holds scores or friends, or has a provider you already have)." }),
   })
   .openapi("Error");
 

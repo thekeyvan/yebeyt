@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { VerifiedIdentity } from "./auth/providers.js";
 import { emailSha256 } from "./contacts.js";
 import type { Db } from "./db/index.js";
@@ -29,35 +29,50 @@ const usernameOf = async (db: Db, id: string) => (await db.select({ username: us
  *   with their username and nothing changes.
  */
 export async function linkIdentity(db: Db, me: string, provider: Provider, identity: VerifiedIdentity, sealed: string | null): Promise<LinkResult> {
-  let existing = await find(db, provider, identity.subject);
-  if (existing?.userId === me) return { kind: "linked", userId: me };
-  const [mine] = await db.select({ id: identities.id }).from(identities).where(and(eq(identities.userId, me), eq(identities.provider, provider)));
-  if (mine) return { kind: "provider_taken" };
-
-  if (!existing) {
-    try {
-      await db.insert(identities).values({
-        userId: me,
-        provider,
-        subject: identity.subject,
-        appleRefreshToken: sealed,
-        email: identity.email,
-        emailLinkable: identity.emailLinkable,
-        emailSha256: emailSha256(identity.email),
-      });
-      return { kind: "linked", userId: me };
-    } catch (e) {
-      if (!isUniqueViolation(e)) throw e;
-      existing = await find(db, provider, identity.subject); // someone linked it a moment ago: judge it as theirs
-      if (!existing) throw e;
-      if (existing.userId === me) return { kind: "linked", userId: me };
-    }
+  const result = await link(db, me, provider, identity, sealed);
+  // An Apple identity that is mine keeps its sealed refresh token (when it has none), so unlinking and deleting the account can revoke it.
+  if (sealed && result.kind !== "in_use" && result.kind !== "provider_taken") {
+    await db.update(identities).set({ appleRefreshToken: sealed }).where(and(eq(identities.provider, provider), eq(identities.subject, identity.subject), isNull(identities.appleRefreshToken)));
   }
+  return result;
+}
 
-  const other = existing.userId;
+type Step = LinkResult | { kind: "theirs"; identityId: string; other: string };
+
+/** One transaction under a lock on my user row, so two parallel links of one provider take turns: the second sees the first. */
+const add = (db: Db, me: string, provider: Provider, identity: VerifiedIdentity, sealed: string | null) =>
+  db.transaction(async (tx): Promise<Step> => {
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for("update");
+    const existing = await find(tx, provider, identity.subject);
+    if (existing?.userId === me) return { kind: "linked", userId: me };
+    const [mine] = await tx.select({ id: identities.id }).from(identities).where(and(eq(identities.userId, me), eq(identities.provider, provider)));
+    if (mine) return { kind: "provider_taken" };
+    if (existing) return { kind: "theirs", identityId: existing.id, other: existing.userId };
+    await tx.insert(identities).values({
+      userId: me,
+      provider,
+      subject: identity.subject,
+      appleRefreshToken: sealed,
+      email: identity.email,
+      emailLinkable: identity.emailLinkable,
+      emailSha256: emailSha256(identity.email),
+    });
+    return { kind: "linked", userId: me };
+  });
+
+async function link(db: Db, me: string, provider: Provider, identity: VerifiedIdentity, sealed: string | null): Promise<LinkResult> {
+  let step: Step;
+  try {
+    step = await add(db, me, provider, identity, sealed);
+  } catch (e) {
+    if (!isUniqueViolation(e)) throw e;
+    step = await add(db, me, provider, identity, sealed); // someone linked it a moment ago: judge it as theirs
+  }
+  if (step.kind !== "theirs") return step;
+  const { identityId, other } = step;
   const [mineName, theirName] = [await usernameOf(db, me), await usernameOf(db, other)];
   if (theirName === null) {
-    const joined = await mergeEmptyAccount(db, existing.id, other, me, { emptyTarget: true });
+    const joined = await mergeEmptyAccount(db, identityId, other, me, { emptyTarget: true });
     return joined === me ? { kind: "linked", userId: me } : { kind: "in_use", username: null };
   }
   if (mineName === null) {

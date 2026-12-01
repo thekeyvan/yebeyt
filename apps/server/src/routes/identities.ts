@@ -1,10 +1,11 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { revokeAppleToken } from "../auth/apple.js";
 import { verifyGoogleIdToken } from "../auth/providers.js";
 import { issueSession } from "../auth/sessions.js";
-import { identities } from "../db/schema.js";
+import { identities, users } from "../db/schema.js";
 import type { Deps } from "../deps.js";
+import { isRelayEmail } from "../contacts.js";
 import { ApiError, errorResponse } from "../errors.js";
 import { linkIdentity } from "../linking.js";
 import { createRateLimiter } from "../rateLimit.js";
@@ -15,8 +16,7 @@ import { appleBody, googleBody, verifyAppleBody } from "./auth.js";
 
 const security = [{ bearerAuth: [] }];
 const HOUR_MS = 3_600_000;
-export const LINK_CALLS_PER_HOUR = 10;
-const RELAY_DOMAIN = "@privaterelay.appleid.com";
+const LINK_CALLS_PER_HOUR = 10;
 
 const providerSchema = z.enum(["apple", "google"]);
 
@@ -67,7 +67,7 @@ export function identityRoutes(deps: Deps) {
     }),
     async (c) => {
       const rows = await db.select().from(identities).where(eq(identities.userId, c.get("userId"))).orderBy(asc(identities.createdAt), asc(identities.id));
-      const items = rows.map((r) => ({ provider: r.provider, email: r.email, relay: r.provider === "apple" && (r.email?.endsWith(RELAY_DOMAIN) ?? false), createdAt: r.createdAt.toISOString() }));
+      const items = rows.map((r) => ({ provider: r.provider, email: r.email, relay: r.provider === "apple" && isRelayEmail(r.email), createdAt: r.createdAt.toISOString() }));
       return c.json({ items }, 200);
     },
   );
@@ -80,7 +80,7 @@ export function identityRoutes(deps: Deps) {
       summary: "Link an Apple or Google sign-in to my account",
       description:
         `The body is a sign-in as \`/v1/auth/apple\` or \`/v1/auth/google\` takes it, plus \`provider\`; it is verified the same way (${LINK_CALLS_PER_HOUR} link and unlink calls an hour per user). ` +
-        "A sign-in nobody has used joins my account. One that is already mine changes nothing. One that belongs to an account with no username yet moves that account into mine. When my account has no username and theirs has one, mine moves into theirs: `switched` is true and the answer holds a new session for that account (mine has ended). " +
+        "A sign-in nobody has used joins my account. One that is already mine changes nothing. One that belongs to an account with no username yet moves that account into mine, unless it holds more than the guest carry-over (scores, friends, chats), or has a sign-in of a provider I already have: that is `identity_in_use` with `username` null. When my account has no username and theirs has one, mine moves into theirs: `switched` is true and the answer holds a new session for that account (mine has ended). " +
         "Two accounts that both have usernames are never merged: 409 `identity_in_use` with the other username. I already have a sign-in of that provider with another id: 409 `provider_taken`.",
       security,
       request: { body: { required: true, content: { "application/json": { schema: linkBody } } } },
@@ -88,7 +88,7 @@ export function identityRoutes(deps: Deps) {
         200: { description: "Linked (or already linked, or switched).", content: { "application/json": { schema: linkedSchema } } },
         400: errorResponse("invalid_request."),
         401: errorResponse("Not signed in, or the provider's token is invalid, expired or not for this app."),
-        409: errorResponse("identity_in_use (with `username`: the account this sign-in belongs to; null when it has none) or provider_taken."),
+        409: errorResponse("identity_in_use (with `username`: the account this sign-in belongs to; null when that account has none yet and could not be merged into mine) or provider_taken."),
         429: errorResponse("rate_limited."),
       },
     }),
@@ -133,9 +133,15 @@ export function identityRoutes(deps: Deps) {
       if (!target) throw new ApiError(404, "not_found");
       if (rows.length < 2) throw new ApiError(409, "last_identity");
       if (target.appleRefreshToken) await revokeAppleToken(deps, target.appleRefreshToken);
-      // Deleting only while another sign-in remains keeps two parallel unlinks from leaving none.
-      const removed = await db.delete(identities).where(and(eq(identities.id, target.id), sql`(select count(*) from identities where user_id = ${me}) > 1`)).returning({ id: identities.id });
-      if (removed.length === 0) throw new ApiError(409, "last_identity");
+      // Locking my user row makes parallel unlinks take turns, so each recounts and the last one is refused.
+      const removed = await db.transaction(async (tx) => {
+        await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for("update");
+        const left = await tx.select({ id: identities.id }).from(identities).where(eq(identities.userId, me));
+        if (left.length < 2 || !left.some((r) => r.id === target.id)) return false;
+        await tx.delete(identities).where(eq(identities.id, target.id));
+        return true;
+      });
+      if (!removed) throw new ApiError(409, "last_identity");
       return c.body(null, 204);
     },
   );

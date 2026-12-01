@@ -144,6 +144,7 @@ describe("POST /v1/me/identities", () => {
     await name(me, "sara");
     const res = await linkApple(me.accessToken, "a1");
     expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "identity_in_use", username: null });
   });
 
   it("I already have that provider with another subject: 409 provider_taken, nothing changes", async () => {
@@ -153,6 +154,30 @@ describe("POST /v1/me/identities", () => {
     expect(await res.json()).toEqual({ error: "provider_taken" });
     expect(await list(me.accessToken)).toHaveLength(1);
     expect(await h.db.select().from(identities).where(eq(identities.subject, "g2"))).toHaveLength(0);
+  });
+
+  it("two parallel links of one provider with different ids leave one", async () => {
+    const me = await apple("a0");
+    const [x, y] = await Promise.all([linkGoogle(me.accessToken, "g1"), linkGoogle(me.accessToken, "g2")]);
+    expect([x.status, y.status].sort()).toEqual([200, 409]);
+    expect((await list(me.accessToken)).map((i) => i.provider)).toEqual(["apple", "google"]);
+  });
+
+  it("two empty accounts linking each other's sign-ins at once both finish", async () => {
+    const a = await apple("a1");
+    const g = await google("g1");
+    const res = await Promise.all([linkGoogle(a.accessToken, "g1"), linkApple(g.accessToken, "a1")]);
+    expect(res.map((r) => r.status).every((s) => s === 200 || s === 409)).toBe(true);
+    expect(await userCount()).toBeLessThanOrEqual(2);
+  });
+
+  it("linking again stores Apple's sealed token when the identity has none", async () => {
+    const g = await google("g1");
+    await linkApple(g.accessToken, "a1");
+    h.fetchMock.mockResolvedValueOnce(Response.json({ refresh_token: "apple-refresh-late" }));
+    expect((await linkApple(g.accessToken, "a1", {}, "code")).status).toBe(200);
+    const [row] = await h.db.select().from(identities).where(eq(identities.subject, "a1"));
+    expect(row!.appleRefreshToken).not.toBeNull();
   });
 
   it("a Google address that is not gmail or Workspace links when asked, and never auto-joins", async () => {
@@ -177,6 +202,17 @@ describe("POST /v1/me/identities", () => {
 });
 
 describe("DELETE /v1/me/identities/{provider}", () => {
+  it("two parallel unlinks never remove the last sign-in", async () => {
+    const g = await google("g1");
+    await linkApple(g.accessToken, "a1");
+    const [x, y] = await Promise.all([
+      h.request("/v1/me/identities/apple", { method: "DELETE", token: g.accessToken }),
+      h.request("/v1/me/identities/google", { method: "DELETE", token: g.accessToken }),
+    ]);
+    expect([x.status, y.status].sort()).toEqual([204, 409]);
+    expect(await list(g.accessToken)).toHaveLength(1);
+  });
+
   it("refuses the only identity", async () => {
     const g = await google("g1");
     const res = await h.request("/v1/me/identities/google", { method: "DELETE", token: g.accessToken });
