@@ -12,7 +12,7 @@ export type LinkView = {
   codeLabel: string;
   code: string;
   url: string;
-  /** Where the same thing opens in the web app (the invite: the person's page; the challenge: its board), when it does. */
+  /** Where the same thing opens in the web app (the invite: the person's page; the challenge: its board; the game: joining it), when it does. */
   webUrl?: string;
   /** What the web button says when it is not «روی وب باز کن». */
   webLabel?: string;
@@ -85,6 +85,7 @@ export function gameView(game: PublicGame, code: string): LinkView {
     codeLabel: "کد بازی",
     code: code.toUpperCase(),
     url: `${SITE_URL}/g/${code}`,
+    ...(CODE.test(code) && { webUrl: `${WEBAPP_URL}/g/${code}` }),
   };
 }
 

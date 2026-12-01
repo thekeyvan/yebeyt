@@ -53,10 +53,15 @@ describe("inviteView and gameView", () => {
     });
   });
 
-  it("invite: opens the person's page in the web app; the other links have no web page", () => {
+  it("invite: opens the person's page in the web app", () => {
     expect(inviteView(creator).webUrl).toBe("https://app.yebeyt.com/u/niloofar");
     expect(inviteView({ ...creator, username: "kian_k.2" }).webUrl).toBe("https://app.yebeyt.com/u/kian_k.2");
-    expect(gameView({ kind: "mosh", creator, status: "waiting" }, "k3m9").webUrl).toBeUndefined();
+  });
+
+  it("game: «روی وب باز کن» joins it in the web app, for every kind and only for a code of four letters or digits", () => {
+    for (const kind of ["mosh", "duel", "fal"] as const) expect(gameView({ kind, creator, status: "waiting" }, "k3m9")).toMatchObject({ webUrl: "https://app.yebeyt.com/g/k3m9" });
+    expect(gameView({ kind: "mosh", creator, status: "waiting" }, "k3m9").webLabel).toBeUndefined();
+    for (const code of ["k3m", "k3m95", "k3/9", "../x", "k3?9", ""]) expect(gameView({ kind: "mosh", creator, status: "waiting" }, code).webUrl, code).toBeUndefined();
   });
 
   it("challenge: «روی وب بازی کن» opens the board in the web app, and only for a code of four letters or digits", () => {

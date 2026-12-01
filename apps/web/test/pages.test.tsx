@@ -60,8 +60,12 @@ describe("the invite page's «روی وب باز کن»", () => {
     expect(html.indexOf("نصب «یه بیت» از اپ‌استور")).toBeLessThan(html.indexOf("روی وب باز کن"));
   });
 
-  it("is not on the game pages", () => {
-    expect(renderToStaticMarkup(<LinkPage view={gameView({ kind: "mosh", creator: person, status: "waiting" }, "K3M9")} />)).not.toContain("روی وب");
+  it("is on the game pages too, joining the game in the web app, also for the فال دونفره", () => {
+    for (const kind of ["mosh", "duel", "fal"] as const) {
+      const html = renderToStaticMarkup(<LinkPage view={gameView({ kind, creator: person, status: "waiting" }, "K3M9")} />);
+      expect(html).toMatch(/<a class="button secondary" href="https:\/\/app\.yebeyt\.com\/g\/K3M9">روی وب باز کن<\/a>/);
+      expect(html.indexOf("نصب «یه بیت» از اپ‌استور")).toBeLessThan(html.indexOf("روی وب باز کن"));
+    }
   });
 });
 
