@@ -5,19 +5,8 @@ Only what is still open. These need accounts or devices the agents don't have he
 ## 0. Now (1 Dec): in this order
 
 1. **Test TestFlight build 2.0.0 (202612011344)** on your phone; it is in «K&S Team». It has everything of 28 Nov to 1 Dec. What to try is in §2, under «Build 202612011344».
-2. **Umami** (visit counting on yebeyt.com; `stats.yebeyt.com` already works):
-   - Open https://stats.yebeyt.com and sign in as `admin` / `umami`.
-   - **Change the password first** (Settings → Profile).
-   - Settings → Websites → Add website: name `yebeyt`, domain `yebeyt.com`.
-   - Send the lead the **Website ID**. The lead sets `NEXT_PUBLIC_UMAMI_WEBSITE_ID` on the `web` service; nothing is counted until then.
-3. **Search Console:** the domain is verified. Sitemaps → submit `sitemap-index.xml`, then URL Inspection → `https://yebeyt.com/` → Request indexing.
-4. **Bing:** bing.com/webmasters → Import from Google Search Console.
-5. **Poet introductions:** read and correct them on the review sheet, https://claude.ai/artifact/CbdFMn6xeLVipDp8detZZR. They are already live; the lead applies your corrections.
-6. **App Store 2.0:** your part is in §4: the Ganjoor email, reading the listing text, the screen recording and the word to submit.
-
-## 1. Google Cloud
-
-- Google sign-in works on a phone now (24 Nov), so shut down the old project `beyt-515410` (console.cloud.google.com → pick `beyt-515410` → IAM & Admin → Settings → Shut down; type the project id to confirm).
+2. **App Store 2.0:** your part is in §4: the Ganjoor email, reading the listing text, the screen recording and the word to submit.
+3. **Visit numbers:** https://stats.yebeyt.com (Umami). yebeyt.com counts now. The iPhone app and app.yebeyt.com have their own websites there (`yebeyt iOS`, `yebeyt web app`), which start counting once the lead's app-stats slice is merged and a new build is out.
 
 ## 1b. The web app (app.yebeyt.com)
 
@@ -150,6 +139,7 @@ Notes:
 ## Done
 
 - 1 Dec:
+  - Owner: Umami password changed and yebeyt.com added (the lead set `NEXT_PUBLIC_UMAMI_WEBSITE_ID` on `web`; counting is on); the sitemap is submitted in Search Console, Bing imported it from Google; the poet introductions are reviewed on the sheet; the old Google Cloud project `beyt-515410` is shut down.
   - The design changes of 28 Nov are live on the server, app.yebeyt.com and yebeyt.com (main `f24fdfa`); server migrations 0015–0017 are applied.
   - The public website is live, with poet introductions and the sitemap at `/sitemap-index.xml`.
   - yebeyt.com is verified in Google Search Console.
