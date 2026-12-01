@@ -16,18 +16,22 @@ import { statsRequestSchema, umamiPayloads, umamiUserAgent } from "../stats.js";
  */
 export function statsRoutes(deps: Deps) {
   const app = newRouter();
-  const perAddress = createRateLimiter(60, 60_000, deps.now);
+  // The web app reaches this server from its own door's one address, so its budget is far larger; the door limits each browser itself.
+  const iosPerAddress = createRateLimiter(60, 60_000, deps.now);
+  const webPerAddress = createRateLimiter(3000, 60_000, deps.now);
 
-  // The last entry of x-forwarded-for is the one our own proxy added; it is only ever a key in memory.
+  app.use("/v1/stats", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "payload_too_large" as const }, 413) }));
+
+  // The key is the client's address as Railway gives it (X-Real-IP), together with the app; it is only ever a key in memory. The app is read from the body (already cut at 16 KB).
   app.use(
     "/v1/stats",
     createMiddleware(async (c, next) => {
-      const key = c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
-      if (!perAddress.take(key)) throw new ApiError(429, "rate_limited");
+      const address = c.req.header("x-real-ip")?.trim() || "unknown";
+      const web = ((await c.req.raw.clone().json().catch(() => undefined)) as { app?: unknown } | undefined)?.app === "web";
+      if (!(web ? webPerAddress : iosPerAddress).take(address)) throw new ApiError(429, "rate_limited");
       await next();
     }),
   );
-  app.use("/v1/stats", bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "payload_too_large" as const }, 413) }));
 
   app.openapi(
     createRoute({

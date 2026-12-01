@@ -251,4 +251,25 @@ describe("the door", () => {
     expect((await bff.proxy(stats({ "sec-fetch-site": "cross-site" }), ["v1", "stats"])).status).toBe(403);
     expect((await bff.proxy(new Request("https://app.yebeyt.com/api/v1/stats"), ["v1", "stats"])).status).toBe(404);
   });
+
+  it("answers 429 without asking the server after 30 calls a minute from one browser, whatever others do, and starts afresh the next minute", async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: Call[] = [];
+      const bff = createBff(async (call) => {
+        calls.push(call);
+        return new Response(null, { status: 204 });
+      });
+      const from = (address: string) => bff.proxy(stats({ "x-real-ip": address }), ["v1", "stats"]);
+      for (let i = 0; i < 30; i++) expect((await from("198.51.100.1")).status).toBe(204);
+      expect((await from("198.51.100.1")).status).toBe(429);
+      expect(calls).toHaveLength(30);
+      expect((await from("198.51.100.2")).status).toBe(204);
+      expect(calls.every((call) => call.headers === undefined && !JSON.stringify(call).includes("198.51"))).toBe(true);
+      vi.advanceTimersByTime(61_000);
+      expect((await from("198.51.100.1")).status).toBe(204);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

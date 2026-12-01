@@ -21,8 +21,9 @@ test.beforeAll(async () => {
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
       received.push({ method: request.method ?? "", url: request.url ?? "", headers: request.headers, body: Buffer.concat(chunks).toString() });
+      // Any other path breaks the connection, as with no upstream at all, so tests running beside this one see what they saw before.
       if (request.url === "/v1/stats") response.writeHead(204).end();
-      else response.writeHead(404, { "content-type": "application/json" }).end('{"error":"not_found"}');
+      else request.socket.destroy();
     });
   });
   await new Promise<void>((resolve) => fake.listen(upstreamPort, "127.0.0.1", resolve));

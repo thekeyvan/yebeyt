@@ -93,14 +93,23 @@ describe("POST /v1/stats", () => {
     expect((await post(batch())).status).toBe(204);
   });
 
-  it("answers 429 over 60 calls a minute from one address, and counts a new minute afresh", async () => {
-    const headers = { "x-forwarded-for": "198.51.100.7" };
+  it("answers 429 over 60 calls a minute from one address (X-Real-IP, not x-forwarded-for), and counts a new minute afresh", async () => {
+    const headers = { "x-real-ip": "198.51.100.7", "x-forwarded-for": "10.0.0.1, 198.51.100.7" };
     for (let i = 0; i < 60; i++) expect((await post(batch(), headers)).status).toBe(204);
     expect((await post(batch(), headers)).status).toBe(429);
-    expect((await post(batch(), { "x-forwarded-for": "198.51.100.8" })).status).toBe(204);
+    expect((await post(batch(), { "x-real-ip": "198.51.100.8", "x-forwarded-for": "10.0.0.1, 198.51.100.7" })).status).toBe(204);
     h.clock.time = new Date(h.clock.time.getTime() + 61_000);
     expect((await post(batch(), headers)).status).toBe(204);
     expect(h.logs.join("\n")).not.toContain("198.51.100");
+  });
+
+  it("gives the web app, which reaches the server from its door's one address, a far larger budget, and keeps the apps' budgets apart", async () => {
+    const headers = { "x-real-ip": "198.51.100.9" };
+    const web = batch({ app: "web", device: "desktop", system: "0", items: [{ view: "home" }] });
+    for (let i = 0; i < 61; i++) expect((await post(web, headers)).status).toBe(204);
+    expect((await post(batch(), headers)).status).toBe(204);
+    for (let i = 61; i < 3000; i++) expect((await post(web, headers)).status).toBe(204);
+    expect((await post(web, headers)).status).toBe(429);
   });
 
   describe("refuses", () => {

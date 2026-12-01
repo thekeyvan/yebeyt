@@ -2,6 +2,7 @@ import type { Api } from "../account/api";
 import { friendAccepted } from "../friends/friendship";
 import type { FriendsCenter } from "../friends/center";
 import { Store } from "../reader/store";
+import { trackEvent } from "../stats";
 import { ChatModel } from "./chat";
 import { messageToast } from "./copy";
 import { InboxModel } from "./inbox";
@@ -123,6 +124,7 @@ export class MessagesCenter extends Store<State> {
     try {
       const chat = await this.options.api.openConversation(username);
       await this.options.api.sendMessage(chat.id, crypto.randomUUID(), content);
+      trackEvent("message-sent"); // a send that starts here never passes through a ChatModel, which counts its own
       return undefined;
     } catch (error) {
       return messageToast(error);
