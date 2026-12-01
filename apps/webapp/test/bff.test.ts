@@ -243,6 +243,28 @@ describe("a challenge may be read and answered without a session (W8)", () => {
   });
 });
 
+describe("the debug server's linking headers", () => {
+  const headers = { "x-beyt-identities": "both", "x-beyt-link-conflict": "1" };
+  const both = (calls: Call[]) => calls.map((call) => call.headers);
+
+  it("go on to the debug server only in a build with the debug pages, on the door and on /auth/link", async () => {
+    const up = upstream(() => json(200, { items: [], linked: true, switched: false, user }));
+    const bff = createBff(up.send);
+    const ask = () => proxy(bff, request("GET", "/api/v1/me/identities", { cookie: signedIn, headers }));
+    const link = () => bff.link(request("POST", "/auth/link", { cookie: signedIn, body: { provider: "google", idToken: "g" }, headers }));
+    await ask();
+    await link();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEV_PAGES", "");
+    await ask();
+    await link();
+    vi.stubEnv("NEXT_PUBLIC_DEV_PAGES", "1"); // set on a running server: the build did not have the pages
+    await ask();
+    await link();
+    expect(both(up.calls)).toEqual([headers, headers, undefined, undefined, headers, headers]);
+  });
+});
+
 describe("a 401 is refreshed once", () => {
   const refreshing = () =>
     upstream((call) => {
@@ -579,6 +601,21 @@ describe("linking a sign-in goes through /auth/link", () => {
     const response = await link(createBff(up.send), { provider: "google", idToken: "gid" });
     expect(response.status).toBe(200);
     expect(setCookies(response)[0]).toMatch(/^yb_access=access-2;/);
+  });
+
+  it("a rejected provider token (401 invalid_token) is passed on as it is: no refresh, no second call, the cookies stay", async () => {
+    const up = upstream(() => json(401, { error: "invalid_token" }));
+    const response = await link(createBff(up.send), { provider: "apple", identityToken: "idt", authorizationCode: "once", nonce: "n" });
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "invalid_token" });
+    expect(up.calls.map((call) => call.path)).toEqual(["/v1/me/identities"]);
+    expect(setCookies(response)).toEqual([]);
+  });
+
+  it("a refused session (401 unauthorized) is refreshed once", async () => {
+    const up = upstream((call) => (call.path === "/v1/auth/refresh" ? json(200, tokens(2)) : json(call.credential === "access-2" ? 200 : 401, call.credential === "access-2" ? { linked: true, switched: false, user } : { error: "unauthorized" })));
+    expect((await link(createBff(up.send), { provider: "google", idToken: "gid" })).status).toBe(200);
+    expect(up.calls.map((call) => call.path)).toEqual(["/v1/me/identities", "/v1/auth/refresh", "/v1/me/identities"]);
   });
 
   it("wants the page's own origin, a session, and a body that is a link", async () => {

@@ -77,7 +77,7 @@ export class Session extends Store<SessionState> implements SessionLike {
       throw new ApiError(0);
     }
     const answer = (await response.json().catch(() => undefined)) as { user?: User; switched?: boolean; error?: string; username?: string | null } | undefined;
-    if (response.status === 401) this.clear();
+    if (response.status === 401 && answer?.error === "unauthorized") this.clear(); // `invalid_token` is the provider's token being refused: the session is fine
     if (!response.ok || !answer?.user) throw new ApiError(response.ok ? 502 : response.status, answer?.error, answer?.username);
     this.set({ status: "in", user: answer.user });
     return { user: answer.user, switched: answer.switched === true };

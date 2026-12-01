@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../lib/account/api";
-import { appleRedirectUri, appleServicesId, googleClientId } from "../../lib/account/config";
+import { appleRedirectUri, appleServicesId, googleClientId, webSignInSoon } from "../../lib/account/config";
 import { googleName, loadGoogleIdentity } from "../../lib/account/credentials";
 import { debugCredential, type DebugAccount } from "../../lib/account/debug";
 import { linkingCopy, type LinkOutcome } from "../../lib/account/linking";
@@ -59,7 +59,7 @@ export function LinkProviderButton({ provider, onOutcome, className }: { provide
             if (credential) void linking.link(Promise.resolve({ credential: { provider: "google", idToken: credential }, name: googleName(credential) })).then((outcome) => hear.current(outcome));
           },
         });
-        identity.renderButton(element, { type: "standard", theme: "outline", size: "medium", text: "signin_with", shape: "pill", locale: "fa", width: 200 });
+        identity.renderButton(element, { type: "standard", theme: "outline", size: "medium", text: "continue_with", shape: "pill", locale: "fa", width: 200 });
       },
       () => current && setError(new ApiError(500).persianMessage),
     );
@@ -84,6 +84,7 @@ export function LinkProviderButton({ provider, onOutcome, className }: { provide
           {linkingCopy.link}
         </button>
       )}
+      {(provider === "apple" ? !appleServicesId : !googleClientId) && <p className="text-xs font-medium text-muted">{webSignInSoon}</p>}
       {error && (
         <p role="alert" className="text-xs font-medium text-fire">
           {error}

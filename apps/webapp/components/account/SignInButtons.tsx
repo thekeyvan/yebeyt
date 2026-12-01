@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AccountModel, Outcome } from "../../lib/account/accountModel";
 import { ApiError } from "../../lib/account/api";
-import { appleRedirectUri, appleServicesId, googleClientId } from "../../lib/account/config";
+import { appleRedirectUri, appleServicesId, googleClientId, webSignInSoon } from "../../lib/account/config";
 import { debugCredential, type DebugAccount } from "../../lib/account/debug";
 import { googleName, loadGoogleIdentity } from "../../lib/account/credentials";
 import { accountServices } from "../../lib/account/services";
@@ -89,7 +89,7 @@ export function SignInButtons({ account, onOutcome }: { account: AccountModel | 
           ادامه با گوگل
         </button>
       )}
-      {missing && <p className="text-center text-xs font-medium text-muted">ورود روی وب به‌زودی</p>}
+      {missing && <p className="text-center text-xs font-medium text-muted">{webSignInSoon}</p>}
       {error && (
         <p role="alert" className="text-center text-xs font-medium text-fire">
           {error}

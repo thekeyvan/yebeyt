@@ -173,7 +173,7 @@ export function UsernameStep({ onSaved, onLinked = onSaved, withHeading = true }
         </span>
       </div>
       <div data-testid="link-existing" className="flex items-center gap-2.5 rounded-2xl bg-lapis-tint px-3.5 py-2.5">
-        <p className="flex-1 text-xs leading-[1.9] text-muted">{`قبلاً با ${other === "google" ? "گوگل" : "اپل"} حساب ساختی؟ وصلش کن`}</p>
+        <p className="flex-1 text-xs leading-[1.9] text-muted">{`قبلاً با ${other === "google" ? "گوگل" : "اپل"} حساب ساختی؟`}</p>
         <LinkProviderButton provider={other} onOutcome={linkHeard} />
       </div>
       {linkNote && (

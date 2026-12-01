@@ -86,7 +86,7 @@ export function createBff(send: Upstream) {
   const refresh = createRefresher((token) => send({ method: "POST", path: "/v1/auth/refresh", credential: token, body: JSON.stringify({ refreshToken: token }) }));
 
   /** Runs `ask` with the access token; when the server refuses it, once more after a refresh (`renewFirst`: after a refresh at once). */
-  async function withSession(request: Request, ask: (access: string) => Promise<Response>, renewFirst = false): Promise<Run> {
+  async function withSession(request: Request, ask: (access: string) => Promise<Response>, renewFirst = false, refused: (response: Response) => Promise<boolean> | boolean = () => true): Promise<Run> {
     const { access, refresh: refreshToken } = readSession(request);
     if (!access && !refreshToken) return { kind: "none" };
     if (isRevoked(access, refreshToken)) return { kind: "signedOut" };
@@ -106,7 +106,7 @@ export function createBff(send: Upstream) {
         token = tokens!.accessToken;
       }
       let response = await ask(token);
-      if (response.status === 401 && tokens === undefined) {
+      if (response.status === 401 && tokens === undefined && (await refused(response.clone()))) {
         const renewed = await renew();
         if (renewed !== "ok") return renewed;
         response = await ask(tokens!.accessToken);
@@ -232,7 +232,9 @@ export function createBff(send: Upstream) {
       const fields = linkBody(text);
       if (!fields) return secureAnswer({ error: "invalid_request" }, 400);
       const headers = debugHeaders(request);
-      const run = await withSession(request, (access) => send({ method: "POST", path: "/v1/me/identities", credential: access, body: JSON.stringify(fields), ...(headers ? { headers } : {}) }));
+      // Only a refused session is refreshed and asked again: a 401 `invalid_token` is the provider's token being refused, which a new session does not mend (and Apple's code is good once).
+      const sessionRefused = async (response: Response) => ((await response.json().catch(() => undefined)) as { error?: unknown } | undefined)?.error === "unauthorized";
+      const run = await withSession(request, (access) => send({ method: "POST", path: "/v1/me/identities", credential: access, body: JSON.stringify(fields), ...(headers ? { headers } : {}) }), false, sessionRefused);
       if (run.kind !== "answer" || !run.response.ok) return await finish(run, request);
       const answer = (await run.response.json().catch(() => undefined)) as (Partial<Tokens> & { user?: unknown; switched?: unknown }) | undefined;
       if (!answer || typeof answer.user !== "object") return new Response(null, { status: 502 });

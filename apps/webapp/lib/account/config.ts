@@ -7,3 +7,6 @@ export const googleClientId: string | undefined = process.env.NEXT_PUBLIC_GOOGLE
 
 /** The return URL Sign in with Apple JS is set up with, and the server exchanges the code with: this app's `/auth/apple` (`https://app.yebeyt.com/auth/apple` in production). */
 export const appleRedirectUri = (): string => `${location.origin}/auth/apple`;
+
+/** The line under a sign-in button that cannot be pressed yet because its provider's id is not set. */
+export const webSignInSoon = "ورود روی وب به‌زودی";

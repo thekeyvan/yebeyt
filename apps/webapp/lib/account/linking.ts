@@ -42,7 +42,7 @@ export const linkingCopy = {
   unlinkMessage: "بعدش با این یکی نمی‌تونی وارد بشی؛ با اون یکی می‌تونی.",
   linked: "وصل شد",
   switched: (username: string | null) => (username ? `با حساب @${username} وارد شدی` : "با حساب قبلیت وارد شدی"),
-  last: "حساب باید دست‌کم یه روش ورود داشته باشه.",
+  last: "حساب باید حداقل یه روش ورود داشته باشه.",
   taken: (provider: Provider) => `یه حساب ${names[provider]} دیگه از قبل به این حساب وصله. اول اون رو جدا کن.`,
 };
 

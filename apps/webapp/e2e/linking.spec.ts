@@ -3,6 +3,8 @@ import { ask, newId, noSidewaysScroll, openAccountApp, openOnboarding, sessionCo
 import { openSettings, signInFromProfile, toasts } from "./me";
 
 const shots = "/Users/saina/Library/Application Support/Claude/side-session-notes/local_c0d43f89-d610-46c1-8184-09693f2d533f/screens/account-linking/web";
+/** The picture of a sheet is taken once it has stopped rising. */
+const settled = (page: Page) => page.waitForTimeout(900);
 const shot = (page: Page, name: string) => page.screenshot({ path: `${shots}/${page.viewportSize()!.width}-${name}.png` });
 
 test.beforeEach(({}, info) => test.skip(!info.project.name.startsWith("chromium") || ![375, 390].includes(info.project.use.viewport!.width), "one browser, the two phones"));
@@ -47,6 +49,7 @@ test("linking the other one gives two rows with «جدا کن» on each; unlinki
   await page.getByTestId("unlink-google").click();
   const sheet = page.getByRole("dialog", { name: "گوگل از حسابت جدا بشه؟" });
   await expect(sheet).toBeVisible();
+  await settled(page);
   await shot(page, "unlink-confirm");
   await sheet.getByRole("button", { name: "نه" }).click();
   await expect(sheet).toBeHidden();
@@ -76,6 +79,7 @@ test("a sign-in that belongs to another account opens the sheet with its usernam
   const sheet = page.getByRole("dialog", { name: /مال حساب @sara\.ghazal هست/ });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("گوگل");
+  await settled(page);
   await shot(page, "conflict-sheet");
   await sheet.getByRole("button", { name: "باشه" }).click();
   await expect(sheet).toBeHidden();
@@ -89,6 +93,7 @@ test("with no username from the server the sheet says only «another account»",
   const sheet = page.getByRole("dialog", { name: "این ورود با گوگل مال یه حساب دیگه‌ست" });
   await expect(sheet).toBeVisible();
   await expect(sheet).not.toContainText("@");
+  await settled(page);
   await shot(page, "conflict-sheet-no-username");
 });
 
@@ -97,7 +102,7 @@ test("onboarding's username step names the other provider and links it to an acc
   await expect(page.getByTestId("onboarding")).toHaveAttribute("data-step", "account");
   await signInAs(page, { id: newId(), username: null, provider: "google", providerName: "نیلوفر" });
   await expect(page.getByTestId("onboarding")).toHaveAttribute("data-step", "username");
-  await expect(page.getByTestId("link-existing")).toContainText("قبلاً با اپل حساب ساختی؟ وصلش کن");
+  await expect(page.getByTestId("link-existing")).toContainText("قبلاً با اپل حساب ساختی؟");
   await page.getByTestId("link-existing").scrollIntoViewIfNeeded();
   await shot(page, "onboarding-line");
   const before = (await sessionCookies(page)).map((cookie) => cookie.value).join();
@@ -112,14 +117,23 @@ test("onboarding's line links a sign-in with no account of its own: the step sta
   await openOnboarding(page, "account");
   await expect(page.getByTestId("onboarding")).toHaveAttribute("data-step", "account");
   await signInAs(page, { id: newId(), username: null, provider: "apple" });
-  await expect(page.getByTestId("link-existing")).toContainText("قبلاً با گوگل حساب ساختی؟ وصلش کن");
+  await expect(page.getByTestId("link-existing")).toContainText("قبلاً با گوگل حساب ساختی؟");
   await link(page, { provider: "google" });
   await expect(page.getByTestId("link-existing-note")).toHaveText("وصل شد");
   await expect(page.getByTestId("onboarding")).toHaveAttribute("data-step", "username");
 });
 
-test("both emails and the sheet fit the small phone", async ({ page }) => {
+test("a long email and the 409 sheet fit the small phone", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("beytLinkConflict", "1"));
   await settings(page, "both", { provider: "google", email: "a.very.long.address.for.the.test@a-workspace-domain.example.com" });
   await expect(page.getByTestId("identity-email-google")).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await link(page, { provider: "apple" });
+  const sheet = page.getByRole("dialog", { name: /مال حساب @sara\.ghazal هست/ });
+  await expect(sheet).toBeVisible();
+  await settled(page);
+  const box = (await sheet.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(await noSidewaysScroll(page)).toBe(true);
 });

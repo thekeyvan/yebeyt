@@ -109,6 +109,15 @@ describe("LinkedAccounts", () => {
     expect(limited.sent).toHaveLength(1);
   });
 
+  it("a rejected provider token keeps the session and says to try again; a refused session ends it", async () => {
+    const bad = fixture([apple], { status: 401, error: "invalid_token" });
+    expect(await bad.linked.link(Promise.resolve(googleIn))).toEqual({ kind: "failed", message: "ورود انجام نشد؛ دوباره امتحان کن." });
+    expect(bad.session.snapshot().status).not.toBe("guest");
+    const gone = fixture([apple], { status: 401, error: "unauthorized" });
+    await gone.linked.link(Promise.resolve(googleIn));
+    expect(gone.session.snapshot().status).toBe("guest");
+  });
+
   it("unlinks, lists again, and takes the provider out of the user", async () => {
     const f = fixture([apple, google]);
     await f.linked.load();
