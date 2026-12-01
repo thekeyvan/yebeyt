@@ -23,6 +23,17 @@ All of iOS is on the web now (27 Nov). Sign-in is on: the Apple Services ID `com
 - **On a computer** (Chrome): the side rail, two panes in پیام‌ها, the keyboard in the reader (←/→) and in the daily puzzle, and a screen recording from the bug form (Chrome only lets you pick this tab).
 - **After sign-in works:** a friend request with the second account, a message (it should arrive live on the phone app too), a مشاعره and a duel between the web and the phone, and a challenge link opened as a guest in a private window.
 
+## 1c. An Apple ID that already used yebeyt without an email
+
+Only if you (or a tester) signed in with Apple before the email was asked for, then made a second account with Google. Apple asks to share the email only the first time an app is authorized, so the old authorization keeps sending no email. To make Apple ask again:
+
+1. **iPhone:** Settings → your name → Sign-In & Security → Sign in with Apple → یه بیت → **Stop Using Apple ID**.
+   **Web:** account.apple.com (appleid.apple.com goes there) → Sign-In and Security → Sign in with Apple → یه بیت → Stop Using Apple ID.
+2. Sign in with Apple again in yebeyt. Apple now asks and offers the email: choose **Share My Email** (not Hide My Email) so it matches the Google account's address.
+3. The wording was not checked on a device with iOS 26 (iOS 18's is above); if the menu differs, tell the lead.
+
+The other way, with no Apple reset: in the app, من → تنظیمات → «حساب‌های وصل» → «وصل کن» on the missing one.
+
 ## 2. Test on a real phone
 
 These can't be tested in the simulator here (build from Xcode onto the phone):

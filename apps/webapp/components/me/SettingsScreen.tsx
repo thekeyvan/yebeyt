@@ -17,6 +17,7 @@ import { openFeedback } from "../feedback/center";
 import { emailLine, newsCopy, setNews } from "../../lib/me/newsChoice";
 import { toast } from "../ui/Toast";
 import { MeHeader, RowsCard, SwitchRow } from "./chrome";
+import { LinkedAccountsCard } from "./LinkedAccountsCard";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
 import { UnsyncedSignOutSheet } from "./UnsyncedSignOutSheet";
 import { WithServices } from "./WithServices";
@@ -142,6 +143,7 @@ function Settings({ services }: { services: Services }) {
             <Row label="ورود با اپل یا گوگل" testId="settings-sign-in" onClick={() => account.require("profile")} />
           </RowsCard>
         )}
+        {state.status === "in" && <LinkedAccountsCard services={services} />}
         <RowsCard>
           <Row label="متن" testId="settings-text" onClick={() => setTextOpen(true)} />
           <LinkRow label="حریم خصوصی" href="/me/privacy" internal testId="settings-privacy" />

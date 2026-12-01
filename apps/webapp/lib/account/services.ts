@@ -17,6 +17,7 @@ import { AccountModel, type CredentialSource } from "./accountModel";
 import { createApi } from "./api";
 import { appleRedirectUri, appleServicesId } from "./config";
 import { AppleCredentials } from "./credentials";
+import { LinkedAccounts } from "./linking";
 import { DivanSync } from "./divanSync";
 import { MyStats } from "./myStats";
 import { ReactionsSync } from "./reactionsSync";
@@ -78,6 +79,7 @@ function build() {
     resolver: new CoupletResolver(poetryStore),
     taste,
     account: new AccountModel(session, stats, source, api, taste),
+    linking: new LinkedAccounts(session, api),
     leaving: new AccountSignOut(session, data),
     deletion: new AccountDeletion(session, api, data),
   };

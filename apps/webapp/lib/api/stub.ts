@@ -1,3 +1,4 @@
+import { identitiesHeader, linkConflictHeader } from "../account/debug";
 import { problem } from "../account/usernameRules";
 import type { Call } from "./bff";
 import { friendsAnswer, World, type Me } from "./stubFriends";
@@ -24,7 +25,11 @@ type Account = {
   world: World;
   messages: MessagesWorld;
   play: PlayWorld;
+  /** The linked sign-in methods, oldest first; made on the first call that asks (`identitiesOf`). */
+  identities?: Identity[];
 };
+
+type Identity = { provider: "apple" | "google"; email: string | null; relay: boolean; createdAt: string };
 
 // On `globalThis`, so that the routes of the app, which may be built apart, share one set of accounts.
 const accounts: Map<string, Account> = ((globalThis as { __beytStub?: Map<string, Account> }).__beytStub ??= new Map());
@@ -55,9 +60,13 @@ const isDebugToken = (token: unknown): token is string => typeof token === "stri
 
 /** The session of a debug sign-in; the access token carries who it is, so the server needs no table of sessions. */
 function debugSession(given: Partial<Spec>): Response {
+  return Response.json(sessionOf(given));
+}
+
+function sessionOf(given: Partial<Spec>) {
   const spec: Spec = { id: crypto.randomUUID(), username: null, displayName: null, provider: "apple", syncFails: false, email: "niloofar@example.com", ...given };
   deleted.delete(spec.id); // signing in again after a deletion makes a new account
-  return Response.json({ accessToken: accessToken(spec), refreshToken: `debug-refresh.${encode(spec)}`, user: accountOf(spec).user });
+  return { accessToken: accessToken(spec), refreshToken: `debug-refresh.${encode(spec)}`, user: accountOf(spec).user };
 }
 
 function accountOf(spec: Spec): Account {
@@ -70,6 +79,23 @@ function accountOf(spec: Spec): Account {
     accounts.set(spec.id, account);
   }
   return account;
+}
+
+/** An identity as the debug server shows it: Apple's is a relay address, Google's a gmail one, unless the account signed in with Google (then its own email). */
+function identityOf(provider: "apple" | "google", spec: Spec): Identity {
+  const own = provider === "google" && spec.provider === "google" ? spec.email : null;
+  const email = own ?? (provider === "apple" ? "niloofar.x7@privaterelay.appleid.com" : "niloofar@gmail.com");
+  return { provider, email, relay: email.endsWith("@privaterelay.appleid.com"), createdAt: "2026-11-20T08:00:00.000Z" };
+}
+
+/** The identities of the account; the first time they are asked, `beytIdentities` (`apple|google|both`) may say which there are, else only the one it signed in with. */
+function identitiesOf(account: Account, headers?: Record<string, string>): Identity[] {
+  if (!account.identities) {
+    const wanted = headers?.[identitiesHeader];
+    const providers = wanted === "both" ? ["apple", "google"] : wanted === "apple" || wanted === "google" ? [wanted] : [account.spec.provider];
+    account.identities = providers.map((provider) => identityOf(provider as "apple" | "google", account.spec));
+  }
+  return account.identities;
 }
 
 const later = (a?: string, b?: string): string | undefined => (a === undefined ? b : b === undefined ? a : a > b ? a : b);
@@ -210,6 +236,34 @@ function stubAnswer({ method, path, credential, body, headers }: Call): Response
         bestByGame: Object.fromEntries([...new Set([...Object.keys(before.bestByGame), ...Object.keys(given.bestByGame)])].map((game) => [game, Math.max(before.bestByGame[game] ?? 0, given.bestByGame[game] ?? 0)])),
       };
       return Response.json(account.progress);
+    }
+    case "GET /v1/me/identities":
+      return Response.json({ items: identitiesOf(account, headers) });
+    case "POST /v1/me/identities": {
+      const identities = identitiesOf(account, headers);
+      const token = given.provider === "google" ? given.idToken : given.identityToken;
+      if ((given.provider !== "apple" && given.provider !== "google") || !isDebugToken(token)) return error(400, "invalid_request");
+      const theirs = JSON.parse(Buffer.from(token.slice("debug-".length), "base64url").toString()) as Partial<Spec>;
+      if (headers?.[linkConflictHeader] === "1") return Response.json({ error: "identity_in_use", username: "sara.ghazal" }, { status: 409 });
+      if (identities.some((one) => one.provider === given.provider)) return Response.json({ linked: true, switched: false, user: account.user });
+      if (theirs.username) {
+        if (account.user.username) return Response.json({ error: "identity_in_use", username: theirs.username }, { status: 409 });
+        // My account is empty: it moves into theirs, and the session is theirs.
+        return Response.json({ linked: true, switched: true, ...sessionOf({ provider: given.provider, ...theirs }) });
+      }
+      identities.push(identityOf(given.provider, { ...account.spec, provider: given.provider, email: theirs.email ?? null }));
+      account.user = { ...account.user, providers: identities.map((one) => one.provider) };
+      return Response.json({ linked: true, switched: false, user: account.user });
+    }
+    case "DELETE /v1/me/identities/apple":
+    case "DELETE /v1/me/identities/google": {
+      const identities = identitiesOf(account, headers);
+      const provider = url.pathname.split("/")[4];
+      if (!identities.some((one) => one.provider === provider)) return error(404, "not_found");
+      if (identities.length === 1) return error(409, "last_identity");
+      account.identities = identities.filter((one) => one.provider !== provider);
+      account.user = { ...account.user, providers: account.identities.map((one) => one.provider) };
+      return new Response(null, { status: 204 });
     }
     case "GET /v1/me/stats":
       return Response.json({ totalPoints: account.points, weekPoints: account.points, streakDays: account.progress.streakDays, league: { tier: 1 } });

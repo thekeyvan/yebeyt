@@ -1,5 +1,6 @@
 import type { components } from "../api/schema";
 import { withEmptyBoard } from "../emptyBoard";
+import { linkingDebugHeaders } from "./debug";
 import { feedbackLog } from "../feedback/log";
 import { friendsApi } from "../friends/api";
 import { messagesApi } from "../messages/api";
@@ -18,6 +19,7 @@ export type Visibility = components["schemas"]["Visibility"];
 export type PrivacySettings = components["schemas"]["PrivacySettings"];
 export type PrivacyPatch = components["schemas"]["PrivacyPatch"];
 export type ReactionKind = "like" | "repost";
+export type Identity = components["schemas"]["Identity"];
 export type MyReactions = components["schemas"]["MyReactions"];
 
 /**
@@ -28,6 +30,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code?: string,
+    /** With `identity_in_use`: the username of the account the sign-in belongs to; null when it has none or the server would not merge it. */
+    readonly username?: string | null,
   ) {
     super(code ?? `status ${status}`);
   }
@@ -100,7 +104,7 @@ export function createApi(onSignedOut: () => void = () => {}, send: Fetch = with
       response = await send(`/api${path}${query}`, {
         method,
         credentials: "same-origin",
-        headers: { ...playStubHeaders(), ...falOpenedHeaders(), ...(options.body === undefined ? {} : { "content-type": "application/json" }) },
+        headers: { ...playStubHeaders(), ...falOpenedHeaders(), ...linkingDebugHeaders(), ...(options.body === undefined ? {} : { "content-type": "application/json" }) },
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
     } catch {
@@ -135,6 +139,10 @@ export function createApi(onSignedOut: () => void = () => {}, send: Fetch = with
     setTaste: (poets: string[], moods: string[]) => call<void>("PUT", "/v1/me/taste", { body: { poets, moods } }),
     privacy: () => call<PrivacySettings>("GET", "/v1/me/privacy"),
     putPrivacy: (patch: PrivacyPatch) => call<PrivacySettings>("PUT", "/v1/me/privacy", { body: patch }),
+    /** The sign-in methods linked to this account, oldest first. */
+    identities: async () => (await call<components["schemas"]["Identities"]>("GET", "/v1/me/identities")).items,
+    /** Takes one sign-in method off the account (Apple's is revoked at Apple); refused for the last one. */
+    unlinkIdentity: (provider: "apple" | "google") => call<void>("DELETE", `/v1/me/identities/${provider}`),
     /** Deletes the account and everything stored for it. */
     deleteAccount: () => call<void>("DELETE", "/v1/me"),
     putProgress: (progress: Progress) => call<Progress>("PUT", "/v1/me/progress", { body: progress }).then((): void => {}),

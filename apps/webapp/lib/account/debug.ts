@@ -1,3 +1,4 @@
+import { devPagesEnabled } from "../dev";
 import type { ProviderSignIn } from "./accountModel";
 
 /**
@@ -15,4 +16,24 @@ export function debugCredential(spec: DebugAccount, redirectUri: string): Provid
   return spec.provider === "google"
     ? { credential: { provider: "google", idToken: encode(spec) }, name }
     : { credential: { provider: "apple", identityToken: encode(spec), nonce: "debug", redirectUri }, name };
+}
+
+/** The header that tells the debug server which sign-in methods the account starts with (`sessionStorage.beytIdentities = "apple|google|both"`, the phone's `-beytIdentities`): only in a debug build. */
+export const identitiesHeader = "x-beyt-identities";
+
+/** The header that makes the debug server refuse every link with «identity_in_use» for `sara.ghazal` (`sessionStorage.beytLinkConflict = "1"`, the phone's `-beytLinkConflict 1`). */
+export const linkConflictHeader = "x-beyt-link-conflict";
+
+/** The two headers from the page's sessionStorage, in a debug build only; sent with the calls that list, link and unlink sign-ins. */
+export function linkingDebugHeaders(): Record<string, string> {
+  try {
+    if (!devPagesEnabled()) return {};
+    const identities = sessionStorage.getItem("beytIdentities");
+    return {
+      ...(identities === "apple" || identities === "google" || identities === "both" ? { [identitiesHeader]: identities } : {}),
+      ...(sessionStorage.getItem("beytLinkConflict") === "1" ? { [linkConflictHeader]: "1" } : {}),
+    };
+  } catch {
+    return {};
+  }
 }

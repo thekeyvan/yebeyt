@@ -20,6 +20,8 @@ export const usedPaths = [
   "/v1/me/news",
   "/v1/me/visibility",
   "/v1/me/taste",
+  "/v1/me/identities",
+  "/v1/me/identities/{provider}",
   "/v1/me/progress",
   "/v1/me/divan",
   "/v1/me/reactions",

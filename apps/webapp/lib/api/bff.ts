@@ -1,5 +1,6 @@
 import { clearSession, isSecure, readSession, writeSession, type Tokens } from "./cookies";
 import { devPagesEnabled } from "../dev";
+import { identitiesHeader, linkConflictHeader } from "../account/debug";
 import { falOpenedHeader, playStubHeader } from "../play/debug";
 import { isSameOrigin } from "./csrf";
 import { secondsLeft } from "./jwt";
@@ -27,6 +28,17 @@ const uploadToken = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** The longest a busy server may ask a file to wait, in seconds (the page waits at most as long). */
 const maxRetryAfter = 10;
+
+/** In a debug build only: the headers that tell the debug server what a fake socket did or which linking case to play (`lib/play/debug.ts`, `lib/account/debug.ts`). */
+function debugHeaders(request: Request): Record<string, string> | undefined {
+  if (!devPagesEnabled()) return undefined;
+  const found: Record<string, string> = {};
+  for (const name of [falOpenedHeader, identitiesHeader, linkConflictHeader]) {
+    const value = request.headers.get(name);
+    if (value) found[name] = value;
+  }
+  return Object.keys(found).length > 0 ? found : undefined;
+}
 
 const secureAnswer = (body: unknown, status: number, cookies: string[] = []): Response => {
   const headers = new Headers({ "cache-control": "no-store" });
@@ -179,8 +191,8 @@ export function createBff(send: Upstream) {
       };
       if (route.auth === false) return await asGuest();
       // In a debug build the page tells the debug server what its fake socket did (`lib/play/debug.ts`).
-      const opened = devPagesEnabled() ? request.headers.get(falOpenedHeader) : null;
-      const run = await withSession(request, (access) => send({ ...call, credential: access, ...(opened ? { headers: { [falOpenedHeader]: opened } } : {}) }));
+      const debug = debugHeaders(request);
+      const run = await withSession(request, (access) => send({ ...call, credential: access, ...(debug ? { headers: debug } : {}) }));
       if (run.kind === "answer" && request.method === "DELETE" && route.path === "/v1/me" && run.response.ok) {
         const { access, refresh: refreshToken } = readSession(request);
         revoke(access, refreshToken, run.tokens?.accessToken, run.tokens?.refreshToken);
@@ -206,6 +218,30 @@ export function createBff(send: Upstream) {
       const session = (await upstream.json().catch(() => undefined)) as (Tokens & { user?: unknown }) | undefined;
       if (!session || typeof session.accessToken !== "string" || typeof session.refreshToken !== "string" || typeof session.user !== "object") return new Response(null, { status: 502 });
       return secureAnswer({ user: session.user }, 200, writeSession(session, isSecure(request)));
+    },
+
+    /**
+     * `/auth/link`: a provider's token to link to my account (`POST /v1/me/identities`). Like a sign-in it is a route of its own and not the plain door, because the answer
+     * that says `switched` (my empty account moved into the one that owns this sign-in) carries that account's tokens: they go into the cookies, and the page gets the user only.
+     * Refusals (409 `identity_in_use` with the other account's username, `provider_taken`, 429) pass on as they are.
+     */
+    async link(request: Request): Promise<Response> {
+      if (!isSameOrigin(request)) return new Response(null, { status: 403 });
+      const { text, refusal } = await body(request);
+      if (refusal) return refusal;
+      const fields = linkBody(text);
+      if (!fields) return secureAnswer({ error: "invalid_request" }, 400);
+      const headers = debugHeaders(request);
+      const run = await withSession(request, (access) => send({ method: "POST", path: "/v1/me/identities", credential: access, body: JSON.stringify(fields), ...(headers ? { headers } : {}) }));
+      if (run.kind !== "answer" || !run.response.ok) return await finish(run, request);
+      const answer = (await run.response.json().catch(() => undefined)) as (Partial<Tokens> & { user?: unknown; switched?: unknown }) | undefined;
+      if (!answer || typeof answer.user !== "object") return new Response(null, { status: 502 });
+      const secure = isSecure(request);
+      if (answer.switched === true) {
+        if (typeof answer.accessToken !== "string" || typeof answer.refreshToken !== "string") return new Response(null, { status: 502 });
+        return secureAnswer({ linked: true, switched: true, user: answer.user }, 200, writeSession({ accessToken: answer.accessToken, refreshToken: answer.refreshToken }, secure));
+      }
+      return secureAnswer({ linked: true, switched: false, user: answer.user }, 200, run.tokens ? writeSession(run.tokens, secure) : []);
     },
 
     /** `/auth/session`: who is signed in, from the cookies (the user from the server; «signed in» without one when it cannot be reached). */
@@ -282,4 +318,17 @@ function providerBody(provider: "apple" | "google", json: string | undefined): R
   const redirect = given.redirectUri;
   if ((code !== undefined && !text(code, 2048)) || (redirect !== undefined && !text(redirect, 512))) return undefined;
   return { identityToken: given.identityToken, ...(code === undefined ? {} : { authorizationCode: code as string }), nonce: given.nonce, ...(redirect === undefined ? {} : { redirectUri: redirect as string }) };
+}
+
+/** What the server is sent to link a sign-in: the `provider` and only the fields it knows for it (as `providerBody`); undefined when the page's body is not that. */
+function linkBody(json: string | undefined): Record<string, string> | undefined {
+  let given: { provider?: unknown };
+  try {
+    given = JSON.parse(json ?? "");
+  } catch {
+    return undefined;
+  }
+  if (typeof given !== "object" || given === null || (given.provider !== "apple" && given.provider !== "google")) return undefined;
+  const fields = providerBody(given.provider, json);
+  return fields && { provider: given.provider, ...fields };
 }

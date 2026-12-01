@@ -774,6 +774,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The sign-in methods linked to my account
+         * @description Never the provider's account id and never a token. The email is for display only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Oldest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Identities"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Link an Apple or Google sign-in to my account
+         * @description The body is a sign-in as `/v1/auth/apple` or `/v1/auth/google` takes it, plus `provider`; it is verified the same way (10 link and unlink calls an hour per user). A sign-in nobody has used joins my account. One that is already mine changes nothing. One that belongs to an account with no username yet moves that account into mine, unless it holds more than the guest carry-over (scores, friends, chats), or has a sign-in of a provider I already have: that is `identity_in_use` with `username` null. When my account has no username and theirs has one, mine moves into theirs: `switched` is true and the answer holds a new session for that account (mine has ended). Two accounts that both have usernames are never merged: 409 `identity_in_use` with the other username. I already have a sign-in of that provider with another id: 409 `provider_taken`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkIdentityRequest"];
+                };
+            };
+            responses: {
+                /** @description Linked (or already linked, or switched). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LinkIdentityResponse"];
+                    };
+                };
+                /** @description invalid_request. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in, or the provider's token is invalid, expired or not for this app. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description identity_in_use (with `username`: the account this sign-in belongs to; null when that account has none yet and could not be merged into mine) or provider_taken. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description rate_limited. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/identities/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink a sign-in method
+         * @description Not the last one (409 `last_identity`). An Apple sign-in is revoked at Apple first, as account deletion does; if Apple cannot be reached nothing is removed (502 `apple_revoke_failed`) and the call can be repeated.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: "apple" | "google";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unlinked. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description not_found: that provider is not linked. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description last_identity. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description rate_limited. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Apple could not be reached; nothing was removed. */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/progress": {
         parameters: {
             query?: never;
@@ -5184,7 +5379,7 @@ export interface components {
              * @description With username_change_too_soon: when the next change is allowed.
              */
             allowedAt?: string;
-            /** @description With identity_in_use: the username of the account that sign-in belongs to (null when that account has none yet). */
+            /** @description With identity_in_use: the username of the account that sign-in belongs to (null when that account has no username yet but could not be merged into yours: it holds scores or friends, or has a provider you already have). */
             username?: string | null;
         };
         Feed: {
@@ -5342,6 +5537,19 @@ export interface components {
         GoogleSignInRequest: {
             idToken: string;
         };
+        Identities: {
+            items: components["schemas"]["Identity"][];
+        };
+        Identity: {
+            /** @enum {string} */
+            provider: "apple" | "google";
+            /** @description The verified email of this sign-in, for display only; null when the provider gave none. */
+            email: string | null;
+            /** @description An Apple private relay address (show «مخفی»). */
+            relay: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
         InviteToGameRequest: {
             /** @description 1 to 5 usernames to send the invitation to, in their chats. */
             invite: string[];
@@ -5376,6 +5584,24 @@ export interface components {
             promoteCount: 5;
             /** @enum {number} */
             demoteCount: 5;
+        };
+        LinkIdentityRequest: (components["schemas"]["AppleSignInRequest"] & {
+            /** @enum {string} */
+            provider: "apple";
+        }) | (components["schemas"]["GoogleSignInRequest"] & {
+            /** @enum {string} */
+            provider: "google";
+        });
+        LinkIdentityResponse: {
+            /** @enum {boolean} */
+            linked: true;
+            /** @description True when my account was empty and moved into the account that owns this sign-in: `accessToken`, `refreshToken` and `user` are then that account's, and my old session has ended. */
+            switched: boolean;
+            user: components["schemas"]["User"];
+            /** @description Only with `switched`. */
+            accessToken?: string;
+            /** @description Only with `switched`. */
+            refreshToken?: string;
         };
         MarkReadRequest: {
             /** Format: uuid */

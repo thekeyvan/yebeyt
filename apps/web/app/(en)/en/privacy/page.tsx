@@ -25,6 +25,7 @@ export default function Privacy() {
         <ul>
           <li>The identifier Apple or Google gives us for your account. The app shows you the name Apple or Google gives it as a suggestion, but only the display name you keep is stored on our server. For Sign in with Apple we also keep an encrypted token so we can revoke the sign-in when you delete your account.</li>
           <li><b>Your email:</b> we keep the email address Apple or Google gives us, to run your account, so that signing in with Apple and with Google using the same email stays one account, and to write to you about your account. News and offers reach you only if you switch on «Email me yebeyt news» (خبرهای یه بیت رو برام ایمیل کن) in settings, and every such email has a way to stop them. With Apple&apos;s «Hide My Email» we only get Apple&apos;s relay address. Your email is deleted when you delete your account.</li>
+          <li>The Apple and Google sign-ins you link to one account are kept together (the identifier and email of each). When you unlink one, it is removed from our server, and for Apple the sign-in is revoked.</li>
           <li>Your username, the display name you kept (optional) and the face you built. These three are public: anyone with your invite link (yebeyt.com/i/…) can see them, and they are shown as the maker on the page of a challenge or game link you create.</li>
           <li>Sign-in tokens (only a one-way hash of them), which are replaced regularly.</li>
         </ul>

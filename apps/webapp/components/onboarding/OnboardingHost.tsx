@@ -19,7 +19,7 @@ import { OnbWelcome } from "./OnbWelcome";
 function OnbUsername({ onboarding }: { onboarding: OnboardingModel }) {
   return (
     <OnbScreen step="username" header={<div className="h-11" />} footer={null}>
-      {() => <UsernameStep onSaved={() => onboarding.next()} />}
+      {() => <UsernameStep onSaved={() => onboarding.next()} onLinked={() => onboarding.finish()} />}
     </OnbScreen>
   );
 }

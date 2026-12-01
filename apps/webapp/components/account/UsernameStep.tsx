@@ -6,7 +6,9 @@ import { accountServices } from "../../lib/account/services";
 import { inviteDisplay, nameProblem, nameProblemMessage, problemMessage, suggestionBase, usernameHint } from "../../lib/account/usernameRules";
 import { useStore } from "../../lib/library/browser";
 import { CheckIcon } from "../ui/icons";
+import { linkingCopy, type LinkOutcome } from "../../lib/account/linking";
 import { AppleMark, GoogleMark } from "./Marks";
+import { LinkProviderButton, useLinkDebug } from "./LinkProviderButton";
 
 const field = "h-[52px] w-full rounded-2xl px-4 text-base font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-lapis";
 
@@ -45,9 +47,10 @@ function Status({ state }: { state: AvailabilityState }) {
 
 /**
  * OnbUsername: the display name (filled from the provider) and the username, with live availability (Account/UsernameStep.swift). «همینه» saves both. Used by
- * onboarding and by the account sheet when a signed-in person has no username yet (`withHeading` is false there: the sheet has the heading).
+ * onboarding and by the account sheet when a signed-in person has no username yet (`withHeading` is false there: the sheet has the heading). The line «قبلاً با … حساب ساختی؟ وصلش کن»
+ * links the other provider; when that sign-in already has an account the session becomes that account's and `onLinked` goes on (it has its username already).
  */
-export function UsernameStep({ onSaved, withHeading = true }: { onSaved: () => void; withHeading?: boolean }) {
+export function UsernameStep({ onSaved, onLinked = onSaved, withHeading = true }: { onSaved: () => void; onLinked?: () => void; withHeading?: boolean }) {
   const { account, session, api } = accountServices();
   const user = session.user;
   const { provider: chosen, providerName } = account.snapshot();
@@ -64,6 +67,15 @@ export function UsernameStep({ onSaved, withHeading = true }: { onSaved: () => v
   const [error, setError] = useState<string>();
   const provider = chosen ?? user?.providers[0];
   const problem = nameProblem(name.trim());
+  const other = provider === "google" ? "apple" : "google";
+  const [linkNote, setLinkNote] = useState<{ text: string; failed: boolean }>();
+  const linkHeard = (outcome: LinkOutcome) => {
+    if (outcome.kind === "failed") setLinkNote({ text: outcome.message, failed: true });
+    else if (outcome.kind === "linked" && outcome.switched) onLinked();
+    else if (outcome.kind === "linked") setLinkNote({ text: linkingCopy.linked, failed: false });
+    else setLinkNote(undefined);
+  };
+  useLinkDebug(linkHeard);
 
   useEffect(() => {
     let current = true;
@@ -160,6 +172,15 @@ export function UsernameStep({ onSaved, withHeading = true }: { onSaved: () => v
           {inviteDisplay(availability.normalized === "" ? "username" : availability.normalized)}
         </span>
       </div>
+      <div data-testid="link-existing" className="flex items-center gap-2.5 rounded-2xl bg-lapis-tint px-3.5 py-2.5">
+        <p className="flex-1 text-xs leading-[1.9] text-muted">{`قبلاً با ${other === "google" ? "گوگل" : "اپل"} حساب ساختی؟ وصلش کن`}</p>
+        <LinkProviderButton provider={other} onOutcome={linkHeard} />
+      </div>
+      {linkNote && (
+        <p role={linkNote.failed ? "alert" : "status"} data-testid="link-existing-note" className={`text-center text-xs font-medium ${linkNote.failed ? "text-fire" : "text-[#3E9A1E]"}`}>
+          {linkNote.text}
+        </p>
+      )}
       {error && (
         <p role="alert" data-testid="save-error" className="text-center text-xs font-medium text-fire">
           {error}

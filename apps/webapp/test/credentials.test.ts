@@ -40,7 +40,7 @@ describe("Sign in with Apple JS", () => {
     await apple.prepare();
     const result = await apple.signIn();
     const init = auth.init.mock.calls[0]![0] as { clientId: string; redirectURI: string; usePopup: boolean; nonce: string; scope: string };
-    expect(init).toMatchObject({ clientId: "com.yebeyt.web", redirectURI: redirect, usePopup: true, scope: "name" });
+    expect(init).toMatchObject({ clientId: "com.yebeyt.web", redirectURI: redirect, usePopup: true, scope: "name email" });
     expect(result.credential).toMatchObject({ provider: "apple", identityToken: "idt", authorizationCode: "code-1", redirectUri: redirect });
     expect(result.name).toBe("نیلوفر ش");
     const raw = (result.credential as { nonce: string }).nonce;

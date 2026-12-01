@@ -1,6 +1,7 @@
 import { Store } from "../reader/store";
 import { trackEvent } from "../stats";
 import { ApiError, type User } from "./api";
+import { linkingDebugHeaders } from "./debug";
 
 export type SessionState = {
   /** `loading` until the cookies have been asked about; `in` may still have no user (the server could not be reached). */
@@ -62,6 +63,24 @@ export class Session extends Store<SessionState> implements SessionLike {
     this.set({ status: "in", user: answer.user });
     trackEvent("sign-in");
     return answer.user;
+  }
+
+  /**
+   * Links a provider's sign-in to this account through `/auth/link`. When the answer says `switched`, my empty account was moved into the one that owns the sign-in and the
+   * route has already put that account's session into the cookies: the user here is that account's. A 409 carries the other account's username in the error.
+   */
+  async link(provider: "apple" | "google", credential: Record<string, string | undefined>): Promise<{ user: User; switched: boolean }> {
+    let response: Response;
+    try {
+      response = await this.send("/auth/link", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", ...linkingDebugHeaders() }, body: JSON.stringify({ provider, ...credential }) });
+    } catch {
+      throw new ApiError(0);
+    }
+    const answer = (await response.json().catch(() => undefined)) as { user?: User; switched?: boolean; error?: string; username?: string | null } | undefined;
+    if (response.status === 401) this.clear();
+    if (!response.ok || !answer?.user) throw new ApiError(response.ok ? 502 : response.status, answer?.error, answer?.username);
+    this.set({ status: "in", user: answer.user });
+    return { user: answer.user, switched: answer.switched === true };
   }
 
   /** The user changed (a name or username was saved). */

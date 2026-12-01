@@ -7,6 +7,7 @@ import { useStore } from "../../lib/library/browser";
 import { MessagesHost } from "../messages/MessagesHost";
 import { SharedDivanSheetHost } from "../messages/SharedDivanSheet";
 import { OnboardingHost } from "../onboarding/OnboardingHost";
+import { LinkConflictSheet } from "./LinkConflictSheet";
 import { AccountGateSheet } from "./AccountGateSheet";
 import { SyncHost } from "./SyncHost";
 import { UsernameSheet } from "./UsernameSheet";
@@ -36,6 +37,7 @@ function AccountPrompt({ services }: { services: Services }) {
     <>
       <AccountGateSheet feature={prompt?.kind === "gate" ? prompt.feature : feature} open={prompt?.kind === "gate"} onClose={() => account.dismissPrompt()} account={account} onOutcome={(outcome) => account.afterGate(outcome)} />
       <UsernameSheet open={prompt?.kind === "username"} onClose={() => account.dismissPrompt()} onSaved={() => account.finishPrompt()} />
+      <LinkConflictSheet linking={services.linking} />
     </>
   );
 }

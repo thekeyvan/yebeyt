@@ -97,6 +97,12 @@ const feedbackFile =
     return first === "v1" && second === "feedback" && report !== undefined && uuid.test(report) && last === file && rest.length === 0 ? `/v1/feedback/${report}/${file}` : undefined;
   };
 
+/** `/v1/me/identities/<apple|google>`: unlinking one sign-in method. */
+const identity = (segments: string[]): string | undefined => {
+  const [first, second, third, provider, ...rest] = segments;
+  return first === "v1" && second === "me" && third === "identities" && (provider === "apple" || provider === "google") && rest.length === 0 ? `/v1/me/identities/${provider}` : undefined;
+};
+
 const MB = 1024 * 1024;
 /** What the server takes of each file of a report (`KINDS` in apps/server/src/routes/feedback.ts): the only bodies the door lets be bigger than a JSON body. */
 export const maxScreenshotBytes = 3 * MB;
@@ -124,6 +130,9 @@ const rules: readonly Rule[] = [
   { methods: ["PUT"], path: exact("v1", "me", "visibility"), query: {}, auth: true },
   { methods: ["PUT"], path: exact("v1", "me", "taste"), query: {}, auth: true },
   { methods: ["DELETE"], path: exact("v1", "me"), query: {}, auth: true },
+  // Linking (`POST /v1/me/identities`) is not here: an answer that switches the account carries new tokens, which only `/auth/link` may handle (`lib/api/bff.ts`).
+  { methods: ["GET"], path: exact("v1", "me", "identities"), query: {}, auth: true },
+  { methods: ["DELETE"], path: identity, query: {}, auth: true },
   { methods: ["GET", "PUT"], path: exact("v1", "me", "divan"), query: {}, auth: true },
   { methods: ["GET"], path: exact("v1", "me", "reactions"), query: { cursor: plain }, auth: true },
   { methods: ["PUT", "DELETE"], path: reaction, query: { key: plain }, auth: true },

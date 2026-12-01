@@ -517,3 +517,78 @@ describe("a deleted account's session is not set again", () => {
     expect(next.status).toBe(502);
   });
 });
+
+describe("linking a sign-in goes through /auth/link", () => {
+  const link = (bff: ReturnType<typeof createBff>, body: unknown, cookie = signedIn) => bff.link(request("POST", "/auth/link", { body, cookie }));
+  const other = { id: "u2", username: "sara", displayName: "سارا", usernameChangedAt: null, createdAt: "2026-11-20T08:00:00.000Z", providers: ["apple", "google"] };
+
+  it("sends the provider's fields with the access token and gives the page the user, with no cookies set when the account stays", async () => {
+    const up = upstream(() => json(200, { linked: true, switched: false, user }));
+    const response = await link(createBff(up.send), { provider: "google", idToken: "gid", extra: "dropped" });
+    expect(up.calls).toEqual([{ method: "POST", path: "/v1/me/identities", credential: "access-1", body: '{"provider":"google","idToken":"gid"}' }]);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ linked: true, switched: false, user });
+    expect(setCookies(response)).toEqual([]);
+  });
+
+  it("links Apple with its nonce and code", async () => {
+    const up = upstream(() => json(200, { linked: true, switched: false, user }));
+    const body = { provider: "apple", identityToken: "idt", authorizationCode: "code", nonce: "raw", redirectUri: "https://app.yebeyt.com/auth/apple" };
+    await link(createBff(up.send), body);
+    expect(JSON.parse(up.calls[0]!.body!)).toEqual(body);
+  });
+
+  it("on `switched` puts the other account's tokens into the cookies and never shows them to the page", async () => {
+    const up = upstream(() => json(200, { linked: true, switched: true, user: other, accessToken: "access-9", refreshToken: "refresh-9" }));
+    const response = await link(createBff(up.send), { provider: "google", idToken: "gid" });
+    const text = await response.text();
+    expect(JSON.parse(text)).toEqual({ linked: true, switched: true, user: other });
+    expect(text).not.toContain("access-9");
+    const cookies = setCookies(response);
+    expect(cookies).toHaveLength(2);
+    expect(cookies[0]).toMatch(/^yb_access=access-9;.*HttpOnly/);
+    expect(cookies[1]).toMatch(/^yb_refresh=refresh-9;.*HttpOnly/);
+  });
+
+  it("a `switched` answer with no tokens is a bad gateway and sets nothing", async () => {
+    const response = await link(createBff(upstream(() => json(200, { linked: true, switched: true, user: other })).send), { provider: "google", idToken: "gid" });
+    expect(response.status).toBe(502);
+    expect(setCookies(response)).toEqual([]);
+  });
+
+  it("passes the refusals on with their codes and the other account's username, setting no cookies", async () => {
+    const inUse = await link(createBff(upstream(() => json(409, { error: "identity_in_use", username: "sara" })).send), { provider: "google", idToken: "gid" });
+    expect(inUse.status).toBe(409);
+    expect(await inUse.json()).toEqual({ error: "identity_in_use", username: "sara" });
+    expect(setCookies(inUse)).toEqual([]);
+    const taken = await link(createBff(upstream(() => json(409, { error: "provider_taken" })).send), { provider: "google", idToken: "gid" });
+    expect(await taken.json()).toEqual({ error: "provider_taken" });
+    expect((await link(createBff(upstream(() => json(429, { error: "rate_limited" })).send), { provider: "google", idToken: "gid" })).status).toBe(429);
+  });
+
+  it("refreshes an expired access token first, as every call with the session does, and keeps the new pair", async () => {
+    let first = true;
+    const up = upstream((call) => {
+      if (call.path === "/v1/auth/refresh") return json(200, tokens(2));
+      if (first) {
+        first = false;
+        return json(401, { error: "unauthorized" });
+      }
+      return json(200, { linked: true, switched: false, user });
+    });
+    const response = await link(createBff(up.send), { provider: "google", idToken: "gid" });
+    expect(response.status).toBe(200);
+    expect(setCookies(response)[0]).toMatch(/^yb_access=access-2;/);
+  });
+
+  it("wants the page's own origin, a session, and a body that is a link", async () => {
+    const up = upstream(() => json(200, {}));
+    const bff = createBff(up.send);
+    const cross = new Request(`${origin}/auth/link`, { method: "POST", headers: { host: "app.yebeyt.com", "sec-fetch-site": "cross-site", "content-type": "application/json", cookie: signedIn }, body: "{}" });
+    expect((await bff.link(cross)).status).toBe(403);
+    const guest = await link(bff, { provider: "google", idToken: "gid" }, "");
+    expect(guest.status).toBe(401);
+    for (const body of [{ provider: "github", idToken: "x" }, { provider: "google" }, { provider: "apple", identityToken: "x" }, { idToken: "x" }]) expect((await link(bff, body)).status, JSON.stringify(body)).toBe(400);
+    expect(up.calls).toEqual([]);
+  });
+});

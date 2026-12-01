@@ -134,4 +134,15 @@ describe("what a page may take for a username", () => {
     for (const name of ["aryan", "kian_k", "sara.ghazal", "Raha9"]) expect(isUsername(name), name).toBe(true);
     for (const text of ["", "..", ".x", "9a", "a b", "a/b", "<b>x</b>", "حافظ", "پشتیبانی یه بیت", "a".repeat(65), "x?y"]) expect(isUsername(text), text).toBe(false);
   });
+
+  it("lists and unlinks sign-in methods with a session, and keeps linking itself out (that is `/auth/link`'s)", () => {
+    expect(route("GET", "v1/me/identities")).toEqual({ path: "/v1/me/identities", auth: true });
+    expect(route("DELETE", "v1/me/identities/apple")).toEqual({ path: "/v1/me/identities/apple", auth: true });
+    expect(route("DELETE", "v1/me/identities/google")).toEqual({ path: "/v1/me/identities/google", auth: true });
+    expect(route("DELETE", "v1/me/identities/github")).toBeUndefined();
+    expect(route("DELETE", "v1/me/identities/apple/x")).toBeUndefined();
+    expect(route("DELETE", "v1/me/identities")).toBeUndefined();
+    for (const method of ["POST", "PUT"]) expect(route(method, "v1/me/identities"), method).toBeUndefined();
+    expect(route("GET", "v1/me/identities/apple")).toBeUndefined();
+  });
 });
