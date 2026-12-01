@@ -224,6 +224,15 @@ final class AppModel {
         game = nil
     }
 
+    /// A link to yebeyt.com tapped in a chat or opened from outside (Universal Link): a challenge's board opens at once, a game's
+    /// link asks a guest for an account first (it joins the game). A round that has started asks before it is left (`startGame`).
+    func open(_ link: AppLink, account: AccountModel) {
+        switch link {
+        case .challenge: startGame { self.play(link.route) }
+        case .game: account.require(.games) { self.startGame { self.play(link.route) } }
+        }
+    }
+
     /// «بازی با این بیت»: leaves the reader and starts جورچین with that couplet.
     func playWithCouplet(poem: String, index: Int) {
         reader = nil

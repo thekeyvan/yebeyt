@@ -175,12 +175,91 @@ final class PlayUITests: XCTestCase {
 
     // MARK: Challenges
 
+    /// A tap on the link at the end of a bubble's text. The bubble is one element for VoiceOver, with the time under the text and its
+    /// padding around it, and the text lines up at the start (the right, here): the link is the last line, a fixed distance from the
+    /// element's bottom and right edges, however wide the row or the bubble is.
+    @MainActor private func tapTheLink(in bubble: XCUIElement, of app: XCUIApplication) {
+        let frame = bubble.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 70, dy: frame.maxY - 40)).tap()
+    }
+
     @MainActor func testTappingAChallengeLinkInAChatOpensTheBoard() {
         let app = launch(["-beytRoute", "chat:mahsa.m"])
         let bubble = element(app, "bubble-h1")
         XCTAssertTrue(bubble.waitForExistence(timeout: 10))
-        bubble.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.55)).tap()  // the link, on the second line of the bubble
+        tapTheLink(in: bubble, of: app)
         XCTAssertTrue(element(app, "challengeAccept").waitForExistence(timeout: 10))
+    }
+
+    @MainActor func testTappingAGameLinkInAChatJoinsTheGame() {
+        let app = launch(["-beytRoute", "chat:sara.ghazal"])
+        let composer = app.textFields["composer"]
+        XCTAssertTrue(composer.waitForExistence(timeout: 10))
+        composer.tap()
+        composer.typeText("yebeyt.com/g/7KQ3")
+        app.buttons["sendMessage"].tap()
+        let sent = first(app, prefix: "bubble-sent-")
+        XCTAssertTrue(sent.waitForExistence(timeout: 10))
+        tapTheLink(in: sent, of: app)
+        XCTAssertTrue(element(app, "mosh").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "moshLetter").waitForExistence(timeout: 10))  // the game with Sara, where it is my turn
+    }
+
+    // MARK: Inviting
+
+    @MainActor func testMakingAGameWithNobodyPickedAsksWhoFirst() {
+        let app = launch(["-beytRoute", "lobby"])
+        XCTAssertTrue(element(app, "lobbyPerson-sara.ghazal").waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "lobbyPerson-sara.ghazal").isSelected)
+        app.buttons["lobbyCreate"].tap()
+        let field = app.textFields["peopleSearch"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))  // the friends first
+        XCTAssertFalse(element(app, "mosh").exists)  // no game was made for nobody
+        field.tap()
+        field.typeText("sa")
+        let sara = element(app, "newChat-sara.ghazal")
+        XCTAssertTrue(sara.waitForExistence(timeout: 10))
+        sara.tap()
+        XCTAssertTrue(element(app, "moshWaiting").waitForExistence(timeout: 10))
+    }
+
+    @MainActor func testTheWaitingScreenInvitesMorePeopleAndHasTheLinkToShare() {
+        let app = launch(["-beytRoute", "lobby"])
+        let sara = element(app, "lobbyPerson-sara.ghazal")
+        XCTAssertTrue(sara.waitForExistence(timeout: 10))
+        sara.tap()
+        app.buttons["lobbyCreate"].tap()
+        XCTAssertTrue(element(app, "gameInvite").waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "invitePerson-sara.ghazal").exists)  // she was invited in the lobby
+        XCTAssertFalse(element(app, "invitePerson-yebeyt").exists)  // the demo friend can't play
+        XCTAssertTrue(app.buttons["copyLink"].exists)  // the link is made already
+        let kian = app.buttons["invite-kian_k"]
+        XCTAssertTrue(kian.waitForExistence(timeout: 10))
+        kian.tap()
+        let done = NSPredicate(format: "label == %@", "دعوت شد")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: done, object: kian)], timeout: 10), .completed)
+        XCTAssertFalse(kian.isEnabled)
+    }
+
+    @MainActor func testAGameLinkJoinsTheGameAndOpensIt() {
+        let app = launch(["-beytRoute", "game:7KQ3"])
+        XCTAssertTrue(element(app, "mosh").waitForExistence(timeout: 15))
+        XCTAssertTrue(element(app, "moshLetter").waitForExistence(timeout: 10))  // g1: Sara played, my turn
+    }
+
+    @MainActor func testTheLinkOfADuelOpensTheDuel() {
+        let app = launch(["-beytRoute", "game:D4EL"])
+        XCTAssertTrue(element(app, "duel").waitForExistence(timeout: 15))
+    }
+
+    @MainActor func testTheLinkOfAGameThatIsOverSaysSo() {
+        let app = launch(["-beytRoute", "game:D0NE"])
+        XCTAssertTrue(app.staticTexts["یکی دیگه زودتر اومده"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor func testTheLinkOfNoGameSaysSo() {
+        let app = launch(["-beytRoute", "game:ZZZZ"])
+        XCTAssertTrue(app.staticTexts["این بازی پیدا نشد یا تموم شده"].waitForExistence(timeout: 15))
     }
 
     @MainActor func testTheEndOfARoundOffersAChallengeToASignedInPlayer() {

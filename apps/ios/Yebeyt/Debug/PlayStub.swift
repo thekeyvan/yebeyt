@@ -11,6 +11,9 @@ enum PlayStub {
     static let moshID = "g1"
     static let duelID = "d1"
     static let challengeCode = "7KQ2"
+    /// The link `yebeyt.com/g/7KQ3` of a مشاعره that waits for me (joining it opens `g1`, with Sara); «D4EL» is the duel `d1`, «M4R9» the
+    /// game made in the lobby and «D0NE» one that is over.
+    static let gameLinkCode = "7KQ3"
 
     private final class State: @unchecked Sendable {
         private let lock = NSLock()
@@ -24,6 +27,8 @@ enum PlayStub {
         var moves: [String] { lock.withLock { played } }
         func make(_ id: String, kind: String) { lock.withLock { made[id] = kind } }
         func kind(of id: String) -> String? { lock.withLock { made[id] } }
+        /// The game made first in the lobby, whose link «M4R9» is.
+        var firstMade: (id: String, kind: String)? { lock.withLock { made.first.map { ($0.key, $0.value) } } }
         /// How many of my moves Sara has answered so far.
         var replies: Int { lock.withLock { answered } }
         func replied() { lock.withLock { answered += 1 } }
@@ -132,6 +137,7 @@ enum PlayStub {
             let name = (json["name"] as? String ?? "").trimmingCharacters(in: .whitespaces)
             return hasToken || !name.isEmpty ? (201, #"{"id":"00000000-0000-0000-0000-0000000000c1"}"#) : (400, #"{"error":"invalid_request"}"#)
         }
+        if method == "POST", parts.count == 5, parts[1] == "games", parts[2] == "by-code", parts[4] == "join" { return joinByCode(parts[3].uppercased()) }
         guard parts.count >= 3, parts[1] == "games" else { return nil }
         let id = parts[2]
         switch (method, parts.count) {
@@ -141,6 +147,7 @@ enum PlayStub {
             return id == moshID ? (200, mosh(id: id, resigned: state.isResigned)) : (404, #"{"error":"not_found"}"#)
         case ("POST", 4) where parts[3] == "join":
             return id == duelID ? (200, duelGame) : (200, mosh(id: id, resigned: false))
+        case ("POST", 4) where parts[3] == "invite": return invite(game: id, names: json["invite"] as? [String] ?? [])
         case ("POST", 4) where parts[3] == "moves":
             let key = json["key"] as? String ?? "/hafez/ghazal/sh1#0"
             state.play(move(0, by: "niloofar", key: key, json["m1"] as? String ?? "", json["m2"] as? String ?? "", ago: 0))
@@ -152,6 +159,29 @@ enum PlayStub {
         default:
             return nil
         }
+    }
+
+    /// Joining by the code of a link: the games of the stub by their codes, and the one made in the lobby.
+    private static func joinByCode(_ code: String) -> (Int, String) {
+        switch code {
+        case gameLinkCode: return (200, mosh(id: moshID, resigned: false))
+        case "D4EL": return (200, duelGame)
+        case "M4R9": return state.firstMade.map { (200, waiting(id: $0.id, kind: $0.kind)) } ?? (404, #"{"error":"not_found"}"#)
+        case "D0NE": return (409, #"{"error":"game_full"}"#)
+        default: return (404, #"{"error":"not_found"}"#)
+        }
+    }
+
+    /// Inviting to a game made here that still waits: each person who can play gets its card in their chat.
+    private static func invite(game id: String, names: [String]) -> (Int, String) {
+        guard let kind = state.kind(of: id) else { return id == moshID || id == duelID ? (409, #"{"error":"game_not_waiting"}"#) : (404, #"{"error":"not_found"}"#) }
+        var invited: [String] = [], skipped: [String] = []
+        for name in names.map({ $0.lowercased() }) where !invited.contains(name) {
+            if name == "niloofar" { skipped.append(#"{"username":"\#(name)","reason":"yourself"}"#) }
+            else if MessagesStub.addGameInvite(name, game: id, kind: kind, code: "M4R9") { invited.append(name) }
+            else { skipped.append(#"{"username":"\#(name)","reason":"not_found"}"#) }
+        }
+        return (200, #"{"invited":[\#(invited.map { "\"\($0)\"" }.joined(separator: ","))],"skipped":[\#(skipped.joined(separator: ","))]}"#)
     }
 
     /// Two seconds after a move Sara answers it, as live events: her couplet and the turn coming back.

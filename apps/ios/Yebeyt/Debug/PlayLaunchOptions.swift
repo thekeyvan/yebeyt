@@ -1,15 +1,17 @@
 #if DEBUG
 import Foundation
 
-/// Debug launch arguments of the games-with-friends slice: `-beytRoute lobby|mosh|duel|challenge-send|challenge:<code>` opens
+/// Debug launch arguments of the games-with-friends slice: `-beytRoute lobby|mosh|duel|challenge-send|challenge:<code>|game:<code>` opens
 /// «بازی با دوست», PlayMosh (a game with Sara where it is my turn), PlayDuel (round four of five, played out by fake live events),
-/// the end of a جورچین round with the challenge card (8 of 10), or the board of a challenge (`challenge:7KQ2` is نیلوفر's,
-/// 8 of 10 on ten couplets by Saadi). With `-beytSignedIn 1` the phone answers for the server (`PlayStub`); `-beytPlayStub 1`
+/// the end of a جورچین round with the challenge card (8 of 10), the board of a challenge (`challenge:7KQ2` is نیلوفر's,
+/// 8 of 10 on ten couplets by Saadi), or a game's link as if it was tapped (`game:7KQ3` joins the مشاعره that waits for me, `game:D4EL` the
+/// duel, `game:D0NE` is over; it wants `-beytSignedIn 1`). With `-beytSignedIn 1` the phone answers for the server (`PlayStub`); `-beytPlayStub 1`
 /// does that without a fake sign-in, for a guest opening a challenge (with `-beytPlay <n>` the round is played out at once).
 struct PlayLaunchOptions {
     enum Route: Equatable {
         case lobby, mosh, duel, challengeSend
         case challenge(String)
+        case game(String)
 
         init?(_ text: String) {
             let parts = text.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
@@ -19,6 +21,7 @@ struct PlayLaunchOptions {
             case ("duel", nil): self = .duel
             case ("challenge-send", nil): self = .challengeSend
             case ("challenge", let code?) where !code.isEmpty: self = .challenge(code)
+            case ("game", let code?) where !code.isEmpty: self = .game(code)
             default: return nil
             }
         }
@@ -55,6 +58,9 @@ struct PlayLaunchOptions {
         case .challenge(let code):
             if playsOut { app.autoplay = .end }
             app.game = .challenge(code)
+        case .game(let code):
+            app.select(.games)
+            app.game = .gameLink(code)
         case nil:
             break
         }

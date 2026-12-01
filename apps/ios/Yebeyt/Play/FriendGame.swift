@@ -169,6 +169,15 @@ struct FriendGame: Equatable, Identifiable, Sendable, Decodable {
         falPath = try values.decodeIfPresent(String.self, forKey: .falPath)
     }
 
+    /// What opens the game over the tabs, by its kind.
+    var route: GameRoute {
+        switch kind {
+        case .mosh: .mosh(id)
+        case .duel: .duel(id)
+        case .fal: .fal(.pair(FalPairStart(gameID: id)))
+        }
+    }
+
     func player(_ username: String) -> GamePlayer? { players.first { $0.username == username } }
 
     /// The other player, nil while nobody has joined.
@@ -185,6 +194,12 @@ struct GameCreated: Equatable, Sendable, Decodable {
     var game: FriendGame
     var invited: [String]
     var skipped: [Skipped]
+}
+
+/// `GameInvited`: who got the card of a game that waits, and who was skipped (with the reason).
+struct GameInvited: Equatable, Sendable, Decodable {
+    var invited: [String]
+    var skipped: [GameCreated.Skipped]
 }
 
 /// The two games that are challenges: the same ten couplets for each player.

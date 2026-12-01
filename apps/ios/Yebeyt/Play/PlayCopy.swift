@@ -81,6 +81,8 @@ enum PlayCopy {
         }
     }
 
+    /// An invitation that was skipped for a reason without a line of its own.
+    static let inviteNotSent = "دعوت نرسید"
     static let tooManyInvites = "حداکثر ۵ نفر رو می‌شه دعوت کرد"
 
     // MARK: Chat

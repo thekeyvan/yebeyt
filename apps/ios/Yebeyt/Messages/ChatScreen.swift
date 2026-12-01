@@ -18,6 +18,7 @@ struct ChatScreen: View {
 
 private struct ChatContent: View {
     @Environment(AppModel.self) private var model
+    @Environment(AccountModel.self) private var account
     @Environment(\.scenePhase) private var scenePhase
     @Bindable var chat: ChatModel
     @State private var draft = ""
@@ -66,10 +67,10 @@ private struct ChatContent: View {
             }
             Button("بیخیال", role: .cancel) {}
         }
-        // A challenge link in a message opens the challenge in the app.
+        // A link to a challenge or a game in a message opens it in the app.
         .environment(\.openURL, OpenURLAction { url in
-            guard let code = ChallengeLink.code(of: url) else { return .systemAction }
-            model.play(.challenge(code))
+            guard let link = AppLink(url: url) else { return .systemAction }
+            model.open(link, account: account)
             return .handled
         })
         .onAppear { chat.isVisible = isLooked }

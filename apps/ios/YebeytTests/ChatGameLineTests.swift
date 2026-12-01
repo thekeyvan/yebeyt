@@ -93,32 +93,54 @@ struct ChatGameLineTests {
     }
 }
 
-/// The link of a challenge in a message.
-struct ChallengeLinkTests {
-    @Test func theCodeIsFoundInTheLineOfTheChat() {
-        #expect(ChallengeLink.code(in: "نیلوفر تو رو به جورچین بیت چالش کشید · yebeyt.com/c/7KQ2") == "7KQ2")
-        #expect(ChallengeLink.code(in: "https://yebeyt.com/c/7kq2 ببین") == "7kq2")
-        #expect(ChallengeLink.code(in: "https://www.yebeyt.com/c/AB12") == "AB12")
+/// The links of a challenge and of a game in a message or from outside the app.
+struct AppLinkTests {
+    @Test func aChallengeLinkIsFoundInTheLineOfTheChat() {
+        #expect(AppLink(in: "نیلوفر تو رو به جورچین بیت چالش کشید · yebeyt.com/c/7KQ2") == .challenge("7KQ2"))
+        #expect(AppLink(in: "https://yebeyt.com/c/7kq2 ببین") == .challenge("7kq2"))
+        #expect(AppLink(in: "https://www.yebeyt.com/c/AB12") == .challenge("AB12"))
     }
 
-    @Test func aTextWithoutAChallengeLinkHasNoCode() {
-        #expect(ChallengeLink.code(in: "سلام") == nil)
-        #expect(ChallengeLink.code(in: "yebeyt.com/i/sara") == nil)  // an invite link is another thing
-        #expect(ChallengeLink.code(in: "yebeyt.com/c/7KQ2X") == nil)  // five characters are not a code
-        #expect(ChallengeLink.code(in: "other.com/c/7KQ2") == nil)
+    @Test func aGameLinkIsFoundToo() {
+        #expect(AppLink(in: "بیا مشاعره کنیم · https://yebeyt.com/g/M4R9") == .game("M4R9"))
+        #expect(AppLink(in: "yebeyt.com/g/m4r9") == .game("m4r9"))
     }
 
-    @Test func aTappedUrlGivesItsCode() {
-        #expect(ChallengeLink.code(of: URL(string: "https://yebeyt.com/c/7KQ2")!) == "7KQ2")
-        #expect(ChallengeLink.code(of: URL(string: "https://example.com")!) == nil)
+    @Test func aTextWithoutALinkOfTheAppHasNone() {
+        #expect(AppLink(in: "سلام") == nil)
+        #expect(AppLink(in: "yebeyt.com/i/sara") == nil)  // an invite link is another thing
+        #expect(AppLink(in: "yebeyt.com/c/7KQ2X") == nil)  // five characters are not a code
+        #expect(AppLink(in: "yebeyt.com/g/M4R") == nil)
+        #expect(AppLink(in: "other.com/c/7KQ2") == nil)
     }
 
-    @Test func theLinkInATextIsMadeALink() {
-        let text = "چالش · yebeyt.com/c/7KQ2"
-        let linked = ChallengeLink.linked(text, color: .black)
-        let links = linked.runs.compactMap(\.link)
-        #expect(links == [URL(string: "https://yebeyt.com/c/7KQ2")!])
+    @Test func aTappedUrlGivesItsLinkOnlyOnYebeytCom() {
+        #expect(AppLink(url: URL(string: "https://yebeyt.com/c/7KQ2")!) == .challenge("7KQ2"))
+        #expect(AppLink(url: URL(string: "https://yebeyt.com/g/M4R9")!) == .game("M4R9"))
+        #expect(AppLink(url: URL(string: "https://www.yebeyt.com/g/M4R9")!) == .game("M4R9"))
+        #expect(AppLink(url: URL(string: "https://example.com")!) == nil)
+        #expect(AppLink(url: URL(string: "https://example.com/g/M4R9")!) == nil)
+        #expect(AppLink(url: URL(string: "https://yebeyt.com/i/sara")!) == nil)
+        #expect(AppLink(url: URL(string: "com.googleusercontent.apps.123:/oauth")!) == nil)  // Google sign-in coming back
+    }
+
+    @Test func eachLinkOpensItsOwnScreen() {
+        #expect(AppLink.challenge("7KQ2").route == .challenge("7KQ2"))
+        #expect(AppLink.game("M4R9").route == .gameLink("M4R9"))
+    }
+
+    @Test func theLinksInATextAreMadeLinks() {
+        let text = "چالش · yebeyt.com/c/7KQ2 یا yebeyt.com/g/M4R9"
+        let linked = AppLink.linked(text, color: .black)
+        #expect(linked.runs.compactMap(\.link) == [URL(string: "https://yebeyt.com/c/7KQ2")!, URL(string: "https://yebeyt.com/g/M4R9")!])
         #expect(String(linked.characters) == text)
-        #expect(ChallengeLink.linked("سلام", color: .black).runs.compactMap(\.link).isEmpty)
+        #expect(AppLink.linked("سلام", color: .black).runs.compactMap(\.link).isEmpty)
+    }
+
+    @Test func aJoinedGameOpensByItsKind() {
+        let players = [GamePlayer(username: "niloofar", seat: 0)]
+        #expect(FriendGame(id: "g1", kind: .mosh, turnSeconds: 120, status: .active, players: players).route == .mosh("g1"))
+        #expect(FriendGame(id: "d1", kind: .duel, turnSeconds: 8, status: .active, players: players).route == .duel("d1"))
+        #expect(FriendGame(id: "f1", kind: .fal, turnSeconds: 2, status: .active, players: players).route == .fal(.pair(FalPairStart(gameID: "f1"))))
     }
 }

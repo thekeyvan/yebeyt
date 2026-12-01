@@ -13,6 +13,11 @@ enum GameLoadFailure: Equatable, Sendable {
     }
 }
 
+/// Why a game could not be joined by its code: no such game (or it is over), somebody took the seat first, or no way to the server.
+enum JoinFailure: Error, Equatable, Sendable {
+    case gone, full, offline
+}
+
 /// The games with friends of this phone: the games I know (by id), the live state of a رودررو, and the calls that
 /// play them. Live events and the lists meet here, as in `MessagesCenter`; the screens only read it.
 @MainActor @Observable
@@ -28,6 +33,8 @@ final class FriendGames {
     private(set) var duels: [String: DuelState] = [:]
     /// The two rings of each فال دونفره that is open on this phone.
     private(set) var fals: [String: FalPairHold] = [:]
+    /// Who got the card of each game that waits (when it was made, or by `invite`), for the invite block to say «دعوت شد».
+    private(set) var invitedByGame: [String: Set<String>] = [:]
     /// Why a game that is not known could not be read (a game already known keeps showing when a later read fails).
     private(set) var loadFailures: [String: GameLoadFailure] = [:]
     /// Sends a text over the live socket; false when it is not open.
@@ -100,7 +107,33 @@ final class FriendGames {
     func create(kind: FriendGame.Kind, turnSeconds: Int?, invite: [String]) async throws -> GameCreated {
         let made = try await session.authorized { try await self.session.api.createGame(kind: kind, turnSeconds: turnSeconds, invite: invite, token: $0) }
         store(made.game)
+        invitedByGame[made.game.id] = Set(made.invited)
         return made
+    }
+
+    /// Sends the card of a game that waits to more people. Throws what the server said.
+    func invite(_ id: String, usernames: [String]) async throws -> GameInvited {
+        let result = try await session.authorized { try await self.session.api.inviteToGame(id: id, usernames: usernames, token: $0) }
+        invitedByGame[id, default: []].formUnion(result.invited)
+        return result
+    }
+
+    /// The link of a game, `yebeyt.com/g/<code>`: takes the seat by its code. The game, or why not.
+    func join(code: String) async -> Result<FriendGame, JoinFailure> {
+        do {
+            let ticket = nextTick()
+            let game = try await session.authorized { try await self.session.api.joinGame(code: code, token: $0) }
+            store(game, asked: ticket)
+            return .success(game)
+        } catch let error as APIError {
+            switch error {
+            case .server(404, _, _): return .failure(.gone)
+            case .server(409, _, _): return .failure(.full)
+            default: return .failure(.offline)
+            }
+        } catch {
+            return .failure(.offline)
+        }
     }
 
     /// «بزن بریم»: takes the seat by the game's id. Returns the line to show when it failed.

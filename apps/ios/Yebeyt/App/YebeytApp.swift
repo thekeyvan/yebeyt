@@ -201,7 +201,13 @@ struct YebeytApp: App {
                 .preferredColorScheme(model.reader != nil && textSettings.settings.theme.isDark ? .dark : .light)
                 .font(.ui(16))
                 .tint(Tokens.Colors.lapis)
-                .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
+                // A link to a challenge or a game (`yebeyt.com/c/…`, `/g/…`) opens it; anything else is Google sign-in coming back.
+                .onOpenURL { url in
+                    if let link = AppLink(url: url) { model.open(link, account: accounts.account) } else { GIDSignIn.sharedInstance.handle(url) }
+                }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL, let link = AppLink(url: url) { model.open(link, account: accounts.account) }
+                }
                 // Shake-to-undo is switched off once the app is active (a setting made in `App.init` doesn't take effect: the flag
                 // stays on until something sets it again), and again when the keyboard is up, as a hardware keyboard never shows one.
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in FeedbackSettings.applyShakeToEdit() }

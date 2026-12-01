@@ -13,10 +13,11 @@ struct LobbyScreen: View {
 private struct LobbyBody: View {
     @Environment(AppModel.self) private var app
     @Environment(FriendGames.self) private var games
-    @Environment(MessagesCenter.self) private var messages
     @Environment(Session.self) private var session
     @State private var model: LobbyModel
     @State private var picking = false
+    /// The picker was opened by «بساز و دعوت کن» with nobody picked: the game is made as soon as somebody is.
+    @State private var pickingToCreate = false
     @State private var busy = false
     @State private var toast: String?
 
@@ -31,7 +32,14 @@ private struct LobbyBody: View {
                 gameTiles
                 if model.game.hasTurnTime { turnTime }
                 inviteCard
-                Button("بساز و دعوت کن") { Task { await submit() } }
+                Button("بساز و دعوت کن") {
+                    if model.needsPick {
+                        pickingToCreate = true
+                        picking = true
+                    } else {
+                        Task { await submit() }
+                    }
+                }
                     .buttonStyle(GameBigButtonStyle(height: 56, border: 4, fontSize: 21))
                     .disabled(busy)
                     .accessibilityIdentifier("lobbyCreate")
@@ -50,8 +58,13 @@ private struct LobbyBody: View {
         .dottedPaper()
         .toast($toast)
         .sheet(isPresented: $picking) {
-            PeoplePickSheet(title: "کی رو دعوت کنی؟", invite: true) { person in model.add(person) ? nil : PlayCopy.tooManyInvites }
+            PeoplePickSheet(title: "کی رو دعوت کنی؟", invite: true) { person in
+                guard model.add(person) else { return PlayCopy.tooManyInvites }
+                if pickingToCreate { Task { await submit() } }
+                return nil
+            }
         }
+        .onChange(of: picking) { _, open in if !open { pickingToCreate = false } }
         .task { await model.loadFriends() }
     }
 
@@ -148,7 +161,7 @@ private struct LobbyBody: View {
         if model.game.challenge == nil {
             EmptyCard(
                 title: "هنوز دوستی توی یه بیت نداری", message: "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه.",
-                action: EmptyAction("لینک بازی رو بفرست", icon: ArtIcon.link) { Task { if let payload = await prepareShare() { app.share = ReaderModel.Share(text: payload.text) } } },
+                action: EmptyAction("لینک بازی رو بفرست", icon: ArtIcon.link) { Task { await submit() } },
                 link: EmptyAction("پیدا کردن دوست") { app.openPeople() }
             ) {
                 EmptyPictures.lobbyLink(initial: EmptyPictures.initial(of: session.user?.displayName ?? session.user?.username))
@@ -222,7 +235,7 @@ private struct LobbyBody: View {
     /// A tap on a way to share the link makes the game first (the link has its code), with the invitations picked so far.
     private func prepareShare() async -> SharePayload? {
         do {
-            guard let game = try await model.makeGame(using: games, sendText: { await messages.sendText($0, to: $1) }) else { return nil }
+            guard let game = try await model.makeGame(using: games) else { return nil }
             if let line = model.skippedLine { toast = line }
             let url = "https://\(PlayCopy.gameLink(game.code))"
             return SharePayload(text: PlayCopy.gameShare(game: model.game.kind.name, url: url), url: url)
@@ -243,7 +256,7 @@ private struct LobbyBody: View {
             app.play(.challengeRound(game, invite: invite))
         case .friendGame(let kind, _, _):
             do {
-                guard let game = try await model.makeGame(using: games, sendText: { await messages.sendText($0, to: $1) }) else { return }
+                guard let game = try await model.makeGame(using: games) else { return }
                 if let line = model.skippedLine { app.showToast(line) }  // shown over the game
                 app.play(kind == .duel ? .duel(game.id) : .mosh(game.id))
             } catch let error as APIError {

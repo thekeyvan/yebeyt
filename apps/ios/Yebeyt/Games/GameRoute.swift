@@ -52,6 +52,8 @@ enum GameRoute: Equatable, Identifiable, Sendable {
     case duel(String)
     /// The board of a challenge opened by its code (`yebeyt.com/c/<code>`).
     case challenge(String)
+    /// A game that waits, opened by its link (`yebeyt.com/g/<code>`): joined by the code, then opened by its kind.
+    case gameLink(String)
     /// جورچین or حدس شاعر played first for a challenge that goes to these friends afterwards.
     case challengeRound(ChallengeGame, invite: [String])
     /// «فال حافظ», over the tabs like a game.
@@ -67,6 +69,7 @@ enum GameRoute: Equatable, Identifiable, Sendable {
         case .mosh(let id): "mosh \(id)"
         case .duel(let id): "duel \(id)"
         case .challenge(let code): "challenge \(code)"
+        case .gameLink(let code): "gameLink \(code)"
         case .challengeRound(let game, let invite): "challengeRound \(game) \(invite)"
         case .fal(let start): "fal \(start)"
         }

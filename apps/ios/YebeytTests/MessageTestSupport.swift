@@ -145,10 +145,11 @@ final class FakeLiveSockets: LiveSocketFactory, @unchecked Sendable {
     }
 }
 
-/// Waits (by yielding) until `condition` holds; false after about two seconds.
+/// Waits (by yielding) until `condition` holds; false after about ten seconds. A full parallel run starves a test's tasks for seconds, and
+/// a wait that gave up after two made `theSocketBringsEventsAndEveryConnectReadsTheListsAgain` fail there while it passed alone.
 @MainActor
 func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<400 {
+    for _ in 0..<2000 {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }

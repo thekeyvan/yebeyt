@@ -21,6 +21,17 @@ extension API {
         try await call("POST", "/v1/games/\(id)/join", token: token)
     }
 
+    /// Takes the seat of a waiting game by the code of its link (any case).
+    func joinGame(code: String, token: String) async throws -> FriendGame {
+        try await call("POST", "/v1/games/by-code/\(code)/join", token: token)
+    }
+
+    /// Sends the game's card to up to five people, for a game that still waits.
+    func inviteToGame(id: String, usernames: [String], token: String) async throws -> GameInvited {
+        struct Body: Encodable { var invite: [String] }
+        return try await call("POST", "/v1/games/\(id)/invite", body: Body(invite: usernames), token: token)
+    }
+
     func game(id: String, token: String) async throws -> FriendGame {
         try await call("GET", "/v1/games/\(id)", token: token)
     }

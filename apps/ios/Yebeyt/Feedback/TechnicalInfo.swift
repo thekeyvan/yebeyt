@@ -89,7 +89,7 @@ enum ScreenName: String, Sendable, CaseIterable {
         case .daily: self = .daily
         case .jigsaw: self = .jigsaw
         case .match: self = .match
-        case .lobby: self = .lobby
+        case .lobby, .gameLink: self = .lobby
         case .mosh: self = .mosh
         case .duel: self = .duel
         case .challenge: self = .challenge

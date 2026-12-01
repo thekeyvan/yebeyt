@@ -69,7 +69,7 @@ final class LobbyModel {
     private(set) var selected: [String]
     /// The game made for the link or the button; the second tap uses it instead of making another.
     private(set) var made: FriendGame?
-    /// Who the server sent an invitation to when the game was made, and who got the link as a chat message since.
+    /// Who got the game's card, when the game was made and since.
     private var invited: Set<String> = []
     /// The game being made: a second tap (the link, then the button) waits for it instead of making another.
     @ObservationIgnored private var creating: Task<GameCreated, any Error>?
@@ -98,6 +98,12 @@ final class LobbyModel {
     var people: [PersonShort] {
         var seen = Set<String>()
         return ((start.map { [$0] } ?? []) + friends.prefix(Self.shownFriends) + extras).filter { seen.insert($0.username).inserted }
+    }
+
+    /// «بساز و دعوت کن» with nobody picked has nobody to invite: the friends come first (a game made for nobody is only a link, and
+    /// the link has its own row). A challenge is played first and goes to friends afterwards, and a game made for the link already is the lobby's.
+    var needsPick: Bool {
+        if case .friendGame = plan { selected.isEmpty && made == nil } else { false }
     }
 
     var plan: Plan {
@@ -150,9 +156,8 @@ final class LobbyModel {
     }
 
     /// The game that waits for the friend, made once: the link and the button share it, also when both are tapped before the
-    /// server answers. Friends picked after it was made get the link as a chat message (`sendText(text, username)` returns a
-    /// line when it failed). Nil for a challenge (made after the round).
-    func makeGame(using games: FriendGames, sendText: @MainActor (String, String) async -> String? = { _, _ in nil }) async throws -> FriendGame? {
+    /// server answers. Friends picked after it was made get its card. Nil for a challenge (made after the round).
+    func makeGame(using games: FriendGames) async throws -> FriendGame? {
         guard case .friendGame(let kind, let seconds, let invite) = plan else { return nil }
         if made == nil {
             let ticket = generation
@@ -174,22 +179,22 @@ final class LobbyModel {
             creating = nil
         }
         guard let game = made else { return nil }
-        await inviteLate(to: game, sendText: sendText)
+        await inviteLate(to: game, using: games)
         return game
     }
 
-    /// Friends picked after the game was made were not in its invitations: they get the link in a chat.
-    private func inviteLate(to game: FriendGame, sendText: @MainActor (String, String) async -> String?) async {
-        let url = "https://\(PlayCopy.gameLink(game.code))"
-        let text = PlayCopy.gameShare(game: self.game.kind.name, url: url)
-        for username in selected where !invited.contains(username) && !skipped.contains(where: { $0.username == username }) {
-            invited.insert(username)
-            if let failure = await sendText(text, username) {
-                invited.remove(username)  // tried again next time
-                lateFailures[username] = failure
-            } else {
-                lateFailures[username] = nil
-            }
+    /// Friends picked after the game was made were not in its invitations: they get its card now, all in one call.
+    private func inviteLate(to game: FriendGame, using games: FriendGames) async {
+        let late = selected.filter { username in !invited.contains(username) && !skipped.contains { $0.username == username } }
+        guard !late.isEmpty else { return }
+        do {
+            let result = try await games.invite(game.id, usernames: late)
+            invited.formUnion(result.invited)
+            skipped += result.skipped
+            for username in late { lateFailures[username] = nil }
+        } catch {
+            let line = (error as? APIError).map(PlayCopy.gameError) ?? APIError.network.persianMessage  // tried again next time
+            for username in late { lateFailures[username] = line }
         }
     }
 

@@ -122,36 +122,71 @@ struct LobbyModelTests {
         #expect(stub.requests.filter { $0.path == "/v1/games" }.count == 1)
     }
 
-    @Test func friendsPickedAfterTheGameWasMadeGetTheLinkInAChat() async throws {
-        let stub = StubServer { _ in
-            .json(201, #"{"game":\#(GameJSON.game(id: "made", status: "waiting", turn: nil)),"invited":["sara.ghazal"],"skipped":[]}"#)
+    @Test func nobodyPickedAsksForSomebodyFirstForAGameMadeOnTheServer() async throws {
+        let (model, stub) = await lobby()
+        #expect(model.needsPick)
+        model.toggle("sara.ghazal")
+        #expect(!model.needsPick)
+        model.toggle("sara.ghazal")
+        model.game = .duel
+        #expect(model.needsPick)
+        model.game = .jigsaw  // a challenge is played first and goes to friends afterwards
+        #expect(!model.needsPick)
+        model.game = .mosh
+        _ = try await model.makeGame(using: FriendGames(session: session(stub)))  // made for the link: the lobby's now
+        #expect(!model.needsPick)
+    }
+
+    @Test func friendsPickedAfterTheGameWasMadeGetItsCardOnce() async throws {
+        let stub = StubServer { request in
+            request.path == "/v1/games/made/invite" ? .json(200, #"{"invited":["kian_k","mahsa.m"],"skipped":[]}"#)
+                : .json(201, #"{"game":\#(GameJSON.game(id: "made", status: "waiting", turn: nil)),"invited":["sara.ghazal"],"skipped":[]}"#)
         }
         let model = LobbyModel(start: LobbyStart(), session: session(stub))
         let games = FriendGames(session: session(stub))
-        let sent = Recorded<String>()
         model.toggle("sara.ghazal")
-        _ = try await model.makeGame(using: games) { text, username in sent.add("\(username): \(text)"); return nil }
-        #expect(sent.all.isEmpty)  // she was in the invitations
+        _ = try await model.makeGame(using: games)
+        #expect(stub.requests(to: "/v1/games/made/invite").isEmpty)  // she was in the invitations
         model.toggle("kian_k")
-        _ = try await model.makeGame(using: games) { text, username in sent.add("\(username): \(text)"); return nil }
-        _ = try await model.makeGame(using: games) { text, username in sent.add("\(username): \(text)"); return nil }
-        #expect(sent.all == ["kian_k: بیا مشاعره کنیم · https://yebeyt.com/g/M4R9"])  // once
+        model.toggle("mahsa.m")
+        _ = try await model.makeGame(using: games)
+        _ = try await model.makeGame(using: games)
+        let sent = stub.requests(to: "/v1/games/made/invite")
+        #expect(sent.count == 1 && sent.first?.json["invite"] as? [String] == ["kian_k", "mahsa.m"])  // once, both in one call
         #expect(stub.requests.filter { $0.path == "/v1/games" }.count == 1)
     }
 
-    @Test func aChatInviteThatFailsIsToldAndTriedAgain() async throws {
-        let stub = StubServer { _ in
-            .json(201, #"{"game":\#(GameJSON.game(id: "made", status: "waiting", turn: nil)),"invited":[],"skipped":[]}"#)
+    @Test func aLateInviteThatFailsIsToldAndTriedAgain() async throws {
+        let failing = Recorded<Bool>()
+        let stub = StubServer { request in
+            guard request.path == "/v1/games/made/invite" else {
+                return .json(201, #"{"game":\#(GameJSON.game(id: "made", status: "waiting", turn: nil)),"invited":[],"skipped":[]}"#)
+            }
+            failing.add(true)
+            return failing.all.count == 1 ? .offline : .json(200, #"{"invited":["kian_k"],"skipped":[]}"#)
         }
         let model = LobbyModel(start: LobbyStart(), session: session(stub))
         let games = FriendGames(session: session(stub))
         model.toggle("kian_k")
-        _ = try await model.makeGame(using: games) { _, _ in "پیام نرفت" }
-        #expect(model.skippedLine == "kian_k: پیام نرفت")
-        let sent = Recorded<String>()
-        _ = try await model.makeGame(using: games) { _, username in sent.add(username); return nil }
-        #expect(sent.all == ["kian_k"])  // tried again, and now it went
+        _ = try await model.makeGame(using: games)
+        #expect(model.skippedLine?.hasPrefix("kian_k: ") == true)
+        _ = try await model.makeGame(using: games)  // tried again, and now it went
         #expect(model.skippedLine == nil)
+        #expect(stub.requests(to: "/v1/games/made/invite").count == 2)
+    }
+
+    @Test func aLateInviteTheServerSkippedIsToldWhy() async throws {
+        let stub = StubServer { request in
+            request.path == "/v1/games/made/invite" ? .json(200, #"{"invited":[],"skipped":[{"username":"kian_k","reason":"friends_only"}]}"#)
+                : .json(201, #"{"game":\#(GameJSON.game(id: "made", status: "waiting", turn: nil)),"invited":[],"skipped":[]}"#)
+        }
+        let model = LobbyModel(start: LobbyStart(), session: session(stub))
+        let games = FriendGames(session: session(stub))
+        model.toggle("kian_k")
+        _ = try await model.makeGame(using: games)
+        _ = try await model.makeGame(using: games)
+        #expect(model.skippedLine == "kian_k فقط از دوستاش دعوت به بازی می‌گیره")
+        #expect(stub.requests(to: "/v1/games/made/invite").count == 1)  // not asked again
     }
 
     @Test func aFailedMakeIsTriedAgain() async throws {

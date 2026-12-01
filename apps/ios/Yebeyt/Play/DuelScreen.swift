@@ -41,7 +41,7 @@ struct DuelScreen: View {
         VStack(spacing: 14) {
             header(state)
             if game.status == .waiting {
-                message(PlayCopy.waiting(for: ""), detail: PlayCopy.gameLink(game.code))
+                message(PlayCopy.waiting(for: ""), detail: PlayCopy.gameLink(game.code), inviting: game)
             } else if let state, let question = state.question {
                 scoreCard(state, game)
                 Text("این دور: \(question.kind.title)")
@@ -54,7 +54,7 @@ struct DuelScreen: View {
                 Spacer(minLength: 0)
                 footer(state)
             } else {
-                message(PlayCopy.duelWaiting(for: other?.name ?? ""), detail: nil)
+                message(PlayCopy.duelWaiting(for: other?.name ?? ""), detail: nil, inviting: nil)
             }
         }
         .padding(.horizontal, 18)
@@ -64,16 +64,20 @@ struct DuelScreen: View {
         .accessibilityIdentifier("duel")
     }
 
-    private func message(_ text: String, detail: String?) -> some View {
-        VStack(spacing: 8) {
-            Spacer()
-            Text(text).font(.title(26)).foregroundStyle(Tokens.Colors.ink).accessibilityIdentifier("duelWaiting")
-            if let detail {
-                Text(detail).font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).environment(\.layoutDirection, .leftToRight)
+    /// `inviting`: the game waits for its second player, and the block to find one is under the link.
+    private func message(_ text: String, detail: String?, inviting: FriendGame?) -> some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Text(text).font(.title(26)).foregroundStyle(Tokens.Colors.ink).accessibilityIdentifier("duelWaiting")
+                if let detail {
+                    Text(detail).font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).environment(\.layoutDirection, .leftToRight)
+                }
+                if let inviting { GameInviteBlock(game: inviting).padding(.top, 14) }
             }
-            Spacer()
+            .frame(maxWidth: .infinity)
+            .padding(.top, inviting == nil ? 120 : 30)
         }
-        .frame(maxWidth: .infinity)
+        .scrollIndicators(.hidden)
     }
 
     private func header(_ state: DuelState?) -> some View {

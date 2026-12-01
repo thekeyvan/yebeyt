@@ -116,7 +116,29 @@ enum MessagesStub {
             chat = [message("x1", conversation, text: "سلام", at: at(0, 9, 10))]
         }
         let fal = FalStub.opened.flatMap { "c-\($0.other)" == conversation ? [falResult($0.gameID, conversation, path: $0.path)] : nil } ?? []
-        return #"{"items":[\#((fal + chat).joined(separator: ","))],"nextBefore":null,"otherReadMessageId":\#(otherRead)}"#
+        let cards = invites.of(conversation).map { card in
+            message("invite-\(card.game)", conversation, kind: "game", mine: true, payload: #"{"event":"game_invite","kind":"\#(card.kind)","gameId":"\#(card.game)","code":"\#(card.code)"}"#, at: now)
+        }
+        return #"{"items":[\#((cards + fal + chat).joined(separator: ","))],"nextBefore":null,"otherReadMessageId":\#(otherRead)}"#
+    }
+
+    /// The cards of games that waited and were invited to after they were made (`POST /v1/games/<id>/invite`), as the server writes them into the chat.
+    private final class Invites: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cards: [(username: String, game: String, kind: String, code: String)] = []
+        func add(_ username: String, game: String, kind: String, code: String) { lock.withLock { cards.append((username, game, kind, code)) } }
+        func of(_ conversation: String) -> [(game: String, kind: String, code: String)] {
+            lock.withLock { cards.filter { "c-\($0.username)" == conversation }.reversed().map { ($0.game, $0.kind, $0.code) } }
+        }
+    }
+
+    private static let invites = Invites()
+
+    /// Puts the card of a game in the chat of a person invited to it; false for «یه بیت» and anybody the stub does not know.
+    static func addGameInvite(_ username: String, game: String, kind: String, code: String) -> Bool {
+        guard people.contains(where: { $0.username == username }) else { return false }
+        invites.add(username, game: game, kind: kind, code: code)
+        return true
     }
 
     /// The message the server writes into the chat when a فال دونفره opens: kind `fal`, no sender.

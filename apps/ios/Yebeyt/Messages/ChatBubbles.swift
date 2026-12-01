@@ -24,7 +24,7 @@ struct TextBubble: View {
             topLeading: mine ? 20 : 6, bottomLeading: 20, bottomTrailing: 20, topTrailing: mine ? 6 : 20
         )
         let ink = mine ? Tokens.Colors.white : muted ? Tokens.Colors.muted : Tokens.Colors.ink
-        Text(ChallengeLink.linked(text, color: ink))
+        Text(AppLink.linked(text, color: ink))
             .font(.ui(15))
             .lineSpacing(3)
             .tint(ink)

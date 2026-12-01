@@ -92,18 +92,21 @@ struct MoshScreen: View {
         }
     }
 
-    /// Nobody has joined yet: the link and the waiting line.
+    /// Nobody has joined yet: the waiting line, the link, and who to invite.
     private func waiting(_ state: MoshState) -> some View {
-        VStack(spacing: 8) {
-            Spacer()
-            Text(PlayCopy.waiting(for: "")).font(.title(24)).foregroundStyle(Tokens.Colors.ink)
-            Text(PlayCopy.gameLink(state.game.code)).font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
-                .environment(\.layoutDirection, .leftToRight)
-            Spacer()
+        ScrollView {
+            VStack(spacing: 8) {
+                Text(PlayCopy.waiting(for: "")).font(.title(24)).foregroundStyle(Tokens.Colors.ink)
+                Text(PlayCopy.gameLink(state.game.code)).font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+                    .environment(\.layoutDirection, .leftToRight)
+                GameInviteBlock(game: state.game).padding(.top, 14)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 30).padding(.bottom, 24)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("moshWaiting")
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("moshWaiting")
+        .scrollIndicators(.hidden)
     }
 }
 

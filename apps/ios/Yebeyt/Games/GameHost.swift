@@ -39,6 +39,8 @@ struct GameHost: View {
                 DuelScreen(gameID: id)
             case .challenge(let code):
                 ChallengeAcceptScreen(code: code)
+            case .gameLink(let code):
+                GameLinkScreen(code: code)
             case .fal(let start):
                 FalHost(start: start, today: stats.today)
             case .challengeRound(let game, let invite):

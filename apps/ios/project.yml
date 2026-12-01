@@ -34,6 +34,8 @@ targets:
       path: Yebeyt/Yebeyt.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        # Universal Links: yebeyt.com/c/<code> and /g/<code> open the app (apple-app-site-association of the site lists them).
+        com.apple.developer.associated-domains: [applinks:yebeyt.com]
     sources:
       - path: Yebeyt
       - path: ../../assets/fonts
