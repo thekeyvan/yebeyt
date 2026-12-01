@@ -14,7 +14,10 @@ apps/admin
 apps/android
 design
 docs
-tools
+tools/*
+!tools/ganjoor
+tools/ganjoor/*
+!tools/ganjoor/intros.json
 assets/*
 !assets/fonts
 **/.env*

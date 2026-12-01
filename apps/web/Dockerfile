@@ -19,6 +19,7 @@ COPY packages/tokens packages/tokens
 COPY packages/avatar packages/avatar
 COPY assets/fonts assets/fonts
 COPY apps/ios/Yebeyt/Resources/Data apps/ios/Yebeyt/Resources/Data
+COPY tools/ganjoor/intros.json tools/ganjoor/intros.json
 RUN pnpm --filter @yebeyt/web build
 
 FROM node:24-slim

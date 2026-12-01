@@ -47,6 +47,26 @@ test.describe("without JavaScript", () => {
     }
   });
 
+  test("Hafez's «درباره» is our two paragraphs with the design's subheading between", async ({ page }) => {
+    await page.goto("/hafez");
+    const about = page.locator(".s-about");
+    await expect(about.locator("p")).toHaveCount(2);
+    await expect(about.locator("p").first()).toContainText("از زندگی حافظ چیز زیادی نمی‌دونیم");
+    await expect(about.locator("h3")).toHaveText("چرا هنوز حافظ می‌خونیم؟");
+    await expect(about.locator("p").nth(1)).toContainText("فال حافظ رسم شب یلدا و نوروز شده");
+    await expect(about.locator(".s-about-link")).toHaveAttribute("href", "https://ganjoor.net/hafez");
+  });
+
+  test("a poet of the library and one outside it show our two paragraphs and the Ganjoor link", async ({ page }) => {
+    for (const slug of ["saadi", "daye"]) {
+      await page.goto(`/${slug}`);
+      const about = page.locator(".s-about");
+      await expect(about.locator("p")).toHaveCount(2);
+      await expect(about.locator("h3")).toHaveCount(0);
+      await expect(about.locator(".s-about-link")).toHaveAttribute("href", `https://ganjoor.net/${slug}`);
+    }
+  });
+
   test("the poet page and the section page list everything", async ({ page }) => {
     await page.goto("/hafez");
     await expect(page.locator("h1")).toHaveCount(1);

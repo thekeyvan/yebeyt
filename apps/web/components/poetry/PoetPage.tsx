@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { WEBAPP_URL } from "../../lib/config";
 import { persianNumber } from "../../lib/persian";
 import { library } from "../../lib/poetry/catalog";
-import { HAFEZ_ABOUT, HAFEZ_HERO } from "../../lib/poetry/hafez";
+import { HAFEZ_HERO, HAFEZ_WHY_TITLE } from "../../lib/poetry/hafez";
+import { poetIntro } from "../../lib/poetry/intros";
 import { breadcrumbs, ganjoorPage, personJsonLd } from "../../lib/poetry/jsonld";
 import type { PoetView } from "../../lib/poetry/pages";
 import { Frame } from "../site/Frame";
@@ -159,20 +161,20 @@ function Books({ view }: { view: PoetView }) {
   );
 }
 
-function About({ view }: { view: PoetView }) {
+/** «درباره‌ی …»: our two paragraphs, or Ganjoor's bio for a poet we have not written. */
+export function About({ view }: { view: PoetView }) {
   const { poet, isHafez } = view;
+  const intro = poetIntro(poet.slug);
+  const paragraphs = intro ?? poet.bio.split("\n").filter(Boolean);
   return (
     <article className="s-card s-about">
       <h2>{`درباره‌ی ${poet.nickname}`}</h2>
-      {isHafez ? (
-        <>
-          <p>{HAFEZ_ABOUT.intro}</p>
-          <h3>{HAFEZ_ABOUT.whyTitle}</h3>
-          <p>{HAFEZ_ABOUT.why}</p>
-        </>
-      ) : (
-        poet.bio.split("\n").filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)
-      )}
+      {paragraphs.map((paragraph, i) => (
+        <Fragment key={i}>
+          {isHafez && intro && i === 1 && <h3>{HAFEZ_WHY_TITLE}</h3>}
+          <p>{paragraph}</p>
+        </Fragment>
+      ))}
       <a className="s-about-link" href={ganjoorPage(`/${poet.slug}`)} rel="noopener">
         زندگی‌نامه‌ی کامل از گنجور ←
       </a>
