@@ -65,6 +65,16 @@ struct FalPairHold: Equatable {
         theirs.finish()
     }
 
+    /// The socket was lost and came back: the server let go of me when my last socket closed, and I may have missed the other finger
+    /// lifting. Both fingers are taken as up and both rings are empty (a finger that is really still down is told again by its next touch).
+    mutating func clear() {
+        guard !isOpened else { return }
+        mine.reset()
+        theirs.reset()
+        fingerDown = false
+        theirHolding = false
+    }
+
     mutating func advance(to date: Date) {
         mine.advance(to: date)
         theirs.advance(to: date)

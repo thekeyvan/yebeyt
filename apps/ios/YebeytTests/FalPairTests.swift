@@ -224,6 +224,44 @@ struct FriendGamesFalTests {
         #expect(toasts.all == [PlayCopy.holdNotSent])
     }
 
+    @Test func aReconnectClearsBothRingsAndBothFingers() async {
+        let (games, _, clock) = rig { _ in .json(200, fal()) }
+        games.sendLive = { _ in true }
+        await games.load("f1")
+        await games.holdFal("f1", holding: true)?.value
+        games.handle(.falHold(gameId: "f1", username: "sara.ghazal", holding: true))
+        clock.date += 1
+        games.advanceFal("f1")
+        await games.reconnected()
+        let state = games.fal("f1")
+        #expect(!state.fingerDown && !state.theirHolding && state.mine.progress == 0 && state.theirs.progress == 0)
+        await games.holdFal("f1", holding: true)?.value  // the next touch is not ignored
+        #expect(games.fal("f1").fingerDown)
+    }
+
+    @Test func aReconnectLeavesAnOpenedFalAlone() async {
+        let (games, _, _) = rig { _ in .json(200, fal(status: "done", path: "/hafez/ghazal/sh7")) }
+        await games.load("f1")
+        await games.reconnected()
+        #expect(games.fal("f1").path == "/hafez/ghazal/sh7")
+    }
+
+    @Test func leavingTheFrontLiftsMyFingerAndTellsTheServer() async throws {
+        let (games, _, _) = rig { _ in .json(200, fal()) }
+        let sent = Recorded<String>()
+        games.sendLive = { sent.add($0); return true }
+        await games.load("f1")
+        await games.holdFal("f1", holding: true)?.value
+        games.appLeftFront()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(!games.fal("f1").fingerDown)
+        #expect(sent.all.last == LiveEvent.falHoldFrame(gameId: "f1", holding: false))
+        let before = sent.all.count
+        games.appLeftFront()  // nothing is held: nothing is sent
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(sent.all.count == before)
+    }
+
     @Test func aNotFriendsRefusalHasItsOwnLine() {
         #expect(PlayCopy.gameError(.server(status: 403, code: .notFriends, allowedAt: nil)) == "فقط با دوستات می‌شه فال گرفت")
     }

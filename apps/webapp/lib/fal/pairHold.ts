@@ -74,6 +74,12 @@ export class FalPairHold {
     return this.next({ path, fingerDown: false, mine: this.mine.finish(), theirs: this.theirs.finish() });
   }
 
+  /** The socket was lost and came back: the server let go of me when my last socket closed, and I may have missed the other finger lifting. Both fingers are taken as up and both rings are empty (a finger that is really still down is told again by its next press). */
+  cleared(): FalPairHold {
+    if (this.isOpened) return this;
+    return new FalPairHold(FalHold.idle, FalHold.idle, false, false, undefined);
+  }
+
   advance(at: number): FalPairHold {
     return this.next({ mine: this.mine.advance(at).hold, theirs: this.theirs.advance(at).hold });
   }

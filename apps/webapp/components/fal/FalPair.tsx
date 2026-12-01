@@ -97,6 +97,13 @@ export function FalPair({ services, start, onClose, onOpened }: { services: Serv
     return () => clearTimeout(timer);
   }, [path]);
 
+  // A key held while the tab is switched away never comes up: the finger is lifted when the page is hidden.
+  useEffect(() => {
+    const hidden = () => document.visibilityState === "hidden" && games.letGoFals();
+    document.addEventListener("visibilitychange", hidden);
+    return () => document.removeEventListener("visibilitychange", hidden);
+  }, [games]);
+
   // A finger left down would keep the other ring full.
   const latest = useRef({ games, gameId });
   latest.current = { games, gameId };

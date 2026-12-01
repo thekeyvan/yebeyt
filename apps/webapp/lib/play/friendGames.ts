@@ -128,6 +128,8 @@ export class FriendGames extends Store<number> {
   /** The socket (re)connected: events were missed, so what is open is read again. */
   async reconnected(): Promise<void> {
     if (!this.me) return;
+    for (const [id, state] of this.fals) this.fals.set(id, state.cleared()); // the server let go of my finger with my last socket; the other's may have lifted unseen
+    this.changed();
     await this.refreshMine();
     for (const game of [...this.games.values()]) if (game.status !== "done") await this.load(game.id);
   }
@@ -208,6 +210,11 @@ export class FriendGames extends Store<number> {
     this.fals.set(id, again.release(this.now()).state); // the press did not leave the page: the ring goes back and the finger can try again
     this.changed();
     this.toast?.(playCopy.holdNotSent);
+  }
+
+  /** The page was hidden: a finger that was down is lifted (and the other player told), as a key held across the switch never comes up. */
+  letGoFals(): void {
+    for (const [id, state] of [...this.fals]) if (state.fingerDown) this.holdFal(id, false);
   }
 
   /** A frame of the animation: the rings move on. */

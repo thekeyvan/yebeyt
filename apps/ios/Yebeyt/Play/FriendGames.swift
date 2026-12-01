@@ -89,6 +89,7 @@ final class FriendGames {
 
     /// The socket (re)connected: events were missed, so what is open is read again.
     func reconnected() async {
+        for id in fals.keys { fals[id]?.clear() }  // the server let go of my finger with my last socket; the other's may have lifted unseen
         await refreshMine()
         for game in games.values where game.status != .done { await load(game.id) }
     }
@@ -175,6 +176,11 @@ final class FriendGames {
             fals[id] = again
             toast?(PlayCopy.holdNotSent)
         }
+    }
+
+    /// The app left the front: a finger that was down is lifted (and the other player told), as the touch is cancelled with no end.
+    func appLeftFront() {
+        for (id, state) in fals where state.fingerDown { holdFal(id, holding: false) }
     }
 
     /// A frame of the animation: the rings move on.

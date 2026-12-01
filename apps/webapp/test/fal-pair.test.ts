@@ -180,6 +180,42 @@ describe("the games of this browser, for the فال دونفره", () => {
     expect(toasts).toEqual([playCopy.holdNotSent]);
   });
 
+  it("clears both rings and both fingers after a reconnect, and the next press is not ignored", async () => {
+    const { games, later } = rig();
+    games.sendLive = () => true;
+    await games.load("f1");
+    games.holdFal("f1", true);
+    games.handle({ type: "fal.hold", gameId: "f1", username: "sara.ghazal", holding: true });
+    later(1000);
+    games.advanceFal("f1");
+    await games.reconnected();
+    const state = games.fal("f1");
+    expect([state.fingerDown, state.theirHolding, state.mine.progress, state.theirs.progress]).toEqual([false, false, 0, 0]);
+    games.holdFal("f1", true);
+    expect(games.fal("f1").fingerDown).toBe(true);
+  });
+
+  it("leaves an opened fal alone on a reconnect", async () => {
+    const { games } = rig(() => ok(falGame({ status: "done", falPath: "/hafez/ghazal/sh7" })));
+    await games.load("f1");
+    await games.reconnected();
+    expect(games.fal("f1").path).toBe("/hafez/ghazal/sh7");
+  });
+
+  it("lifts my finger when the page is hidden and tells the server once", async () => {
+    const { games } = rig();
+    const sent: string[] = [];
+    games.sendLive = (text) => (sent.push(text), true);
+    await games.load("f1");
+    games.holdFal("f1", true);
+    games.letGoFals();
+    expect(games.fal("f1").fingerDown).toBe(false);
+    expect(sent.at(-1)).toBe(falHoldFrame("f1", false));
+    const count = sent.length;
+    games.letGoFals();
+    expect(sent.length).toBe(count);
+  });
+
   it("says why a game with someone who is not a friend is refused", async () => {
     const { games } = rig(() => refuse(403, "not_friends"));
     const error = await games.createFal("sara.ghazal").catch((reason: unknown) => reason);

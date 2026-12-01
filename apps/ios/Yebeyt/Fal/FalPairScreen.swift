@@ -8,6 +8,7 @@ struct FalPairScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(AvatarStore.self) private var avatar
     @Environment(FriendGames.self) private var games
+    @Environment(\.scenePhase) private var scenePhase
     let start: FalPairStart
     let close: () -> Void
     /// Both held: the ghazal, and the friend it was taken with.
@@ -82,6 +83,7 @@ struct FalPairScreen: View {
             }
         }
         .falHaptics(pulse: state.pulse)
+        .onChange(of: scenePhase) { _, phase in if phase != .active { games.appLeftFront() } }
         .onDisappear {
             if let gameID, games.fal(gameID).fingerDown { games.holdFal(gameID, holding: false) }  // a finger left down would keep the other ring full
         }
