@@ -38,6 +38,7 @@ final class FeedbackLog {
         case .network: "network"
         case .badResponse: "bad_response"
         case .busy: "503 busy"
+        case .identityInUse: "409 identity_in_use"
         case .server(let status, let code, _): "\(status) \(code?.rawValue ?? "unknown")"
         }
     }

@@ -70,7 +70,7 @@ enum ScreenName: String, Sendable, CaseIterable {
         case .privacy: self = .privacy
         case .avatar: self = .avatar
         case .invite: self = .invite
-        case .settings: self = .settings
+        case .settings, .linkedAccounts: self = .settings
         case .badges: self = .badges
         case .licenses: self = .licenses
         case .chat: self = .chat

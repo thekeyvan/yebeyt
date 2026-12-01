@@ -33,6 +33,8 @@ enum Destination: Hashable, Sendable {
     case avatar
     case invite
     case settings
+    /// The settings, scrolled to «حساب‌های وصل» (`-beytRoute linked`).
+    case linkedAccounts
     case badges
     case licenses
     // Pushed on the پیام‌ها tab:

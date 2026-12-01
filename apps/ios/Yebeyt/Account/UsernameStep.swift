@@ -5,16 +5,22 @@ import SwiftUI
 struct UsernameStep: View {
     let account: AccountModel
     let onSaved: () -> Void
+    /// Onboarding only: «قبلاً با … حساب ساختی؟» is offered, and this runs when linking took the person to that account.
+    var onSwitched: (() -> Void)?
     @State private var name: String
+    @State private var linking = false
+    @State private var linkLine: String?
+    @State private var linkDone = false
     @State private var availability: UsernameAvailability
     @State private var suggestions: [String] = []
     @State private var saving = false
     @State private var error: String?
     private let nameFromProvider: Bool
 
-    init(account: AccountModel, onSaved: @escaping () -> Void) {
+    init(account: AccountModel, onSaved: @escaping () -> Void, onSwitched: (() -> Void)? = nil) {
         self.account = account
         self.onSaved = onSaved
+        self.onSwitched = onSwitched
         let session = account.session
         let availability = UsernameAvailability(own: session.user?.username) { name in
             let api = session.api
@@ -42,6 +48,7 @@ struct UsernameStep: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("دوستات با این پیدات می‌کنن و توی لینک‌هات میاد.").font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4)
                 }
+                if onSwitched != nil, !linkDone { linkOffer }
                 nameField
                 usernameField
                 suggestionChips
@@ -76,6 +83,44 @@ struct UsernameStep: View {
         .background(Capsule().fill(Tokens.Colors.white).shadow(color: Tokens.Colors.ink.opacity(0.08), radius: 4, x: 0, y: 2))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("providerChip")
+    }
+
+    /// «قبلاً با گوگل حساب ساختی؟ وصلش کن»: names the provider the person did not just use.
+    private var otherProvider: AuthProvider { provider == .apple ? .google : .apple }
+
+    private var linkOffer: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button { link() } label: {
+                Text("قبلاً با \(LinkedAccounts.name(otherProvider)) حساب ساختی؟ وصلش کن")
+                    .font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(linking || account.isSigningIn)
+            .accessibilityIdentifier("linkExisting")
+            if let linkLine {
+                Text(linkLine).font(.ui(12, weight: .medium)).foregroundStyle(Tokens.Colors.fire)
+                    .accessibilityIdentifier("linkExistingError")
+            }
+        }
+    }
+
+    private func link() {
+        linking = true
+        linkLine = nil
+        let other = otherProvider
+        Task {
+            switch await account.link(other) {
+            case .switched: onSwitched?()
+            case .linked: linkDone = true
+            case .canceled: break
+            case .inUse: linkLine = APIError.identityInUse(username: nil).persianMessage
+            case .failed(let message): linkLine = message
+            }
+            linking = false
+        }
     }
 
     private var nameField: some View {

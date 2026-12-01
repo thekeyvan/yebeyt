@@ -1,7 +1,9 @@
 import Foundation
 
-enum AuthProvider: String, Codable, Sendable {
+enum AuthProvider: String, Codable, Sendable, Identifiable {
     case apple, google
+
+    var id: String { rawValue }
 }
 
 /// `User` of the contract.
@@ -20,6 +22,30 @@ struct APIUser: Codable, Equatable, Sendable {
     var newsOptIn: Bool? = nil
     /// Who sees the page; nil from a server that does not say.
     var visibility: ProfileVisibility? = nil
+}
+
+/// One sign-in method of the account (`GET /v1/me/identities`). Never the provider's subject or tokens; `email` is for showing only.
+struct APIIdentity: Codable, Equatable, Sendable {
+    var provider: AuthProvider
+    var email: String?
+    /// Apple's hidden-email address.
+    var relay: Bool
+    var createdAt: String
+}
+
+/// The answer of `POST /v1/me/identities`. When `switched`, the tokens are of the other account and the old session is dead.
+struct APILinkResult: Decodable, Equatable, Sendable {
+    var linked: Bool
+    var switched: Bool
+    var user: APIUser
+    var accessToken: String?
+    var refreshToken: String?
+
+    /// The new session of a `switched` answer.
+    var newSession: APISession? {
+        guard switched, let accessToken, let refreshToken else { return nil }
+        return APISession(accessToken: accessToken, refreshToken: refreshToken, user: user)
+    }
 }
 
 /// `Divan` of the contract.

@@ -10,7 +10,7 @@ import Foundation
 /// the last answer's sheet left open; معنی‌یاب: n pairs) and `-beytToday <yyyy-mm-dd>` fixes the Tehran day.
 /// `-beytStub 1` makes گوش کن use canned recitations (no network, no sound).
 /// With `poem:` the reader opens, and `-beytCouplet <n>` (0-based), `-beytMode scroll`, `-beytSheet text`,
-/// `-beytMeaning 1` and `-beytHold <n>` set its state. The من routes `-beytRoute me|divan|privacy|avatar|invite|settings|badges`
+/// `-beytMeaning 1` and `-beytHold <n>` set its state. The من routes `-beytRoute me|divan|privacy|avatar|invite|settings|linked|badges`
 /// open the من tab, with that screen pushed (`me` is the profile), `-beytRoute friends` pushes my friends there, and `-beytSeedDivan 1`
 /// first keeps some sample couplets. `-beytRoute people|people-start|people:<text>|person:<username>` open the خونه tab with that screen pushed and `-beytRoute leaderboard`
 /// the بازی tab with رده‌بندی (they want `-beytSignedIn 1`). `-beytFresh 1` first forgets what the phone has kept
@@ -54,6 +54,7 @@ struct LaunchOptions {
         case avatar
         case invite
         case settings
+        case linked
         case badges
         case people(String)
         case person(String)
@@ -92,6 +93,7 @@ struct LaunchOptions {
             case ("avatar", nil): self = .avatar
             case ("invite", nil): self = .invite
             case ("settings", nil): self = .settings
+            case ("linked", nil): self = .linked
             case ("badges", nil): self = .badges
             case ("people", let text): self = .people(text ?? "")
             case ("people-start", nil): self = .people("")
@@ -121,7 +123,7 @@ struct LaunchOptions {
         /// The route opens something on the من tab.
         var isMe: Bool {
             switch self {
-            case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends: true
+            case .me, .divan, .privacy, .avatar, .invite, .settings, .linked, .badges, .friends: true
             default: false
             }
         }
@@ -234,7 +236,7 @@ struct LaunchOptions {
         case .book(let path): return library.book(path: path).map { [.library, .book($0.id)] } ?? [.book(-1)]
         case .section(let path): return library.section(path: path).map { [.library, .book($0.book.id), .section(book: $0.book.id, section: $0.section.id)] } ?? []
         case .stickers, .poem, .gamesCatalog, .daily, .jigsaw, .jigsawResult, .jigsawWrong, .roundEnd, .poetGame, .second, .bookGame, .match, .listen, nil: return []
-        case .me, .divan, .privacy, .avatar, .invite, .settings, .badges, .friends, .people, .person, .leaderboard: return []
+        case .me, .divan, .privacy, .avatar, .invite, .settings, .linked, .badges, .friends, .people, .person, .leaderboard: return []
         case .fal, .falOpening, .falResult, .falGhazal, .falShare, .falHistory, .falFriend, .falPair: return []
         }
     }
@@ -247,6 +249,7 @@ struct LaunchOptions {
         case .avatar: [.avatar]
         case .invite: [.invite]
         case .settings: [.settings]
+        case .linked: [.linkedAccounts]
         case .badges: [.badges]
         case .friends: [.friends]
         default: []

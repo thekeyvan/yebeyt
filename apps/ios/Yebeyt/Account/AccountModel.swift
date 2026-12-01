@@ -144,6 +144,46 @@ final class AccountModel {
         }
     }
 
+    /// What came of «وصل کن».
+    enum LinkOutcome: Equatable {
+        case linked
+        /// The sign-in belonged to another account that has the name and the data; this phone is that account now.
+        case switched
+        case canceled
+        /// 409: the provider's sign-in is another account's (`username` nil when it has none or is not told).
+        case inUse(provider: AuthProvider, username: String?)
+        case failed(String)
+    }
+
+    /// «وصل کن»: the provider's sheet, then `POST /v1/me/identities`. A `switched` answer is taken like a fresh sign-in.
+    func link(_ provider: AuthProvider) async -> LinkOutcome {
+        guard !isSigningIn else { return .canceled }
+        isSigningIn = true
+        defer { isSigningIn = false }
+        do {
+            let result = try await credentials.signIn(with: provider)
+            let api = session.api
+            let answer = try await session.authorized { try await api.linkIdentity(result.credential, token: $0) }
+            if let switched = answer.newSession {
+                session.apply(switched)
+                self.provider = provider
+                providerName = nil
+                if stats.claim(for: switched.user.id) { await carryOverProgress() }
+                return .switched
+            }
+            session.update(user: answer.user)
+            return .linked
+        } catch SignInError.canceled {
+            return .canceled
+        } catch APIError.identityInUse(let username) {
+            return .inUse(provider: provider, username: username)
+        } catch let error as APIError {
+            return .failed(FeedbackLog.shared.shown(error))
+        } catch {
+            return .failed(APIError.badResponse.persianMessage)
+        }
+    }
+
     /// The gate's buttons: signs in and then either goes on to the username or lets the action go.
     /// Returns the line to show when it failed.
     func signInFromGate(with provider: AuthProvider) async -> String? {

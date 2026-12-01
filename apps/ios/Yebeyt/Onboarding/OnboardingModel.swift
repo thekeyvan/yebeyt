@@ -74,6 +74,12 @@ final class OnboardingModel {
         if needsUsername { step = .username } else { finish() }
     }
 
+    /// The new account was linked to an older one that has its username and page: onboarding goes on at the friends step.
+    func linkedToExistingAccount() {
+        guard step == .username else { return }
+        step = .friends
+    }
+
     /// «فعلاً بدون حساب», «بریم خونه», «بعداً».
     func finish() {
         if step != nil { StatsCenter.shared.event(.onboardingDone) }

@@ -38,6 +38,36 @@ struct API: Sendable {
         try await callWithoutAnswer("POST", "/v1/auth/logout", body: ["refreshToken": refreshToken])
     }
 
+    /// The sign-in methods of the account, oldest first.
+    func identities(token: String) async throws -> [APIIdentity] {
+        struct Answer: Decodable { var items: [APIIdentity] }
+        let answer: Answer = try await call("GET", "/v1/me/identities", token: token)
+        return answer.items
+    }
+
+    /// Adds the provider's sign-in to this account. 409 `identity_in_use` is `APIError.identityInUse`.
+    func linkIdentity(_ credential: ProviderCredential, token: String) async throws -> APILinkResult {
+        struct Body: Encodable {
+            var provider: String
+            var identityToken: String?
+            var nonce: String?
+            var authorizationCode: String?
+            var idToken: String?
+        }
+        let body: Body = switch credential {
+        case .apple(let identityToken, let code, let nonce):
+            Body(provider: "apple", identityToken: identityToken, nonce: nonce, authorizationCode: code)
+        case .google(let idToken):
+            Body(provider: "google", idToken: idToken)
+        }
+        return try await call("POST", "/v1/me/identities", body: body, token: token)
+    }
+
+    /// Removes one sign-in method (Apple's is revoked at Apple). 409 `last_identity`, 502 `apple_revoke_failed`.
+    func unlinkIdentity(_ provider: AuthProvider, token: String) async throws {
+        try await send("DELETE", "/v1/me/identities/\(provider.rawValue)", token: token)
+    }
+
     func me(token: String) async throws -> APIUser {
         try await call("GET", "/v1/me", token: token)
     }
@@ -195,8 +225,9 @@ struct API: Sendable {
         }
         guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
         guard (200..<300).contains(http.statusCode) else {
-            struct Body: Decodable { var error: String?; var allowedAt: String? }
+            struct Body: Decodable { var error: String?; var allowedAt: String?; var username: String? }
             let body = try? JSONDecoder().decode(Body.self, from: data)
+            if http.statusCode == 409, body?.error == "identity_in_use" { throw APIError.identityInUse(username: body?.username) }
             if http.statusCode == 503, body?.error == APIErrorCode.busy.rawValue {
                 throw APIError.busy(retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) } ?? 2)
             }

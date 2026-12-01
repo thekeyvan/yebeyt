@@ -24,6 +24,10 @@ struct SettingsScreen: View {
     @State private var confirmingSignOut = false
     @State private var signingOut = false
     @State private var savingNews = false
+    @State private var linked = LinkedAccounts()
+    @State private var unlinking: AuthProvider?
+    /// `-beytRoute linked`: the screen opens scrolled to «حساب‌های وصل».
+    var scrollsToLinked = false
 
     static let termsURL = URL(string: "https://yebeyt.com/terms")!
     static let privacyURL = URL(string: "https://yebeyt.com/privacy")!
@@ -35,9 +39,11 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 accountCard
+                linkedCard.id("linked")
                 card {
                     row("متن", id: "settingsText") { textOpen = true }
                     divider
@@ -58,6 +64,12 @@ struct SettingsScreen: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .task(id: session.user?.id) {
+            guard session.isSignedIn else { return }
+            await linked.load(session: session)
+            if scrollsToLinked { proxy.scrollTo("linked", anchor: .top) }
+        }
+        }
         .stickyHeader { ScreenHeader(title: "تنظیمات") }
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
@@ -69,6 +81,19 @@ struct SettingsScreen: View {
         }
         .sheet(isPresented: $textOpen) {
             TextSheet { textOpen = false }
+        }
+        .sheet(item: $unlinking) { provider in
+            ConfirmSheet(
+                title: "ورود با \(LinkedAccounts.name(provider)) جدا بشه؟",
+                message: "دیگه با \(LinkedAccounts.name(provider)) نمی‌تونی وارد این حساب بشی. هر وقت خواستی دوباره وصلش می‌کنی.",
+                confirm: "جدا کن", cancel: "نه", prefix: "unlink",
+                isPresented: Binding(get: { unlinking != nil }, set: { if !$0 { unlinking = nil } })
+            ) {
+                if let failure = await linked.unlink(provider, session: session) { model.showToast(failure) }
+            }
+        }
+        .sheet(item: $linked.conflict) { conflict in
+            LinkConflictSheet(conflict: conflict) { linked.conflict = nil }
         }
         .sheet(isPresented: $confirmingDelete) { DeleteAccountSheet(isPresented: $confirmingDelete) }
         .sheet(isPresented: $askingSignOut, onDismiss: {
@@ -109,6 +134,58 @@ struct SettingsScreen: View {
             card {
                 row("ورود با اپل یا گوگل", id: "settingsSignIn") { account.require(.profile) {} }
             }
+        }
+    }
+
+    /// «حساب‌های وصل»: one row for Apple and one for Google, each with its address and «وصل کن» or «جدا کن».
+    @ViewBuilder private var linkedCard: some View {
+        if session.isSignedIn, linked.items != nil {
+            card(title: LinkedAccounts.title) {
+                ForEach(Array(linked.rows.enumerated()), id: \.element.provider) { index, row in
+                    if index > 0 { divider }
+                    linkedRow(row)
+                }
+            }
+        }
+    }
+
+    private func linkedRow(_ row: LinkedAccounts.Row) -> some View {
+        let name = LinkedAccounts.name(row.provider)
+        let id = row.provider == .apple ? "Apple" : "Google"
+        return HStack(spacing: 8) {
+            Text(name).font(.ui(14, weight: .medium)).foregroundStyle(Tokens.Colors.ink)
+            Spacer(minLength: 8)
+            if let email = row.email {
+                Text(email).font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineLimit(1).truncationMode(.middle)
+                    .feedbackPrivate()
+                    .environment(\.layoutDirection, email == NewsChoice.hiddenEmail || email == LinkedAccounts.noEmail ? .rightToLeft : .leftToRight)
+            }
+            if !row.isLinked {
+                Button { link(row.provider) } label: {
+                    Text("وصل کن").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+                        .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(linked.isBusy || account.isSigningIn)
+                .accessibilityIdentifier("link\(id)")
+            } else if linked.canUnlink {
+                Button { unlinking = row.provider } label: {
+                    Text("جدا کن").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.fire)
+                        .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(linked.isBusy)
+                .accessibilityIdentifier("unlink\(id)")
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("linkedRow\(id)")
+    }
+
+    private func link(_ provider: AuthProvider) {
+        Task {
+            if let failure = await linked.link(provider, account: account) { model.showToast(failure) }
         }
     }
 

@@ -15,6 +15,8 @@ enum APIErrorCode: String, Sendable {
     case usernameBadChars = "username_bad_chars"
     case usernameChangeTooSoon = "username_change_too_soon"
     case appleRevokeFailed = "apple_revoke_failed"
+    case providerTaken = "provider_taken"
+    case lastIdentity = "last_identity"
     case payloadTooLarge = "payload_too_large"
     case unsupportedMediaType = "unsupported_media_type"
     case internalError = "internal_error"
@@ -50,6 +52,9 @@ enum APIError: Error, Equatable, Sendable {
     case badResponse
     /// 503 `busy`: too many uploads at once; try again after this many seconds (the `Retry-After` header).
     case busy(retryAfter: Int)
+    /// 409 `identity_in_use`: this Apple or Google sign-in belongs to another account. `username` is that account's,
+    /// nil when it has none or when a merge was refused.
+    case identityInUse(username: String?)
 
     var code: APIErrorCode? {
         if case .server(_, let code, _) = self { code } else { nil }
@@ -61,7 +66,7 @@ enum APIError: Error, Equatable, Sendable {
         switch self {
         case .network, .busy: true
         case .server(let status, _, _): status >= 500
-        case .badResponse: false
+        case .badResponse, .identityInUse: false
         }
     }
 
@@ -82,6 +87,7 @@ enum APIError: Error, Equatable, Sendable {
         case .network: "اینترنت نیست؛ یه بار دیگه امتحان کن."
         case .badResponse: "یه مشکلی پیش اومد؛ یه بار دیگه امتحان کن."
         case .busy: "الان سرور شلوغه؛ یه کم بعد دوباره امتحان کن."
+        case .identityInUse: "این ورود مال یه حساب دیگه‌ست."
         case .server(_, let code, _):
             switch code {
             case .usernameTaken: "قبلاً گرفته شده"
@@ -92,6 +98,8 @@ enum APIError: Error, Equatable, Sendable {
             case .usernameChangeTooSoon: "هر ۳۰ روز یه بار می‌شه نام کاربری رو عوض کرد."
             case .rateLimited: "یکم صبر کن و دوباره امتحان کن."
             case .appleRevokeFailed: "الان نشد، یه کم دیگه دوباره امتحان کن"
+            case .providerTaken: "یه حساب دیگه از همین نوع از قبل وصله؛ اول اون رو جدا کن."
+            case .lastIdentity: "این تنها راه ورودته؛ نمی‌شه جداش کرد."
             case .invalidToken, .unauthorized: "ورود انجام نشد؛ دوباره امتحان کن."
             default: "یه مشکلی پیش اومد؛ یه بار دیگه امتحان کن."
             }

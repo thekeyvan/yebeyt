@@ -29,7 +29,11 @@ struct AccountSetup {
         #endif
         self.session = session
         taste = Taste(defaults: defaults)
+        #if DEBUG
+        account = AccountModel(session: session, stats: stats, credentials: options.signedIn ? DebugCredentials() : SystemCredentialSource(), taste: taste)
+        #else
         account = AccountModel(session: session, stats: stats, taste: taste)
+        #endif
         pictures = PoetPictures(api: session.api)
         #if DEBUG
         onboarding = OnboardingModel(start: start, gameWon: start == .account, defaults: defaults)  // the account screen as drawn: after a win
