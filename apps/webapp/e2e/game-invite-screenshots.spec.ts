@@ -31,10 +31,14 @@ test("the lobby with nobody picked, the link step, the picker and the waiting sc
 });
 
 test("the link of a game", async ({ page }) => {
-  await openSignedIn(page, "/g/D0NE");
+  await openSignedIn(page, "/g/FULL");
   await page.getByRole("heading", { name: "یکی دیگه زودتر اومده" }).waitFor();
   await settled(page);
   await shot(page, "link-full");
+  await page.goto("/g/D0NE");
+  await page.getByRole("heading", { name: "این بازی پیدا نشد یا تموم شده" }).waitFor();
+  await settled(page);
+  await shot(page, "link-over");
   await page.goto("/g/7KQ3");
   await page.getByTestId("mosh").waitFor();
   await settled(page);
