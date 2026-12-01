@@ -1913,6 +1913,67 @@
         ],
         "additionalProperties": false
       },
+      "GameInvited": {
+        "type": "object",
+        "properties": {
+          "invited": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The usernames that got a `game` message."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "username": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "not_found",
+                    "friends_only",
+                    "yourself"
+                  ]
+                }
+              },
+              "required": [
+                "username",
+                "reason"
+              ]
+            },
+            "description": "Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends."
+          }
+        },
+        "required": [
+          "invited",
+          "skipped"
+        ]
+      },
+      "InviteToGameRequest": {
+        "type": "object",
+        "properties": {
+          "invite": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "example": "hafez_fan"
+            },
+            "minItems": 1,
+            "maxItems": 5,
+            "description": "1 to 5 usernames to send the invitation to, in their chats."
+          }
+        },
+        "required": [
+          "invite"
+        ],
+        "additionalProperties": false
+      },
       "GameList": {
         "type": "object",
         "properties": {
@@ -6805,6 +6866,103 @@
           },
           "429": {
             "description": "rate_limited: 20 games an hour per user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/games/{id}/invite": {
+      "post": {
+        "tags": [
+          "games"
+        ],
+        "summary": "Invite people to a game that is still waiting",
+        "description": "For the players of a waiting game (the maker, in practice): sends each name the same chat message as `invite` of `POST /v1/games` does (kind `game` with `game_invite`; for a `fal` game, kind `fal` with `fal_invite`, and only to friends). Who cannot be invited is skipped and named, with the same reasons. 30 an hour per user.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteToGameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Who was invited and who was skipped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameInvited"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "username_required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such game, or I am not a player.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "game_not_waiting: the game has started or is over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: 30 an hour per user.",
             "content": {
               "application/json": {
                 "schema": {

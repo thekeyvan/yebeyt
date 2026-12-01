@@ -77,6 +77,12 @@ const code = /^[0-9A-Za-z]{4}$/;
 /** `/v1/challenges/<code><suffix…>`: the code is one part of the path, checked. */
 const challenge = named(code);
 
+/** `/v1/games/by-code/<code>/join`: joining a game by the code of its link, the code checked as a challenge's is. */
+const gameByCode = (segments: string[]): string | undefined => {
+  const [first, second, third, name, last, ...rest] = segments;
+  return first === "v1" && second === "games" && third === "by-code" && name !== undefined && code.test(name) && last === "join" && rest.length === 0 ? `/v1/games/by-code/${name}/join` : undefined;
+};
+
 /** The keys of the couplets whose counts are asked: up to 50 keys of 200 characters, comma separated (the server judges the keys). */
 const keys = (value: string): boolean => value.length <= 50 * 201 && !/[\u0000-\u001f\u007f]/.test(value);
 
@@ -102,7 +108,7 @@ export const maxRecordingBytes = 25 * MB;
  * of the account (only `DELETE /v1/me`: reading the account is `/auth/session`'s), from W6 the friends: searching people, a person's profile, the friend
  * requests and friends, blocking and reporting, the leaderboard, the feed (`suggest=1` too), the reactions' counts and the unread count (not unblocking, not the blocks list), and from slice 5 the public profiles: following and unfollowing, what a person shows (`/v1/users/<name>/activity`), the suggestions, the page choice (`PUT /v1/me/visibility`) and the taste (`PUT /v1/me/taste`), and from W7
  * the messages: the chats, their messages and read marks, deleting a message, and the shared divans with their couplets and likes, and from W8 the games with friends
- * (making one, reading, joining, a move, giving up, my list; not joining by code) and the challenges (making one; reading one and leaving a result need no session: they go with it when there is one, and a guest's result has the name), and from W9 the feedback: a report (with the session when there is one) and its two files, a screenshot and a recording, which go with the upload token and no session and are the only bodies that may be more than 1 MB. The sign-in routes are not here (`/auth/*` makes them). Every part of the path is checked on its own and the address is built from the checked parts, so
+ * (making one, reading, joining (by its id, or by the code of its link), inviting people to it, a move, giving up, my list) and the challenges (making one; reading one and leaving a result need no session: they go with it when there is one, and a guest's result has the name), and from W9 the feedback: a report (with the session when there is one) and its two files, a screenshot and a recording, which go with the upload token and no session and are the only bodies that may be more than 1 MB. The sign-in routes are not here (`/auth/*` makes them). Every part of the path is checked on its own and the address is built from the checked parts, so
  * nothing a visitor sends can make it point anywhere else on the server.
  */
 const rules: readonly Rule[] = [
@@ -157,6 +163,8 @@ const rules: readonly Rule[] = [
   { methods: ["POST"], path: identified(["v1", "games"], "join"), query: {}, auth: true },
   { methods: ["POST"], path: identified(["v1", "games"], "moves"), query: {}, auth: true },
   { methods: ["POST"], path: identified(["v1", "games"], "resign"), query: {}, auth: true },
+  { methods: ["POST"], path: identified(["v1", "games"], "invite"), query: {}, auth: true },
+  { methods: ["POST"], path: gameByCode, query: {}, auth: true },
   { methods: ["GET"], path: exact("v1", "me", "games"), query: {}, auth: true },
   { methods: ["POST"], path: exact("v1", "challenges"), query: {}, auth: true },
   { methods: ["GET"], path: challenge(["v1", "challenges"]), query: {}, auth: "optional" },

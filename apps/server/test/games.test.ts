@@ -168,6 +168,73 @@ describe("invitations", () => {
   });
 });
 
+describe("POST /v1/games/{id}/invite", () => {
+  const chatOf = async (user: User) => {
+    const chats = await json<{ items: { id: string }[] }>(await get(user, "/v1/conversations"));
+    return (await json<{ items: { kind: string; payload: Record<string, unknown> }[] }>(await get(user, `/v1/conversations/${chats.items[0]!.id}/messages`))).items;
+  };
+
+  it("sends the game card to people after the game was made, and tells them live", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    const { game } = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "mosh", turnSeconds: 120 }));
+    const events = eventsOf(sara);
+    const res = await post(ali, `/v1/games/${game.id}/invite`, { invite: ["sara", "SARA"] });
+    expect([res.status, await res.json()]).toEqual([200, { invited: ["sara"], skipped: [] }]);
+    expect(await chatOf(sara)).toMatchObject([{ kind: "game", payload: { event: "game_invite", gameId: game.id, kind: "mosh", code: game.code } }]);
+    expect(events.map((e) => e.type)).toEqual(["message"]);
+  });
+
+  it("skips and names who cannot be invited, as when the game is made", async () => {
+    const ali = await h.signUp("ali");
+    const closed = await h.signUp("closed");
+    await h.request("/v1/me/privacy", { method: "PUT", token: closed.token, json: { gameInvitesFrom: "friends" } });
+    const { game } = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "duel" }));
+    const res = await json<{ invited: string[]; skipped: unknown[] }>(await post(ali, `/v1/games/${game.id}/invite`, { invite: ["closed", "nobody", "ali", "yebeyt"] }));
+    expect(res).toEqual({
+      invited: [],
+      skipped: [{ username: "closed", reason: "friends_only" }, { username: "nobody", reason: "not_found" }, { username: "ali", reason: "yourself" }, { username: "yebeyt", reason: "not_found" }],
+    });
+  });
+
+  it("sends a فال دونفره game as a fal message, and only to a friend", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    const reza = await h.signUp("reza");
+    await befriend(ali, sara);
+    const { game } = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "fal" }));
+    const res = await json<{ invited: string[]; skipped: unknown[] }>(await post(ali, `/v1/games/${game.id}/invite`, { invite: ["sara", "reza"] }));
+    expect(res).toEqual({ invited: ["sara"], skipped: [{ username: "reza", reason: "friends_only" }] });
+    expect(await chatOf(sara)).toMatchObject([{ kind: "fal", payload: { event: "fal_invite", gameId: game.id, code: game.code } }]);
+    expect((await get(reza, "/v1/conversations").then((r) => json<{ items: unknown[] }>(r))).items).toEqual([]);
+  });
+
+  it("is for the players only: 404 for anyone else, 401 with no session", async () => {
+    const ali = await h.signUp("ali");
+    const sara = await h.signUp("sara");
+    await h.signUp("reza");
+    const { game } = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "duel" }));
+    expect((await post(sara, `/v1/games/${game.id}/invite`, { invite: ["reza"] })).status).toBe(404);
+    expect((await post(undefined, `/v1/games/${game.id}/invite`, { invite: ["reza"] })).status).toBe(401);
+    expect((await post(ali, "/v1/games/00000000-0000-4000-8000-000000000000/invite", { invite: ["reza"] })).status).toBe(404);
+  });
+
+  it("is 409 once the game has started or ended", async () => {
+    const { ali, id } = await activeGame();
+    await h.signUp("reza");
+    const started = await post(ali, `/v1/games/${id}/invite`, { invite: ["reza"] });
+    expect([started.status, (await started.json()) as unknown]).toEqual([409, { error: "game_not_waiting" }]);
+    expect((await post(ali, `/v1/games/${id}/resign`)).status).toBe(200);
+    expect((await post(ali, `/v1/games/${id}/invite`, { invite: ["reza"] })).status).toBe(409);
+  });
+
+  it("takes one to five names", async () => {
+    const ali = await h.signUp("ali");
+    const { game } = await json<{ game: GameBody }>(await post(ali, "/v1/games", { kind: "duel" }));
+    for (const invite of [[], ["a1", "a2", "a3", "a4", "a5", "a6"]]) expect((await post(ali, `/v1/games/${game.id}/invite`, { invite })).status).toBe(400);
+  });
+});
+
 describe("joining", () => {
   it("is for the first to come: the game becomes active, and a third person is refused", async () => {
     const ali = await h.signUp("ali");

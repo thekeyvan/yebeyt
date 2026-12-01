@@ -4122,6 +4122,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/games/{id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite people to a game that is still waiting
+         * @description For the players of a waiting game (the maker, in practice): sends each name the same chat message as `invite` of `POST /v1/games` does (kind `game` with `game_invite`; for a `fal` game, kind `fal` with `fal_invite`, and only to friends). Who cannot be invited is skipped and named, with the same reasons. 30 an hour per user.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InviteToGameRequest"];
+                };
+            };
+            responses: {
+                /** @description Who was invited and who was skipped. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GameInvited"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description username_required. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such game, or I am not a player. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description game_not_waiting: the game has started or is over. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description rate_limited: 30 an hour per user. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/by-code/{code}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join a waiting game by its code
+         * @description Same as joining by id, for a game that is not done (a done game's code is free again). The code is read in any case, with O as 0 and I or L as 1. 20 a minute per user.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The game (also when I was already in it). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Game"];
+                    };
+                };
+                /** @description invalid_request: not a game code. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not signed in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description username_required. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such game or code, or the person who made it and I blocked each other. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description game_full: somebody else took the seat, or the game is over. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description rate_limited: 20 a minute per user. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/games": {
         parameters: {
             query?: never;
@@ -5085,6 +5270,16 @@ export interface components {
                 reason: "not_found" | "friends_only" | "yourself";
             }[];
         };
+        GameInvited: {
+            /** @description The usernames that got a `game` message. */
+            invited: string[];
+            /** @description Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends. */
+            skipped: {
+                username: string;
+                /** @enum {string} */
+                reason: "not_found" | "friends_only" | "yourself";
+            }[];
+        };
         GameList: {
             items: components["schemas"]["GameSummary"][];
         };
@@ -5144,6 +5339,10 @@ export interface components {
         };
         GoogleSignInRequest: {
             idToken: string;
+        };
+        InviteToGameRequest: {
+            /** @description 1 to 5 usernames to send the invitation to, in their chats. */
+            invite: string[];
         };
         LeaderboardRow: {
             rank: number;

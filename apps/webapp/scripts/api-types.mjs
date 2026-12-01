@@ -57,6 +57,8 @@ export const usedPaths = [
   "/v1/games/{id}/join",
   "/v1/games/{id}/moves",
   "/v1/games/{id}/resign",
+  "/v1/games/{id}/invite",
+  "/v1/games/by-code/{code}/join",
   "/v1/me/games",
   "/v1/challenges",
   "/v1/challenges/{code}",

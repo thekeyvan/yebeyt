@@ -45,6 +45,15 @@ const createdSchema = z
       .openapi({ description: "Who could not be invited. `not_found` also covers a block, which nobody is told about; `friends_only`: they take game invitations only from friends." }),
   })
   .openapi("GameCreated");
+const inviteBody = z
+  .strictObject({ invite: z.array(usernameSchema).min(1).max(INVITES_MAX).openapi({ description: "1 to 5 usernames to send the invitation to, in their chats." }) })
+  .openapi("InviteToGameRequest");
+const invitedSchema = z
+  .object({
+    invited: createdSchema.shape.invited,
+    skipped: createdSchema.shape.skipped,
+  })
+  .openapi("GameInvited");
 const moveBody = z.strictObject({ key: coupletKeySchema, m1: z.string().min(1).max(300), m2: z.string().min(1).max(300) }).openapi("MoshMoveRequest");
 
 export function gameRoutes(deps: Deps) {
@@ -54,6 +63,7 @@ export function gameRoutes(deps: Deps) {
   const creating = createRateLimiter(20, 3_600_000, deps.now);
   const moving = createRateLimiter(20, 60_000, deps.now);
   const joiningByCode = createRateLimiter(20, 60_000, deps.now);
+  const inviting = createRateLimiter(30, 3_600_000, deps.now);
 
   /** The game and its players if `userId` plays in it (404 otherwise). An overdue مشاعره game is ended first, unless `lazy` is false. */
   const load = async (userId: string, id: string, lazy = true) => {
@@ -67,14 +77,14 @@ export function gameRoutes(deps: Deps) {
     return lazy && (await endIfOverdue(deps, loaded.game, loaded.players)) ? read() : loaded;
   };
 
-  /** Sends the invitation to one person, or says why not. */
-  const invite = async (me: string, username: string, game: { id: string; kind: string; code: string }): Promise<"invited" | "not_found" | "friends_only" | "yourself"> => {
+  /** Sends the invitation to one person, or says why not. `friendsOnly`: whatever their settings say, only a friend gets it. */
+  const invite = async (me: string, username: string, game: { id: string; kind: string; code: string }, friendsOnly = false): Promise<"invited" | "not_found" | "friends_only" | "yourself"> => {
     const other = await findByUsername(db, username);
     if (!other) return "not_found";
     if (other.id === me) return "yourself";
     if (!canPlay(other) || (await isBlocked(db, me, other.id))) return "not_found"; // «یه بیت» takes no games
     const [settings] = await db.select({ from: privacySettings.gameInvitesFrom }).from(privacySettings).where(eq(privacySettings.userId, other.id));
-    if ((settings?.from ?? PRIVACY_DEFAULTS.gameInvitesFrom) === "friends" && !(await areFriends(db, me, other.id))) return "friends_only";
+    if ((friendsOnly || (settings?.from ?? PRIVACY_DEFAULTS.gameInvitesFrom) === "friends") && !(await areFriends(db, me, other.id))) return "friends_only";
     const conversationId = await getOrCreateConversation(db, me, other.id);
     const [message] = await db
       .insert(messages)
@@ -147,6 +157,42 @@ export function gameRoutes(deps: Deps) {
         else skipped.push({ username, reason: result });
       }
       return c.json({ game: await gameView(deps, game, (await playersOf(db, [game.id])).get(game.id)!), invited, skipped }, 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/games/{id}/invite",
+      tags: ["games"],
+      summary: "Invite people to a game that is still waiting",
+      description:
+        "For the players of a waiting game (the maker, in practice): sends each name the same chat message as `invite` of `POST /v1/games` does (kind `game` with `game_invite`; for a `fal` game, kind `fal` with `fal_invite`, and only to friends). " +
+        "Who cannot be invited is skipped and named, with the same reasons. 30 an hour per user.",
+      security,
+      request: { params: idParam, body: { required: true, content: { "application/json": { schema: inviteBody } } } },
+      responses: {
+        200: { description: "Who was invited and who was skipped.", content: { "application/json": { schema: invitedSchema } } },
+        401: errorResponse("Not signed in."),
+        403: errorResponse("username_required."),
+        404: errorResponse("No such game, or I am not a player."),
+        409: errorResponse("game_not_waiting: the game has started or is over."),
+        429: errorResponse("rate_limited: 30 an hour per user."),
+      },
+    }),
+    async (c) => {
+      const me = c.get("userId");
+      const { game } = await load(me, c.req.valid("param").id);
+      if (game.status !== "waiting") throw new ApiError(409, "game_not_waiting");
+      if (!inviting.take(me)) throw new ApiError(429, "rate_limited");
+      const invited: string[] = [];
+      const skipped: { username: string; reason: "not_found" | "friends_only" | "yourself" }[] = [];
+      for (const username of new Set(c.req.valid("json").invite.map((u) => u.toLowerCase()))) {
+        const result = await invite(me, username, game, game.kind === "fal");
+        if (result === "invited") invited.push(username);
+        else skipped.push({ username, reason: result });
+      }
+      return c.json({ invited, skipped }, 200);
     },
   );
 
