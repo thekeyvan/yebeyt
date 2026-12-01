@@ -31,7 +31,8 @@ const config: NextConfig = {
   // The workspace root, so the standalone build traces files of the packages next to the app.
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   // The home, poet, section and poem pages read the bundled poetry data (apps/web/data, copied by scripts/copy-data.mjs) with fs at run time, so the standalone output must carry it.
-  outputFileTracingIncludes: { "/": ["./data/*.json"], "/**": ["./data/*.json", "./data/fonts/*.ttf"] },
+  // The canvas module loads its binary from a platform package (`@napi-rs/canvas-linux-x64-gnu` on Railway) which the trace does not follow (neither it nor the link to it beside the main package), so both are named here.
+  outputFileTracingIncludes: { "/": ["./data/*.json"], "/**": ["./data/*.json", "./data/fonts/*.ttf", "../../node_modules/.pnpm/@napi-rs+canvas*/node_modules/@napi-rs/**/*"] },
   // The share cards are drawn by @napi-rs/canvas, a native module: Next leaves it out of the bundle and the standalone output carries its binary.
   serverExternalPackages: ["@napi-rs/canvas"],
   // The build checks the app only: test/ and e2e/ import files of other apps (apps/webapp) that the Docker image does not have. `pnpm typecheck` checks everything.
