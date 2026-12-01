@@ -108,7 +108,7 @@ export const maxRecordingBytes = 25 * MB;
  * of the account (only `DELETE /v1/me`: reading the account is `/auth/session`'s), from W6 the friends: searching people, a person's profile, the friend
  * requests and friends, blocking and reporting, the leaderboard, the feed (`suggest=1` too), the reactions' counts and the unread count (not unblocking, not the blocks list), and from slice 5 the public profiles: following and unfollowing, what a person shows (`/v1/users/<name>/activity`), the suggestions, the page choice (`PUT /v1/me/visibility`) and the taste (`PUT /v1/me/taste`), and from W7
  * the messages: the chats, their messages and read marks, deleting a message, and the shared divans with their couplets and likes, and from W8 the games with friends
- * (making one, reading, joining (by its id, or by the code of its link), inviting people to it, a move, giving up, my list) and the challenges (making one; reading one and leaving a result need no session: they go with it when there is one, and a guest's result has the name), and from W9 the feedback: a report (with the session when there is one) and its two files, a screenshot and a recording, which go with the upload token and no session and are the only bodies that may be more than 1 MB. And the usage stats (`POST /v1/stats`), which go with no session at all. The sign-in routes are not here (`/auth/*` makes them). Every part of the path is checked on its own and the address is built from the checked parts, so
+ * (making one, reading, joining (by its id, or by the code of its link), inviting people to it, a move, giving up, my list) and the challenges (making one; reading one and leaving a result need no session: they go with it when there is one, and a guest's result has the name), and from W9 the feedback: a report (with the session when there is one) and its two files, a screenshot and a recording, which go with the upload token and no session and are the only bodies that may be more than 1 MB. The sign-in routes are not here (`/auth/*` makes them). Every part of the path is checked on its own and the address is built from the checked parts, so
  * nothing a visitor sends can make it point anywhere else on the server.
  */
 const rules: readonly Rule[] = [
@@ -170,8 +170,6 @@ const rules: readonly Rule[] = [
   { methods: ["GET"], path: challenge(["v1", "challenges"]), query: {}, auth: "optional" },
   { methods: ["POST"], path: challenge(["v1", "challenges"], "results"), query: {}, auth: "optional" },
   { methods: ["POST"], path: exact("v1", "feedback"), query: {}, auth: "optional" },
-  // The usage counter (`lib/stats`): never with the session, and nothing of the page's request goes on with it (see `bff.proxy`).
-  { methods: ["POST"], path: exact("v1", "stats"), query: {}, auth: false },
   { methods: ["PUT"], path: feedbackFile("screenshot"), query: {}, auth: false, upload: { types: ["image/jpeg", "image/png"], maxBytes: maxScreenshotBytes } },
   { methods: ["PUT"], path: feedbackFile("recording"), query: {}, auth: false, upload: { types: ["video/mp4", "video/webm"], maxBytes: maxRecordingBytes } },
 ];

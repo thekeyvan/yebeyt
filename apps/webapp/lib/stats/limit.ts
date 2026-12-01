@@ -1,7 +1,6 @@
 /**
- * How often one browser may post usage stats through the door: a fixed window kept in memory, keyed on the client's address as Railway gives it
- * (`x-real-ip`). The address is only a key here: it is never sent to the server, logged or kept past the window. The server sees the door's one address,
- * so this is what keeps one visitor's loop from using everyone's budget there.
+ * How often one browser may post usage stats to this door: a fixed window kept in memory, keyed on the client's address as Railway gives it
+ * (`x-real-ip`). The address is only a key here: it is never sent anywhere, logged or kept past the window.
  */
 export function createStatsLimit(limit = 30, windowMs = 60_000, now: () => number = Date.now) {
   const windows = new Map<string, { resetAt: number; count: number }>();

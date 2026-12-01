@@ -29,7 +29,6 @@ const schema = z.object({
   ADMIN_TOKEN: z.string().min(16, "must be at least 16 characters"),
   UMAMI_URL: z.string().optional(),
   UMAMI_IOS_WEBSITE_ID: z.string().optional(),
-  UMAMI_WEBAPP_WEBSITE_ID: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
 });
 
@@ -47,7 +46,6 @@ export type Config = {
   /** Where our Umami listens (Railway's private network) and the ids of the apps' websites in it (see routes/stats.ts); empty when not set, and then nothing is counted. */
   umamiUrl: string;
   umamiIosWebsiteId: string;
-  umamiWebappWebsiteId: string;
   port: number;
 };
 
@@ -76,7 +74,6 @@ export async function loadConfig(env: Record<string, string | undefined>): Promi
     adminToken: e.ADMIN_TOKEN,
     umamiUrl: (e.UMAMI_URL ?? "").trim().replace(/\/$/, ""),
     umamiIosWebsiteId: (e.UMAMI_IOS_WEBSITE_ID ?? "").trim(),
-    umamiWebappWebsiteId: (e.UMAMI_WEBAPP_WEBSITE_ID ?? "").trim(),
     port: e.PORT,
   };
 }

@@ -1,6 +1,6 @@
 import { GAME_KINDS, isStatsScreen, STATS_EVENTS } from "@yebeyt/stats";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBff, type Call } from "../lib/api/bff";
+import { createStatsDoor } from "../lib/stats/door";
 import { screenNames } from "../lib/feedback/screens";
 import { dayOf, enabledKey, flushMs, queueLimit, StatsQueue, visitorKey, type StatsEnvironment } from "../lib/stats/queue";
 import { screenSlugs, viewAt } from "../lib/stats/screens";
@@ -221,51 +221,78 @@ describe("the gate of the real counter", () => {
 });
 
 describe("the door", () => {
-  const stats = (headers: Record<string, string> = {}, init: RequestInit = {}) =>
+  const visitor = "3f1c2b4e-5a6d-4e8f-9a0b-1c2d3e4f5a6b";
+  const batch = { app: "web", version: "1.0", system: "0", device: "desktop", lang: "fa", visitor, items: [{ view: "games" }, { event: "game-finished", kind: "jigsaw" }] };
+  const post = (headers: Record<string, string> = {}, body: unknown = batch) =>
     new Request("https://app.yebeyt.com/api/v1/stats", {
       method: "POST",
       headers: { host: "app.yebeyt.com", "sec-fetch-site": "same-origin", "content-type": "application/json", ...headers },
-      body: JSON.stringify({ app: "web", items: [{ view: "home" }] }),
-      ...init,
+      body: typeof body === "string" ? body : JSON.stringify(body),
     });
+  /** A fake Umami that remembers what reaches it. */
+  function door(options: { url?: string; site?: string; limit?: number; down?: boolean } = {}) {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => {
+      if (options.down) throw new Error("down");
+      return new Response(null, { status: 200 });
+    });
+    const handle = createStatsDoor({ umamiUrl: () => options.url ?? "http://umami.test:8080", websiteId: () => options.site ?? "web-site", fetch: fetchMock as unknown as typeof fetch, ...(options.limit ? { limit: options.limit } : {}) });
+    return { handle, fetchMock };
+  }
 
-  it("passes it on with no session and nothing of the page's request but the content type", async () => {
-    const calls: Call[] = [];
-    const bff = createBff(async (call) => {
-      calls.push(call);
-      return new Response(null, { status: 204 });
-    });
-    const response = await bff.proxy(
-      stats({ cookie: "yb_access=a; yb_refresh=r", authorization: "Bearer x", "x-forwarded-for": "203.0.113.9", "user-agent": "Secret", "if-none-match": "tag", "x-beyt-play-stub": "1" }),
-      ["v1", "stats"],
+  it("hands the checked batch to Umami with only a content type and a made user agent, and no session or client header", async () => {
+    const { handle, fetchMock } = door();
+    const response = await handle(
+      post({ cookie: "yb_access=a; yb_refresh=r", authorization: "Bearer x", "x-forwarded-for": "203.0.113.9", "x-real-ip": "203.0.113.9", "user-agent": "Secret/1.0", referer: "https://app.yebeyt.com/u/sara", origin: "https://app.yebeyt.com" }),
     );
     expect(response.status).toBe(204);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual({ method: "POST", path: "/v1/stats", body: JSON.stringify({ app: "web", items: [{ view: "home" }] }) });
-    expect(calls[0]!.credential).toBeUndefined();
-    expect(calls[0]!.headers).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("http://umami.test:8080/api/batch");
+    expect(Object.keys(init!.headers as object).sort()).toEqual(["content-type", "user-agent"]);
+    expect((init!.headers as Record<string, string>)["user-agent"]).toContain("X11; Linux x86_64");
+    const base = { website: "web-site", hostname: "app.yebeyt.com", screen: "1440x900", language: "fa", id: visitor, tag: "1.0" };
+    expect(JSON.parse(String(init!.body))).toEqual([
+      { type: "event", payload: { ...base, url: "/games" } },
+      { type: "event", payload: { ...base, url: "/", name: "game-finished", data: { kind: "jigsaw" } } },
+    ]);
+    expect(String(init!.body)).not.toMatch(/203\.0\.113|Secret|sara/);
   });
 
-  it("is for POST from the page's own origin only", async () => {
-    const bff = createBff(async () => new Response(null, { status: 204 }));
-    expect((await bff.proxy(stats({ "sec-fetch-site": "cross-site" }), ["v1", "stats"])).status).toBe(403);
-    expect((await bff.proxy(new Request("https://app.yebeyt.com/api/v1/stats"), ["v1", "stats"])).status).toBe(404);
+  it("is 204 and sends nothing when Umami or the website id is not set, and 204 when Umami is down", async () => {
+    for (const options of [{ url: "" }, { site: "" }]) {
+      const { handle, fetchMock } = door(options);
+      expect((await handle(post())).status).toBe(204);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+    expect((await door({ down: true }).handle(post())).status).toBe(204);
   });
 
-  it("answers 429 without asking the server after 30 calls a minute from one browser, whatever others do, and starts afresh the next minute", async () => {
+  it("is for the page's own origin only", async () => {
+    const { handle, fetchMock } = door();
+    expect((await handle(post({ "sec-fetch-site": "cross-site" }))).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body that is not the web app's batch, with nothing sent", async () => {
+    const { handle, fetchMock } = door();
+    expect((await handle(post({}, { ...batch, app: "ios" }))).status).toBe(400);
+    expect((await handle(post({}, { ...batch, extra: 1 }))).status).toBe(400);
+    expect((await handle(post({}, { ...batch, items: [{ view: "/u/sara" }] }))).status).toBe(400);
+    expect((await handle(post({}, "not json"))).status).toBe(400);
+    expect((await handle(post({ "content-type": "text/plain" }))).status).toBe(415);
+    expect((await handle(post({}, { ...batch, items: [{ view: "home" }], pad: "x".repeat(17 * 1024) }))).status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 without asking Umami after 30 calls a minute from one browser, whatever others do, and starts afresh the next minute", async () => {
     vi.useFakeTimers();
     try {
-      const calls: Call[] = [];
-      const bff = createBff(async (call) => {
-        calls.push(call);
-        return new Response(null, { status: 204 });
-      });
-      const from = (address: string) => bff.proxy(stats({ "x-real-ip": address }), ["v1", "stats"]);
+      const { handle, fetchMock } = door();
+      const from = (address: string) => handle(post({ "x-real-ip": address }));
       for (let i = 0; i < 30; i++) expect((await from("198.51.100.1")).status).toBe(204);
       expect((await from("198.51.100.1")).status).toBe(429);
-      expect(calls).toHaveLength(30);
+      expect(fetchMock).toHaveBeenCalledTimes(30);
       expect((await from("198.51.100.2")).status).toBe(204);
-      expect(calls.every((call) => call.headers === undefined && !JSON.stringify(call).includes("198.51"))).toBe(true);
       vi.advanceTimersByTime(61_000);
       expect((await from("198.51.100.1")).status).toBe(204);
     } finally {

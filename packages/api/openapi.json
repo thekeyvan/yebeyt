@@ -3526,8 +3526,7 @@
           "app": {
             "type": "string",
             "enum": [
-              "ios",
-              "web"
+              "ios"
             ]
           },
           "version": {
@@ -9906,7 +9905,7 @@
           "stats"
         ],
         "summary": "Count which screens and events an app used, with no account, name or text",
-        "description": "Sent by the iPhone app and the web app, without signing in (an Authorization header and cookies are ignored). Screens are named from a fixed list or are a poem's path; events are a fixed list. The visitor is a random id the device makes anew every day and never links to an account. It is passed to our own Umami and stored nowhere here. Answers 204 even when Umami is not set up or does not answer.",
+        "description": "Sent by the iPhone app (`app` must be `ios`), without signing in (an Authorization header and cookies are ignored). Screens are named from a fixed list or are a poem's path; events are a fixed list. The visitor is a random id the device makes anew every day and never links to an account. It is passed to our own Umami and stored nowhere here. Answers 204 even when Umami is not set up or does not answer.",
         "requestBody": {
           "required": true,
           "content": {

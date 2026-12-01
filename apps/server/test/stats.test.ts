@@ -3,7 +3,6 @@ import { makeHarness, type Harness } from "./helpers.js";
 
 const VISITOR = "3f1c2b4e-5a6d-4e8f-9a0b-1c2d3e4f5a6b";
 const IOS_SITE = "6e4abef3-a889-48c2-b175-9fd0a420b3ef";
-const WEBAPP_SITE = "9208fe48-e1e0-4eea-9b99-53dd31feafed";
 const batch = (over: Record<string, unknown> = {}) => ({
   app: "ios",
   version: "2.0.1",
@@ -44,9 +43,15 @@ describe("POST /v1/stats", () => {
     for (const e of events) expect(Object.keys(e).every((k) => ["website", "hostname", "url", "screen", "language", "id", "tag", "name", "data"].includes(k))).toBe(true);
   });
 
-  it("uses the web app's website and a bucket for each device class", async () => {
-    await post(batch({ app: "web", device: "desktop", system: "0", items: [{ view: "home" }] }));
-    expect(sent().events[0]).toMatchObject({ website: WEBAPP_SITE, hostname: "app.yebeyt.com", screen: "1440x900" });
+  it("is for the iPhone app only: the web app's batch is refused with 400 and nothing is sent", async () => {
+    const res = await post(batch({ app: "web", device: "desktop", system: "0", items: [{ view: "home" }] }));
+    expect(res.status).toBe(400);
+    expect(h.fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("makes a bucket for each device class", async () => {
+    await post(batch({ device: "tablet" }));
+    expect(sent().events[0]).toMatchObject({ website: IOS_SITE, hostname: "ios.yebeyt.com", screen: "820x1180" });
   });
 
   it("sends Umami only a content type and a user agent made from the app, device and system, whatever the request carries", async () => {
@@ -101,15 +106,6 @@ describe("POST /v1/stats", () => {
     h.clock.time = new Date(h.clock.time.getTime() + 61_000);
     expect((await post(batch(), headers)).status).toBe(204);
     expect(h.logs.join("\n")).not.toContain("198.51.100");
-  });
-
-  it("gives the web app, which reaches the server from its door's one address, a far larger budget, and keeps the apps' budgets apart", async () => {
-    const headers = { "x-real-ip": "198.51.100.9" };
-    const web = batch({ app: "web", device: "desktop", system: "0", items: [{ view: "home" }] });
-    for (let i = 0; i < 61; i++) expect((await post(web, headers)).status).toBe(204);
-    expect((await post(batch(), headers)).status).toBe(204);
-    for (let i = 61; i < 3000; i++) expect((await post(web, headers)).status).toBe(204);
-    expect((await post(web, headers)).status).toBe(429);
   });
 
   describe("refuses", () => {

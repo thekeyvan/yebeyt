@@ -5,7 +5,6 @@ import { isSameOrigin } from "./csrf";
 import { secondsLeft } from "./jwt";
 import { upstreamRoute } from "./proxy";
 import { createRefresher } from "./refresh";
-import { createStatsLimit } from "./statsLimit";
 
 /** A call to the server: `credential` is the access token of a request that carries the session, or the refresh token of `/v1/auth/refresh` and `/v1/auth/logout`. `file` is the body of a feedback upload instead of a JSON one. */
 export type Call = { method: string; path: string; credential?: string; body?: string; file?: { type: string; bytes: Uint8Array }; headers?: Record<string, string> };
@@ -72,7 +71,6 @@ export function createBff(send: Upstream) {
     }
   };
   const isRevoked = (...tokens: (string | undefined)[]) => tokens.some((token) => token !== undefined && deleted.has(token));
-  const statsLimit = createStatsLimit();
   const refresh = createRefresher((token) => send({ method: "POST", path: "/v1/auth/refresh", credential: token, body: JSON.stringify({ refreshToken: token }) }));
 
   /** Runs `ask` with the access token; when the server refuses it, once more after a refresh (`renewFirst`: after a refresh at once). */
@@ -165,17 +163,14 @@ export function createBff(send: Upstream) {
       const route = upstreamRoute(request.method, segments, new URL(request.url).searchParams);
       if (!route) return new Response(null, { status: 404 });
       if (request.method !== "GET" && !isSameOrigin(request)) return new Response(null, { status: 403 });
-      // One browser may not use up the usage stats' budget at the server, which sees only this door's address: over its own, the answer is 429 and the server is not asked.
-      if (route.path === "/v1/stats" && !statsLimit.take(request.headers.get("x-real-ip")?.trim() || "unknown")) return new Response(null, { status: 429 });
       if (route.upload) return await upload(request, { path: route.path, upload: route.upload });
       const { text, refusal } = await body(request);
       if (refusal) return refusal;
       const call = { method: request.method, path: route.path, ...(text === undefined ? {} : { body: text }) };
       // What is asked with no session: the conditional request of a picture, and in a debug build the page's ask for the debug server (`lib/play/debug.ts`).
       const asGuest = async (): Promise<Response> => {
-        // The usage stats carry nothing of the page's request but the content type, which `upstream` sets.
         const match = request.headers.get("if-none-match");
-        const headers = route.path === "/v1/stats" ? {} : { ...(match ? { "if-none-match": match } : {}), ...(devPagesEnabled() && request.headers.get(playStubHeader) === "1" ? { [playStubHeader]: "1" } : {}) };
+        const headers = { ...(match ? { "if-none-match": match } : {}), ...(devPagesEnabled() && request.headers.get(playStubHeader) === "1" ? { [playStubHeader]: "1" } : {}) };
         try {
           return await answerOf(await send({ ...call, ...(Object.keys(headers).length > 0 ? { headers } : {}) }), [], false);
         } catch {

@@ -2,40 +2,51 @@ import { expect, test, type Page } from "@playwright/test";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 
 // The usage counter (lib/stats): in this build (the debug pages are on, the host is localhost) it counts nothing, unless a test turns it on with sessionStorage.beytStats.
-// The door's upstream is a fake server on port + 2 (playwright.config.ts) that remembers what reaches it.
+// The door hands the batch to our Umami (`UMAMI_URL`, playwright.config.ts): a fake one on port + 2 plays it and remembers what reaches it.
 const upstreamPort = Number(process.env.E2E_PORT) + 2;
+const only = "chromium-1280";
+/** The one run that owns the fake: another project, or a repeat of the same test in a parallel worker (`--repeat-each`), would collide on its port. */
+const owns = (info: { project: { name: string }; repeatEachIndex: number }): boolean => info.project.name === only && info.repeatEachIndex === 0;
 
 type Received = { method: string; url: string; headers: IncomingMessage["headers"]; body: string };
 const received: Received[] = [];
-let fake: Server;
+let fake: Server | undefined;
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeEach(({}, info) => {
-  test.skip(info.project.name !== "chromium-1280", "one project is enough: the fake server has one port");
+  test.skip(!owns(info), "one run is enough: the fake server has one port");
 });
 
-test.beforeAll(async () => {
-  fake = createServer((request, response) => {
+// The skip above does not stop a hook: the other projects' workers must not start the fake either, or they collide on its port.
+test.beforeAll(async ({}, info) => {
+  if (!owns(info)) return;
+  const server = createServer((request, response) => {
     const chunks: Buffer[] = [];
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
       received.push({ method: request.method ?? "", url: request.url ?? "", headers: request.headers, body: Buffer.concat(chunks).toString() });
       // Any other path breaks the connection, as with no upstream at all, so tests running beside this one see what they saw before.
-      if (request.url === "/v1/stats") response.writeHead(204).end();
+      if (request.url === "/api/batch") response.writeHead(200).end();
       else request.socket.destroy();
     });
   });
-  await new Promise<void>((resolve) => fake.listen(upstreamPort, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => server.listen(upstreamPort, "127.0.0.1", resolve));
+  fake = server;
 });
 
-test.afterAll(() => new Promise<void>((resolve) => (fake ? fake.close(() => resolve()) : resolve())));
+test.afterAll(({}, info) => {
+  if (!owns(info)) return;
+  return new Promise<void>((resolve) => (fake ? fake.close(() => resolve()) : resolve()));
+});
 
 test.beforeEach(() => void (received.length = 0));
 
 /** The page is hidden or left: the counter sends what waits. */
 const leave = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-const stats = () => received.filter((call) => call.url === "/v1/stats");
+const stats = () => received.filter((call) => call.url === "/api/batch");
+/** The Umami events of a call to the fake. */
+const eventsOf = (call: Received): { type: string; payload: Record<string, unknown> }[] => JSON.parse(call.body);
 
 test("in this build no page asks for /api/v1/stats", async ({ page }) => {
   const asked: string[] = [];
@@ -62,14 +73,18 @@ test("with the gate forced on, the door passes the trimmed body on with no cooki
   await expect.poll(() => stats().length).toBe(1);
   const [call] = stats();
   expect(call!.method).toBe("POST");
-  const body = JSON.parse(call!.body);
-  expect(Object.keys(body).sort()).toEqual(["app", "device", "items", "lang", "system", "version", "visitor"]);
-  expect(body).toMatchObject({ app: "web", device: "desktop", lang: "fa", items: [{ view: "games" }] });
-  expect(body.visitor).toMatch(/^[0-9a-f-]{36}$/);
+  const events = eventsOf(call!);
+  expect(events).toHaveLength(1);
+  const { payload } = events[0]!;
+  expect(events[0]!.type).toBe("event");
+  expect(payload).toMatchObject({ hostname: "app.yebeyt.com", url: "/games", language: "fa", screen: "1440x900", tag: "1.0", website: "9208fe48-e1e0-4eea-9b99-53dd31feafed" });
+  expect(Object.keys(payload).sort()).toEqual(["hostname", "id", "language", "screen", "tag", "url", "website"]);
+  expect(payload.id).toMatch(/^[0-9a-f-]{36}$/);
   for (const name of ["cookie", "authorization", "x-forwarded-for", "x-real-ip", "forwarded", "referer", "origin"]) expect(call!.headers, name).not.toHaveProperty(name);
   expect(call!.headers["content-type"]).toBe("application/json");
+  expect(call!.headers["user-agent"]).toContain("X11; Linux x86_64");
   // The visitor is kept in this browser for the day, and the page keeps nothing else.
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("stats.visitor")!).id)).toBe(body.visitor);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("stats.visitor")!).id)).toBe(payload.id);
 });
 
 test("a person's page and a challenge are counted by their plain names, never the name", async ({ page }) => {
@@ -81,9 +96,9 @@ test("a person's page and a challenge are counted by their plain names, never th
   // Each page load sends its own batch (the first when it was left, the second when the page is hidden: asked again until the page has counted itself).
   const views = async () => {
     await leave(page);
-    return stats().flatMap((call) => JSON.parse(call.body).items.map((item: { view: string }) => item.view));
+    return stats().flatMap((call) => eventsOf(call).map((event) => event.payload.url));
   };
-  await expect.poll(views).toEqual(expect.arrayContaining(["person", "challenge"]));
+  await expect.poll(views).toEqual(expect.arrayContaining(["/person", "/challenge"]));
   expect(stats().map((call) => call.body).join()).not.toMatch(/sara|7KQ2/);
 });
 
