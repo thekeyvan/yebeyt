@@ -38,7 +38,7 @@ export default defineRailway(() => {
 
   const web = service("web", {
     source: { repo: "thekeyvan/yebeyt", branch: "main" },
-    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/web/Dockerfile", watchPatterns: ["apps/web/**", "packages/tokens/**", "packages/avatar/**", "assets/fonts/**", "tools/ganjoor/intros.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json"] },
+    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/web/Dockerfile", watchPatterns: ["apps/web/**", "packages/tokens/**", "packages/avatar/**", "assets/fonts/**", "apps/ios/Yebeyt/Resources/Data/**", "tools/ganjoor/intros.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json"] },
     healthcheckPath: "/",
     healthcheckTimeout: 60,
     replicas: { "europe-west4-drams3a": 1 },
