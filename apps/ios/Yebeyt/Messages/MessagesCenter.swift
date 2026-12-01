@@ -211,6 +211,13 @@ final class MessagesCenter {
         }
     }
 
+    /// A link took the phone to another account: what was in memory is the old one's and its socket (if it was ever open, or was
+    /// closed with 4403 for having no username) is replaced by a new one that asks for a fresh token and reads the lists again.
+    func accountSwitched(active: Bool) {
+        reset()
+        setActive(active)
+    }
+
     /// Signed out: nothing of the account stays in memory.
     func reset() {
         live?.stop()

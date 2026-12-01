@@ -119,7 +119,9 @@ struct YebeytApp: App {
         _avatar = State(initialValue: AvatarStore(session: accounts.session))
         _privacy = State(initialValue: PrivacyStore(session: accounts.session))
         _divanSync = State(initialValue: DivanSync(marks: marks, session: accounts.session))
-        _reactionsSync = State(initialValue: ReactionsSync(marks: marks, session: accounts.session))
+        let reactions = ReactionsSync(marks: marks, session: accounts.session)
+        _reactionsSync = State(initialValue: reactions)
+        accounts.account.onSwitched = { old, new in reactions.transfer(from: old, to: new) }
         let scores = ScoreSync(session: accounts.session)
         let myStats = MyStats(local: stats, session: accounts.session)
         scores.didSend = { Task { await myStats.refresh() } }

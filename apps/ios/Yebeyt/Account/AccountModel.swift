@@ -43,6 +43,10 @@ final class AccountModel {
     /// The name the provider shared (Apple's full name, Google's profile name); only fills the name field.
     private(set) var providerName: String?
     private(set) var isSigningIn = false
+    /// Counts the links that took the phone to another account; the root view runs its sign-in work again for each.
+    private(set) var signInGeneration = 0
+    /// Told `(old id, new id)` when a link switches accounts, so what is kept for the old one (the likes not sent yet) goes to the new.
+    @ObservationIgnored var onSwitched: (@MainActor (String, String) -> Void)?
     @ObservationIgnored private let credentials: CredentialSource
     @ObservationIgnored private let stats: GameStats
     /// What was picked in onboarding: sent once an account exists, to suggest people with the same taste.
@@ -165,10 +169,17 @@ final class AccountModel {
             let api = session.api
             let answer = try await session.authorized { try await api.linkIdentity(result.credential, token: $0) }
             if let switched = answer.newSession {
+                let old = session.user?.id
                 session.apply(switched)
                 self.provider = provider
                 providerName = nil
+                if let old {
+                    stats.transfer(from: old, to: switched.user.id)  // the server merged the old account into this one
+                    onSwitched?(old, switched.user.id)
+                }
                 if stats.claim(for: switched.user.id) { await carryOverProgress() }
+                await sendTaste()
+                signInGeneration += 1
                 return .switched
             }
             session.update(user: answer.user)

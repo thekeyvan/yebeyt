@@ -49,8 +49,10 @@ struct DestinationView: View {
             InviteScreen()
         case .settings:
             SettingsScreen()
+        #if DEBUG
         case .linkedAccounts:
             SettingsScreen(scrollsToLinked: true)
+        #endif
         case .badges:
             BadgesScreen()
         case .licenses:

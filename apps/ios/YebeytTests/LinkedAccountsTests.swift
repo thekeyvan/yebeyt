@@ -21,6 +21,7 @@ struct LinkedAccountsTests {
         var account: AccountModel
         var session: Session
         var stub: StubServer
+        var stats: GameStats
         var keychain: KeychainStore
     }
 
@@ -45,8 +46,9 @@ struct LinkedAccountsTests {
             }
         }
         let session = Session(api: stub.api, store: keychain)
-        let account = AccountModel(session: session, stats: GameStats(defaults: GameFixtures.defaults()), credentials: credentials)
-        return Fixture(account: account, session: session, stub: stub, keychain: keychain)
+        let stats = GameStats(defaults: GameFixtures.defaults())
+        let account = AccountModel(session: session, stats: stats, credentials: credentials)
+        return Fixture(account: account, session: session, stub: stub, stats: stats, keychain: keychain)
     }
 
     @Test func rowsShowTheAddressAndHideApplesRelay() async {
@@ -128,7 +130,7 @@ struct LinkedAccountsTests {
         _ = await f.linked.link(.google, account: f.account)
         #expect(f.linked.conflict == .init(provider: .google, username: nil))
         let message = LinkConflictCopy.message(provider: .google, username: nil)
-        #expect(message.contains("یه حساب دیگه"))
+        #expect(message.contains("به یه حساب دیگه وصله"))
         #expect(!message.contains("@"))
     }
 
@@ -140,6 +142,58 @@ struct LinkedAccountsTests {
         #expect(outcome == .switched)
         #expect(f.session.user?.username == "sara.ghazal")
         #expect(f.keychain.read() == "r-other")
+    }
+
+    private func userJSON(id: String, username: String) -> String {
+        StubJSON.user(username: username).replacingOccurrences(of: "00000000-0000-0000-0000-000000000009", with: id)
+    }
+
+    private func switchedFixture() -> Fixture {
+        let other = userJSON(id: "new-id", username: "sara.ghazal")
+        let f = fixture(link: .json(200, #"{"linked":true,"switched":true,"accessToken":"a-other","refreshToken":"r-other","user":\#(other)}"#))
+        f.session.apply(APISession(accessToken: "a0", refreshToken: "r0", user: APIUser(id: "old-id", username: nil, displayName: nil, usernameChangedAt: nil, createdAt: "2026-11-23T08:00:00.000Z", providers: [.apple])))
+        return f
+    }
+
+    @Test func aSwitchHandsTheGamePointsAndTheLocalDataToTheNewAccountAndRunsTheSignInWorkAgain() async {
+        let f = switchedFixture()
+        defer { f.keychain.delete() }
+        f.stats.claim(for: "old-id")
+        var moved: [String] = []
+        f.account.onSwitched = { from, to in moved = [from, to] }
+        let before = f.account.signInGeneration
+        #expect(await f.account.link(.google) == .switched)
+        #expect(f.stats.owner == "new-id")
+        #expect(moved == ["old-id", "new-id"])
+        #expect(f.account.signInGeneration == before + 1)
+    }
+
+    @Test func aPlainLinkDoesNotRunTheSignInWorkAgain() async {
+        let f = fixture()
+        defer { f.keychain.delete() }
+        let before = f.account.signInGeneration
+        #expect(await f.account.link(.google) == .linked)
+        #expect(f.account.signInGeneration == before)
+    }
+
+    @Test func aProviderTokenTheServerRefusesMakesOnePostAndKeepsTheSession() async {
+        let f = fixture(link: .json(401, #"{"error":"invalid_token"}"#))
+        defer { f.keychain.delete() }
+        f.session.apply(APISession(accessToken: "a0", refreshToken: "r0", user: APIUser(id: "old-id", username: "niloofar", displayName: nil, usernameChangedAt: nil, createdAt: "2026-11-23T08:00:00.000Z", providers: [.apple])))
+        let outcome = await f.account.link(.google)
+        #expect(outcome == .failed(APIError.server(status: 401, code: .invalidToken, allowedAt: nil).persianMessage))
+        #expect(f.stub.requests(to: "/v1/me/identities").filter { $0.method == "POST" }.count == 1)
+        #expect(f.stub.requests(to: "/v1/auth/refresh").isEmpty)
+        #expect(f.session.isSignedIn)
+    }
+
+    @Test func aFailedReloadKeepsTheLastList() async {
+        let f = fixture(items: [appleRelay, googleMail])
+        defer { f.keychain.delete() }
+        await f.linked.load(session: f.session)
+        f.stub.respond { _ in .offline }
+        await f.linked.load(session: f.session)
+        #expect(f.linked.rows.allSatisfy { $0.isLinked })
     }
 
     @Test func aSwitchedLinkInTheSectionReloadsTheRows() async {
@@ -187,6 +241,13 @@ struct LinkedAccountsTests {
         } catch {
             #expect(error as? APIError == .identityInUse(username: "sara.ghazal"))
         }
+    }
+
+    @Test func theOnboardingLineNamesTheOtherProviderAndHidesWhenBothAreLinkedOrUnknown() {
+        #expect(UsernameStep.otherProvider(of: .apple, linked: [.apple]) == .google)
+        #expect(UsernameStep.otherProvider(of: .google, linked: [.google]) == .apple)
+        #expect(UsernameStep.otherProvider(of: .apple, linked: [.apple, .google]) == nil)
+        #expect(UsernameStep.otherProvider(of: nil, linked: [.apple]) == nil)
     }
 
     @Test func linkingFromTheUsernameStepSkipsToTheFriendsStep() {

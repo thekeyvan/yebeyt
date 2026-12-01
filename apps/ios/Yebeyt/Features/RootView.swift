@@ -5,6 +5,7 @@ struct RootView: View {
     @Bindable var model: AppModel
     @Environment(GameStats.self) private var stats
     @Environment(Session.self) private var session
+    @Environment(AccountModel.self) private var account
     @Environment(DivanSync.self) private var divanSync
     @Environment(ReactionsSync.self) private var reactionsSync
     @Environment(ScoreSync.self) private var scoreSync
@@ -68,7 +69,7 @@ struct RootView: View {
         }
         // The divan, the likes and reposts, unsent privacy changes and unsent scores sync when the app starts signed in and right
         // after a sign-in; the avatar is matched with the server's once the user is known.
-        .task(id: session.isSignedIn) {
+        .task(id: SignInKey(isSignedIn: session.isSignedIn, generation: account.signInGeneration)) {
             await divanSync.syncNow()
             await reactionsSync.syncNow()
             await privacy.flush()
@@ -82,6 +83,11 @@ struct RootView: View {
             let active = session.isSignedIn && session.user?.username != nil && scenePhase != .background
             messages.setActive(active)
             if active { await messages.refreshUnread() }
+        }
+        // A link that switched accounts: the old account's chats and games go, and the live socket opens again for the new one.
+        .onChange(of: account.signInGeneration) {
+            friendGames.reset()
+            messages.accountSwitched(active: session.user?.username != nil && scenePhase != .background)
         }
         .onChange(of: session.isSignedIn) { _, signedIn in
             if !signedIn {
@@ -142,4 +148,10 @@ struct RootView: View {
         )
         .motionTransition { Motion.menu($0, anchor: HoldMenu.origin) }
     }
+}
+
+/// What the sign-in work of the root view runs again for: signing in or out, and a link that switched accounts.
+private struct SignInKey: Equatable {
+    var isSignedIn: Bool
+    var generation: Int
 }

@@ -56,7 +56,7 @@ final class Session {
         var token = try await currentAccessToken()
         do {
             return try await operation(token)
-        } catch let error as APIError where error.isUnauthorized {
+        } catch let error as APIError where error.isUnauthorized && error.code == .unauthorized {
             if let current = accessToken, current != token {
                 token = current  // another call has refreshed meanwhile
             } else {

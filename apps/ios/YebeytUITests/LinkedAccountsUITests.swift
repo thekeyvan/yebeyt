@@ -77,6 +77,25 @@ final class LinkedAccountsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["usernameDone"].exists, "the username step is skipped")
     }
 
+    @MainActor func testLinkingOnTheUsernameStepWithoutASwitchSaysItIsLinked() {
+        let app = launch(["-beytOnboarding", "username"])
+        app.buttons["linkExisting"].tap()
+        XCTAssertTrue(app.staticTexts["linkExistingDone"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["linkExisting"].exists)
+        XCTAssertTrue(app.buttons["usernameDone"].exists, "the username step stays")
+    }
+
+    @MainActor func testASignInOfAnotherAccountOnTheUsernameStepOpensTheSheet() {
+        let app = launch(["-beytOnboarding", "username", "-beytLinkConflict", "1"])
+        app.buttons["linkExisting"].tap()
+        let message = app.staticTexts["linkConflictMessage"]
+        XCTAssertTrue(message.waitForExistence(timeout: 10))
+        XCTAssertTrue(message.label.contains("sara.ghazal"))
+        save(app, "onboarding-conflict")
+        app.buttons["linkConflictOk"].tap()
+        XCTAssertTrue(app.buttons["linkExisting"].waitForExistence(timeout: 5))
+    }
+
     /// Kept in the test result as an attachment, to be taken out for the screenshots.
     @MainActor private func save(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

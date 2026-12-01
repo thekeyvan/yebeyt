@@ -46,7 +46,8 @@ final class LinkedAccounts {
 
     func load(session: Session) async {
         let api = session.api
-        items = try? await session.authorized { try await api.identities(token: $0) }
+        // A reload that fails keeps the list on screen.
+        if let fresh = try? await session.authorized({ try await api.identities(token: $0) }) { items = fresh }
     }
 
     /// Returns the line to show when it failed; nil when it worked, was closed or opened the conflict sheet.
@@ -93,6 +94,6 @@ enum LinkConflictCopy {
     static func message(provider: AuthProvider, username: String?) -> String {
         let name = LinkedAccounts.name(provider)
         let whose = username.map { "حساب \u{2066}@\($0)\u{2069}" } ?? "یه حساب دیگه"
-        return "ورودِ \(name) از قبل مال \(whose) شده. اگه می‌خوای اینجا وصلش کنی، اول با اون حساب وارد شو، توی تنظیمات پاکش کن و بعد از همین‌جا دوباره وصل کن."
+        return "ورود \(name) الان به \(whose) وصله. اگه می‌خوای اینجا وصلش کنی، اول با اون حساب وارد شو، توی تنظیماتش اون حساب رو پاک کن، بعد از همین‌جا دوباره وصل کن."
     }
 }

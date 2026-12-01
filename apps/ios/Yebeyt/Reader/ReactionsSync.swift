@@ -86,6 +86,22 @@ final class ReactionsSync {
         await running?.value
     }
 
+    /// The account was merged into another: what is unsent and what was kept for it is the other's now, and the next sync reads the server again.
+    func transfer(from old: String, to new: String) {
+        if owner == old {
+            owner = new
+            defaults.set(new, forKey: Self.ownerKey)
+        }
+        unsent = unsent.map { change in
+            var change = change
+            if change.userId == old { change.userId = new }
+            return change
+        }
+        save()
+        pulledFor = nil
+        defaults.removeObject(forKey: Self.pulledKey)
+    }
+
     /// Forgets what is unsent (the account is gone from this phone).
     func clear() {
         unsent = []

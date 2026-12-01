@@ -51,6 +51,13 @@ final class GameStats {
         return owner == userID
     }
 
+    /// The account these points were carried to was merged into another (a link that switched accounts): they are the other's now.
+    func transfer(from old: String, to new: String) {
+        guard owner == old else { return }
+        owner = new
+        defaults.set(new, forKey: Self.ownerKey)
+    }
+
     /// The account leaves the phone (signing out, deleting it): the points so far stay its own and are not offered to the
     /// next account, and its streak and best scores go (they would be carried to the next account as its own); what is
     /// earned from now on is a guest's again and the next account may claim it. The day records of the puzzle stay.

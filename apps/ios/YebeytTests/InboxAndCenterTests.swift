@@ -222,6 +222,19 @@ struct InboxAndCenterTests {
         #expect(sockets.sockets[0].closedByClient)
     }
 
+    @Test func aSwitchedAccountGetsANewSocketThatReadsTheListsAgain() async {
+        let sockets = FakeLiveSockets()
+        let (center, stub) = center({ request in request.path == "/v1/me/unread" ? .json(200, #"{"total":3,"friendRequests":0}"#) : .json(200, Self.first) }, sockets: sockets)
+        center.setActive(true)
+        #expect(await eventually { sockets.sockets.count == 1 })
+        center.accountSwitched(active: true)
+        #expect(sockets.sockets[0].closedByClient)
+        #expect(await eventually { sockets.sockets.count == 2 })
+        sockets.sockets[1].readyFrame()
+        #expect(await eventually { center.unread == 3 })  // the new account's, read on connect
+        #expect(!stub.requests(to: "/v1/me/unread").isEmpty)
+    }
+
     @Test func aConnectReadsOnlyWhatIsOnScreen() async {
         let sockets = FakeLiveSockets()
         let (center, stub) = center({ request in

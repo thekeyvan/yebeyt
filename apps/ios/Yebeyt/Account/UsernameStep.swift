@@ -11,6 +11,7 @@ struct UsernameStep: View {
     @State private var linking = false
     @State private var linkLine: String?
     @State private var linkDone = false
+    @State private var conflict: LinkedAccounts.Conflict?
     @State private var availability: UsernameAvailability
     @State private var suggestions: [String] = []
     @State private var saving = false
@@ -48,7 +49,7 @@ struct UsernameStep: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("دوستات با این پیدات می‌کنن و توی لینک‌هات میاد.").font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4)
                 }
-                if onSwitched != nil, !linkDone { linkOffer }
+                if onSwitched != nil { linkOffer }
                 nameField
                 usernameField
                 suggestionChips
@@ -63,6 +64,9 @@ struct UsernameStep: View {
         .safeAreaInset(edge: .bottom, spacing: 8) { saveButton }
         .dottedPaper()
         .task { await loadSuggestions() }
+        .sheet(item: $conflict) { conflict in
+            LinkConflictSheet(conflict: conflict) { self.conflict = nil }
+        }
     }
 
     // MARK: Pieces
@@ -85,38 +89,52 @@ struct UsernameStep: View {
         .accessibilityIdentifier("providerChip")
     }
 
-    /// «قبلاً با گوگل حساب ساختی؟ وصلش کن»: names the provider the person did not just use.
-    private var otherProvider: AuthProvider { provider == .apple ? .google : .apple }
+    /// «قبلاً با گوگل حساب ساختی؟ وصلش کن»: names the provider the person did not just use; nil (no line) when both are linked
+    /// already or the provider is not known.
+    static func otherProvider(of provider: AuthProvider?, linked: [AuthProvider]) -> AuthProvider? {
+        guard let provider else { return nil }
+        let other: AuthProvider = provider == .apple ? .google : .apple
+        return linked.contains(other) ? nil : other
+    }
 
-    private var linkOffer: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button { link() } label: {
-                Text("قبلاً با \(LinkedAccounts.name(otherProvider)) حساب ساختی؟ وصلش کن")
-                    .font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(linking || account.isSigningIn)
-            .accessibilityIdentifier("linkExisting")
-            if let linkLine {
-                Text(linkLine).font(.ui(12, weight: .medium)).foregroundStyle(Tokens.Colors.fire)
-                    .accessibilityIdentifier("linkExistingError")
+    private var otherProvider: AuthProvider? {
+        Self.otherProvider(of: provider, linked: account.session.user?.providers ?? [])
+    }
+
+    @ViewBuilder private var linkOffer: some View {
+        if linkDone {
+            Text("وصل شد").font(.ui(13, weight: .bold)).foregroundStyle(Color(hex: 0x3E9A1E))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("linkExistingDone")
+        } else if let other = otherProvider {
+            VStack(alignment: .leading, spacing: 4) {
+                Button { link(other) } label: {
+                    Text("قبلاً با \(LinkedAccounts.name(other)) حساب ساختی؟ وصلش کن")
+                        .font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(linking || account.isSigningIn)
+                .accessibilityIdentifier("linkExisting")
+                if let linkLine {
+                    Text(linkLine).font(.ui(12, weight: .medium)).foregroundStyle(Tokens.Colors.fire)
+                        .accessibilityIdentifier("linkExistingError")
+                }
             }
         }
     }
 
-    private func link() {
+    private func link(_ other: AuthProvider) {
         linking = true
         linkLine = nil
-        let other = otherProvider
         Task {
             switch await account.link(other) {
             case .switched: onSwitched?()
             case .linked: linkDone = true
             case .canceled: break
-            case .inUse: linkLine = APIError.identityInUse(username: nil).persianMessage
+            case .inUse(let provider, let username): conflict = LinkedAccounts.Conflict(provider: provider, username: username)
             case .failed(let message): linkLine = message
             }
             linking = false

@@ -51,6 +51,25 @@ struct ReactionsSyncTests {
         return Fixture(env: env, server: server, marks: marks, sync: ReactionsSync(marks: marks, session: env.session, defaults: env.defaults))
     }
 
+    @Test func aSwitchToAnotherAccountKeepsWhatWasUnsentAndSendsItToTheNewOne() async {
+        let f = fixture()
+        defer { f.env.cleanUp() }
+        func user(_ id: String) -> APIUser {
+            APIUser(id: id, username: "x", displayName: nil, usernameChangedAt: nil, createdAt: "2026-11-23T08:00:00.000Z", providers: [.google])
+        }
+        f.env.session.apply(APISession(accessToken: "a0", refreshToken: "r0", user: user("old-id")))
+        f.env.respond { $0.method == "PUT" ? .json(503, #"{"error":"unavailable"}"#) : .json(200, #"{"items":[],"nextCursor":null}"#) }
+        f.marks.toggle(.liked, poemPath: "/hafez/ghazal/sh3", couplet: 0)
+        await f.sync.flush()
+        #expect(f.sync.hasUnsent)  // the server was down
+        f.env.session.apply(APISession(accessToken: "a-new", refreshToken: "r-new", user: user("new-id")))
+        f.sync.transfer(from: "old-id", to: "new-id")
+        f.env.respond { _ in .json(200, #"{"likes":1,"reposts":0,"likedByMe":true,"repostedByMe":false}"#) }
+        await f.sync.flush()
+        #expect(!f.sync.hasUnsent)
+        #expect(f.env.stub.requests(to: "/v1/reactions/like").last?.authorization == "Bearer a-new")
+    }
+
     @Test func aLikeIsSentWithItsKeyPercentEncoded() async throws {
         let f = fixture()
         defer { f.env.cleanUp() }
