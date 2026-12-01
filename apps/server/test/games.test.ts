@@ -206,7 +206,7 @@ describe("POST /v1/games/{id}/invite", () => {
     const res = await json<{ invited: string[]; skipped: unknown[] }>(await post(ali, `/v1/games/${game.id}/invite`, { invite: ["sara", "reza"] }));
     expect(res).toEqual({ invited: ["sara"], skipped: [{ username: "reza", reason: "friends_only" }] });
     expect(await chatOf(sara)).toMatchObject([{ kind: "fal", payload: { event: "fal_invite", gameId: game.id, code: game.code } }]);
-    expect((await get(reza, "/v1/conversations").then((r) => json<{ items: unknown[] }>(r))).items).toEqual([]);
+    expect((await json<{ items: unknown[] }>(await get(reza, "/v1/conversations"))).items).toEqual([]);
   });
 
   it("is for the players only: 404 for anyone else, 401 with no session", async () => {

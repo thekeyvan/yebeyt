@@ -5178,7 +5178,7 @@ export interface components {
         };
         Error: {
             /** @enum {string} */
-            error: "invalid_request" | "bad_timestamp" | "points_too_high" | "username_required" | "messages_closed" | "conflict" | "already_uploaded" | "divan_full" | "invalid_token" | "unauthorized" | "forbidden" | "not_found" | "private" | "rate_limited" | "username_taken" | "username_reserved" | "username_too_short" | "username_too_long" | "username_bad_chars" | "username_change_too_soon" | "apple_revoke_failed" | "payload_too_large" | "unsupported_media_type" | "busy" | "upload_timeout" | "internal_error" | "unavailable" | "bad_couplet" | "wrong_letter" | "already_played" | "not_your_turn" | "turn_over" | "game_full" | "game_not_active" | "not_friends";
+            error: "invalid_request" | "bad_timestamp" | "points_too_high" | "username_required" | "messages_closed" | "conflict" | "already_uploaded" | "divan_full" | "invalid_token" | "unauthorized" | "forbidden" | "not_found" | "private" | "rate_limited" | "username_taken" | "username_reserved" | "username_too_short" | "username_too_long" | "username_bad_chars" | "username_change_too_soon" | "apple_revoke_failed" | "payload_too_large" | "unsupported_media_type" | "busy" | "upload_timeout" | "internal_error" | "unavailable" | "bad_couplet" | "wrong_letter" | "already_played" | "not_your_turn" | "turn_over" | "game_full" | "game_not_active" | "game_not_waiting" | "not_friends";
             /**
              * Format: date-time
              * @description With username_change_too_soon: when the next change is allowed.

@@ -35,6 +35,7 @@ export const ERROR_CODES = [
   "turn_over",
   "game_full",
   "game_not_active",
+  "game_not_waiting",
   "not_friends",
 ] as const;
 

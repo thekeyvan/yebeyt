@@ -48,6 +48,7 @@ describe("OpenAPI document", () => {
       "/v1/games",
       "/v1/games/by-code/{code}/join",
       "/v1/games/{id}",
+      "/v1/games/{id}/invite",
       "/v1/games/{id}/join",
       "/v1/games/{id}/moves",
       "/v1/games/{id}/resign",
