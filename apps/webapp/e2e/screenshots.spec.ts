@@ -455,7 +455,7 @@ test.describe("the empty states, round C", () => {
   test("EmptyPeopleNone", async ({ page }) => {
     await board(page, "EmptyPeopleNone");
     await openSignedIn(page, "/people?q=nilou_r");
-    await expect(page.getByRole("heading", { name: "کسی با @nilou_r نیست" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "کسی با \u2066@nilou_r\u2069 نیست" })).toBeVisible();
     await expect(page.getByRole("link", { name: "لینک دعوت رو بفرست" })).toBeVisible();
     await keep(page, "EmptyPeopleNone");
     await page.getByRole("link", { name: "لینک دعوت رو بفرست" }).click();
