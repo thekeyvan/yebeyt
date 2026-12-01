@@ -42,7 +42,7 @@ final class GameInviteModel {
         defer { sending.remove(username) }
         do {
             let result = try await games.invite(gameID, usernames: [username])
-            return result.skipped.first { $0.username == username }.map { PlayCopy.skipped($0) ?? PlayCopy.inviteNotSent }
+            return result.skipped.first { $0.username == username && $0.reason != "already_invited" }.map { PlayCopy.skipped($0) ?? PlayCopy.inviteNotSent }
         } catch let error as APIError {
             return PlayCopy.gameError(error)
         } catch {

@@ -165,7 +165,7 @@ export class FriendGames extends Store<number> {
   /** Sends the card of a game that waits to more people. Throws what the server said. */
   async invite(id: string, usernames: readonly string[]): Promise<GameInvited> {
     const result = await this.options.api.inviteToGame(id, usernames);
-    this.invitedByGame.set(id, new Set([...this.invitedTo(id), ...result.invited]));
+    this.invitedByGame.set(id, new Set([...this.invitedTo(id), ...result.invited, ...result.skipped.filter((one) => one.reason === "already_invited").map((one) => one.username)]));
     return result;
   }
 

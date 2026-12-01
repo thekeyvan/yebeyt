@@ -83,6 +83,16 @@ struct GameInviteTests {
         #expect(stub.requests(to: "/v1/games/made/invite").count == 1)
     }
 
+    @Test func aPersonWhoAlreadyHasTheCardCountsAsInvited() async {
+        let (games, _, session) = rig { request in
+            request.path == "/v1/me/friends" ? .json(200, people(["kian_k"])) : .json(200, #"{"invited":[],"skipped":[{"username":"kian_k","reason":"already_invited"}]}"#)
+        }
+        let model = GameInviteModel(gameID: "made", games: games, session: session)
+        await model.load()
+        #expect(await model.invite("kian_k") == nil)  // no line: it is «دعوت شد», as for a fresh invite
+        #expect(model.state("kian_k") == .invited)
+    }
+
     @Test func aSkippedOrFailedInviteGivesALineAndCanBePressedAgain() async {
         let answers = Recorded<Int>()
         let (games, _, session) = rig { request in

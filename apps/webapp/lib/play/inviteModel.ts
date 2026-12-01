@@ -55,7 +55,7 @@ export class GameInviteModel extends Store<number> {
     this.changed();
     try {
       const { skipped } = await this.games.invite(this.gameId, [username]);
-      const skip = skipped.find((one) => one.username === username);
+      const skip = skipped.find((one) => one.username === username && one.reason !== "already_invited"); // «already_invited» counts as invited
       return skip && (playCopy.skipped(skip) ?? "دعوت نرسید");
     } catch (error) {
       return playCopy.gameError(error);

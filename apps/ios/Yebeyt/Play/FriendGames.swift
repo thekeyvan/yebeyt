@@ -114,7 +114,8 @@ final class FriendGames {
     /// Sends the card of a game that waits to more people. Throws what the server said.
     func invite(_ id: String, usernames: [String]) async throws -> GameInvited {
         let result = try await session.authorized { try await self.session.api.inviteToGame(id: id, usernames: usernames, token: $0) }
-        invitedByGame[id, default: []].formUnion(result.invited)
+        // Somebody who already has the card (`already_invited`) counts as invited: the row says «دعوت شد».
+        invitedByGame[id, default: []].formUnion(result.invited + result.skipped.filter { $0.reason == "already_invited" }.map(\.username))
         return result
     }
 

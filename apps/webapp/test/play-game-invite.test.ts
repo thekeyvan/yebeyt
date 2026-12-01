@@ -93,6 +93,14 @@ describe("the invite block of the waiting screen", () => {
     expect(model.state("mahsa.m")).toBe("idle");
   });
 
+  it("counts somebody who already has the card as invited, with no line", async () => {
+    const { games } = rig((request) => (request.path === "/v1/me/friends" ? ok({ items: [face("kian_k")], nextCursor: null }) : ok({ invited: [], skipped: [{ username: "kian_k", reason: "already_invited" }] })));
+    const model = new GameInviteModel("made", games, { friends: async () => ({ items: [face("kian_k")], nextCursor: null }) } as never);
+    await model.load();
+    expect(await model.invite("kian_k")).toBeUndefined();
+    expect(model.state("kian_k")).toBe("invited");
+  });
+
   it("gives the line when the server skipped them or was not reached, and lets the press try again", async () => {
     let answer: () => Promise<{ invited: string[]; skipped: { username: string; reason: "friends_only" }[] }> = async () => ({ invited: [], skipped: [{ username: "kian_k", reason: "friends_only" }] });
     const model = new GameInviteModel("made", { invitedTo: () => new Set<string>(), invite: () => answer() } as never, friends);
