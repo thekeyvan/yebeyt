@@ -3,12 +3,12 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { metadata } from "../app/(fa)/games/page";
-import { DailyCard } from "../components/games/DailyCard";
 import { GameGrid } from "../components/games/GameGrid";
 import { GamesPage } from "../components/games/GamesPage";
 import { GAMES_DESCRIPTION, GAMES_TITLE, gamesFaq } from "../lib/games/copy";
 import { pickPuzzle } from "../lib/games/dailyPuzzle";
-import { todayPuzzle } from "../lib/games/today";
+import { wordsOf } from "../lib/games/letters";
+import { DAILY_TRIES, todayPuzzle } from "../lib/games/today";
 import { readData } from "../lib/data";
 import { GAMES, webApp } from "../lib/home/games";
 import type { DeckCouplet } from "../lib/home/types";
@@ -17,6 +17,8 @@ import { tehranDayNumber } from "../lib/tehran";
 import { pickPuzzle as appPickPuzzle } from "../../webapp/lib/games/dailyPuzzle";
 import { GameDeck, parseDeck } from "../../webapp/lib/games/couplet";
 import { TehranDay } from "../../webapp/lib/games/tehranDay";
+import { DailyGame } from "../../webapp/lib/games/dailyGame";
+import { playableKinds } from "../../webapp/lib/games/kinds";
 
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
 const deck = readData<DeckCouplet[]>("games.json");
@@ -54,6 +56,10 @@ describe("the daily puzzle picker", () => {
     }
   });
 
+  it("gives as many tries as the web app's game", () => {
+    expect(DAILY_TRIES).toBe(DailyGame.maxTries);
+  });
+
   it("gives no puzzle for an empty deck", () => {
     expect(pickPuzzle(5, [])).toBeUndefined();
   });
@@ -73,33 +79,37 @@ describe("the daily puzzle picker", () => {
 });
 
 describe("the page never holds the answer", () => {
-  it("has the slots of the hidden word and not the word, for 300 days", () => {
-    for (let day = 20_300; day < 20_600; day++) {
-      const date = new Date((day * 86_400 - 12_600 + 43_200) * 1000); // noon in Tehran
+  const today = tehranDayNumber(new Date());
+  const textOf = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const noonOf = (day: number) => new Date((day * 86_400 - 12_600 + 43_200) * 1000);
+
+  it("shows slots for the hidden word, never the word, the whole hemistich or the other one, for the days around today", () => {
+    expect(today).toBeGreaterThan(20_700); // the range below must cover the real day
+    for (let day = today - 60; day <= today + 10; day++) {
       const puzzle = pickPuzzle(day, deck)!;
-      const shown = todayPuzzle(date)!;
-      const slots = shown.pieces.filter((piece) => "slots" in piece);
-      expect(slots).toHaveLength(1);
-      expect("slots" in shown.pieces[puzzle.wordIndex]!).toBe(true);
-      const visible = shown.pieces.flatMap((piece) => ("text" in piece ? [piece.text] : []));
-      if (visible.some((text) => text.includes(puzzle.word))) continue; // the word is also written elsewhere in the same hemistich
-      const markup = html(<DailyCard puzzle={shown} />).match(/<p class="s-daily-poem">.*?<\/p>/)![0] + JSON.stringify(shown.pieces); // the rest of the card is fixed copy (the chip says «امروز»), which may use the same common word
-      expect(markup, `day ${day}`).not.toContain(puzzle.word);
+      const markup = html(<GamesPage storeId="" date={noonOf(day)} />);
+      const poem = markup.match(/<p class="s-daily-poem">(.*?)<\/p>/)![1]!;
+      const words = [...poem.matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
+      expect(words, `day ${day}`).not.toContain(puzzle.word);
+      expect(poem.match(/<i><\/i>/g), `day ${day}`).toHaveLength(puzzle.letterCount);
+      const whole = [textOf(markup), ...jsonLd(markup).map((data) => JSON.stringify(data))];
+      for (const hemistich of [puzzle.couplet.m1, puzzle.couplet.m2]) {
+        for (const text of whole) expect(text, `day ${day}`).not.toContain(hemistich.replace(/\s+/g, " ").trim());
+      }
     }
   });
 
-  it("keeps it out of the whole page and its JSON-LD", () => {
-    const date = new Date("2026-12-01T09:00:00Z");
-    const answer = pickPuzzle(tehranDayNumber(date), deck)!.word;
-    const markup = html(<GamesPage storeId="" date={date} />);
-    expect(markup.includes(answer) && !deck.some((c) => c.m1.includes(answer))).toBe(false);
-    for (const data of jsonLd(markup)) expect(JSON.stringify(data)).not.toContain(answer);
+  it("is today's puzzle, the one the web app picks for today", () => {
+    const shown = todayPuzzle(new Date())!;
+    const theirs = appPickPuzzle(new TehranDay(today), parseDeck(deck, () => ""))!;
+    expect(shown.pieces.findIndex((piece) => "slots" in piece)).toBe(theirs.wordIndex);
+    expect(shown.pieces).toHaveLength(wordsOf(theirs.inSecondHemistich ? theirs.couplet.m2 : theirs.couplet.m1).length);
   });
 });
 
 describe("the nine games", () => {
   const webappGames = join(__dirname, "../../webapp/app/(shell)/games");
-  const routed = new Set(["poet", "misra", "book", "match", "listen"]); // pages of `games/[kind]`
+  const routed = new Set<string>(playableKinds); // the pages of `games/[kind]` (the daily and the jigsaw have their own folders)
 
   it("are nine, all pages under app.yebeyt.com/games/", () => {
     expect(GAMES).toHaveLength(9);
@@ -118,6 +128,7 @@ describe("the nine games", () => {
     const markup = html(<GameGrid />);
     expect(markup.match(/<a /g)).toHaveLength(9);
     for (const { path } of GAMES) expect(markup).toContain(`href="https://app.yebeyt.com${path}"`);
+    expect(GAMES.filter((game) => game.friends).map((game) => game.key)).toEqual(["mosh", "duel"]);
     expect(markup.match(/روی وب، با حساب/g)).toHaveLength(2);
     expect(markup.match(/روی وب بازی کن/g)).toHaveLength(7);
   });
@@ -141,8 +152,8 @@ describe("the games page", () => {
 
   it("shows no store button without an App Store id and does not call the app one", () => {
     expect(markup).not.toContain("apps.apple.com");
-    expect(gamesFaq("", 495).map((item) => item.a).join(" ")).not.toContain("توی اپ");
-    expect(gamesFaq("6837700208", 495)[1]!.a).toContain("توی اپ");
+    expect(gamesFaq("").map((item) => item.a).join(" ")).not.toContain("توی اپ");
+    expect(gamesFaq("6837700208")[1]!.a).toContain("توی اپ");
     expect(html(<GamesPage storeId="6837700208" />)).toContain("apps.apple.com/app/id6837700208");
   });
 

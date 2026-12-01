@@ -27,7 +27,12 @@ test.describe("/games", () => {
     for (const [name, path] of ROUTES) {
       await expect(page.locator(".s-gcard", { has: page.getByRole("heading", { name, exact: true }) })).toHaveAttribute("href", `https://app.yebeyt.com${path}`);
     }
-    await expect(page.locator(".s-gcard", { hasText: "روی وب، با حساب" })).toHaveCount(2);
+    // Visible, not just present: a phone must still read that the two friends' games need an account.
+    const lines = page.locator(".s-gcard .s-game-play");
+    await expect(lines).toHaveCount(9);
+    for (const line of await lines.all()) await expect(line).toBeVisible();
+    await expect(lines.filter({ hasText: "روی وب، با حساب" })).toHaveCount(2);
+    await expect(lines.filter({ hasText: "روی وب بازی کن" })).toHaveCount(7);
   });
 
   test("today's puzzle button and the مشاعره button go to the web app", async ({ page }) => {

@@ -1,7 +1,6 @@
 import { APP_STORE_ID } from "../../lib/config";
 import { GAMES_LEAD, gamesFaq } from "../../lib/games/copy";
 import { todayPuzzle } from "../../lib/games/today";
-import { ghazalCount } from "../../lib/fal/entry";
 import { faqJsonLd } from "../../lib/home/jsonld";
 import { breadcrumbs } from "../../lib/poetry/jsonld";
 import type { Crumb } from "../../lib/poetry/pages";
@@ -19,7 +18,7 @@ const CRUMBS: Crumb[] = [{ name: "یه بیت", href: "/" }, { name: "بازی�
 /** /games (the SiteGames board): today's puzzle, the nine games, the مشاعره band and the questions. */
 export function GamesPage({ storeId = APP_STORE_ID, date }: { storeId?: string; date?: Date }) {
   const puzzle = todayPuzzle(date);
-  const faq = gamesFaq(storeId, ghazalCount());
+  const faq = gamesFaq(storeId);
   return (
     <Frame current="games" bottomBar>
       <JsonLd data={[breadcrumbs(CRUMBS, "/games"), faqJsonLd(faq)]} />

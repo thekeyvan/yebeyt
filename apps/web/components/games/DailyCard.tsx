@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { webApp } from "../../lib/home/games";
 import type { TodayPuzzle } from "../../lib/games/today";
 import { persianNumber } from "../../lib/persian";
@@ -14,17 +15,20 @@ export function DailyCard({ puzzle }: { puzzle: TodayPuzzle }) {
         <span className="s-daily-chip">{puzzle.chip}</span>
         <h2 id="daily-h">کلمه‌ی گمشده</h2>
         <p className="s-daily-poem">
-          {puzzle.pieces.map((piece, i) =>
-            "slots" in piece ? (
-              <span key={i} className="s-slots" role="img" aria-label={`جای یه کلمه‌ی ${persianNumber(piece.slots)} حرفی`}>
-                {Array.from({ length: piece.slots }, (_, n) => (
-                  <i key={n} />
-                ))}
-              </span>
-            ) : (
-              <span key={i}>{piece.text}</span>
-            ),
-          )}
+          {puzzle.pieces.map((piece, i) => (
+            <Fragment key={i}>
+              {i > 0 && " "}
+              {"slots" in piece ? (
+                <span className="s-slots" role="img" aria-label={`جای یه کلمه‌ی ${persianNumber(piece.slots)} حرفی`}>
+                  {Array.from({ length: piece.slots }, (_, n) => (
+                    <i key={n} />
+                  ))}
+                </span>
+              ) : (
+                <span>{piece.text}</span>
+              )}
+            </Fragment>
+          ))}
         </p>
         <div>
           <WebButton href={webApp("/games/daily")} tone="white">

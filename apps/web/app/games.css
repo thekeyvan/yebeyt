@@ -60,17 +60,15 @@
 
 .s-daily-poem {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
   font-family: var(--font-poem), serif;
   font-size: 28px;
   line-height: 1.9;
+  text-wrap: balance;
 }
 
 .s-slots {
-  display: flex;
+  display: inline-flex;
+  vertical-align: middle;
   gap: 8px;
 }
 
@@ -209,7 +207,6 @@
 
   .s-daily-poem {
     font-size: 21px;
-    gap: 8px;
   }
 
   .s-slots {
@@ -244,6 +241,11 @@
 
   .s-gcard h3 {
     font-size: 21px;
+  }
+
+  /* home.css hides the line on a phone; here it is the only place that says the two friends' games need an account. */
+  .s-gcard .s-game-text .s-game-play {
+    display: flex;
   }
 
   .s-mosh {

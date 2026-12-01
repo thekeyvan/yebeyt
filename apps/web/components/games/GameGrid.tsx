@@ -1,4 +1,3 @@
-import { FRIEND_GAMES } from "../../lib/games/copy";
 import { GAMES, webApp } from "../../lib/home/games";
 import { GameIcon } from "../site/GameIcon";
 import { GlobeIcon } from "../site/icons";
@@ -7,7 +6,7 @@ import { GlobeIcon } from "../site/icons";
 export function GameGrid() {
   return (
     <ul className="s-gamegrid">
-      {GAMES.map(({ key, name, line, path }) => (
+      {GAMES.map(({ key, name, line, path, friends }) => (
         <li key={key}>
           <a className="s-card s-gcard" href={webApp(path)}>
             <GameIcon game={key} />
@@ -16,7 +15,7 @@ export function GameGrid() {
               <span>{line}</span>
               <span className="s-game-play">
                 <GlobeIcon />
-                {FRIEND_GAMES.includes(key) ? "روی وب، با حساب" : "روی وب بازی کن"}
+                {friends ? "روی وب، با حساب" : "روی وب بازی کن"}
               </span>
             </span>
           </a>
