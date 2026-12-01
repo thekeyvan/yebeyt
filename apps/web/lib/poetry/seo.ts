@@ -1,6 +1,7 @@
 // Titles, descriptions and metadata of the poet, section and poem pages (the rules of the SiteSEO board).
 import type { Metadata } from "next";
 import { persianNumber } from "../persian";
+import { HOME_SHARE, pageShare, poetShare, withShare, type ShareImage } from "../share";
 import type { PoemView, PoetView, SectionView } from "./pages";
 import { cutWords, shortTitle, stripMarks } from "./text";
 
@@ -103,19 +104,21 @@ export const poetDescription = (view: PoetView): string => {
 
 const OPEN_GRAPH = { siteName: BRAND, locale: "fa_IR", type: "website" } as const;
 
-export function page(path: string, title: string, description: string, type: "website" | "article" = "website"): Metadata {
-  return { title: { absolute: title }, description, alternates: { canonical: path }, openGraph: { ...OPEN_GRAPH, type, title, description, url: path } };
+/** A page's metadata with its sharing picture (the home's when none is given) and, with an App Store id, the app banner. */
+export function page(path: string, title: string, description: string, type: "website" | "article" = "website", image: ShareImage = HOME_SHARE): Metadata {
+  return withShare({ title: { absolute: title }, description, alternates: { canonical: path }, openGraph: { ...OPEN_GRAPH, type, title, description, url: path } }, path, image);
 }
 
-export const poetMetadata = (view: PoetView): Metadata => page(`/${view.poet.slug}`, poetTitle(view), poetDescription(view));
-export const sectionMetadata = (view: SectionView): Metadata => page(view.path, sectionTitle(view), sectionDescription(view));
+export const poetMetadata = (view: PoetView): Metadata => page(`/${view.poet.slug}`, poetTitle(view), poetDescription(view), "website", poetShare(view.poet.slug, view.poet.nickname));
+export const sectionMetadata = (view: SectionView): Metadata => page(view.path, sectionTitle(view), sectionDescription(view), "website", pageShare(view.path, view.title));
 
 export function poemMetadata(view: PoemView): Metadata {
   const { poem, poet } = view;
   const first = poem.couplets[0] ?? { m1: "", m2: "" };
   const short = shortTitle(poem.title);
   const meaning = poem.couplets.some((c) => c.meaning);
-  return page(poem.path, poemTitle(short, poet.nickname, first.m1, { meaning }), poemDescription(short, poet.nickname, first, { meaning, recited: view.recited }), "article");
+  const title = poemTitle(short, poet.nickname, first.m1, { meaning });
+  return page(poem.path, title, poemDescription(short, poet.nickname, first, { meaning, recited: view.recited }), "article", pageShare(poem.path, `${short} ${poet.nickname}`));
 }
 
 export const NOT_FOUND_METADATA: Metadata = { title: { absolute: "این صفحه پیدا نشد · یه بیت" }, robots: { index: false } };

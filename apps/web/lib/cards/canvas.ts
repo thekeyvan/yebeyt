@@ -4,7 +4,7 @@ import { createCanvas, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
 import { join } from "node:path";
 import { NABAT_BOX, NABAT_CRYSTALS, NABAT_STICK } from "../fal/nabat";
 
-export const COLORS = { night: "#1C20B8", lapis: "#2F35F5", fire: "#FF4D24", amber: "#FFB703", magenta: "#FF3D8B", ink: "#14112B", tint: "#FFF6DC", muted: "#4A4660", white: "#FFFFFF" } as const;
+export const COLORS = { night: "#1C20B8", lapis: "#2F35F5", fire: "#FF4D24", amber: "#FFB703", magenta: "#FF3D8B", green: "#6CCB3A", ink: "#14112B", tint: "#FFF6DC", muted: "#4A4660", white: "#FFFFFF" } as const;
 export const FONTS = { title: "YbTitle", poem: "YbPoem", ui: "YbUi" } as const;
 
 let registered = false;

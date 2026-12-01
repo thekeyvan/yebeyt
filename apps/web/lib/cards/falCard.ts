@@ -1,21 +1,10 @@
 import { persianNumber } from "../persian";
 import type { FalEntry } from "../fal/entry";
 import { pictureCache } from "./cache";
-import { COLORS, drawLogo, drawNabat, FONTS, fitSize, newCard, night, panel, wrap, type Card } from "./canvas";
+import { COLORS, drawLogo, drawNabat, FONTS, newCard, night, panel, wrap } from "./canvas";
+import { drawCouplet } from "./couplet";
 
 const URL_TEXT = "yebeyt.com/fal";
-
-/** The two hemistichs of a couplet, centred at (`cx`, `cy`), the largest size that fits `maxWidth`. */
-function drawCouplet(card: Card, entry: Pick<FalEntry, "m1" | "m2">, cx: number, cy: number, maxWidth: number, maxSize: number, minSize: number): void {
-  const { ctx } = card;
-  const lines = entry.m2 ? [entry.m1, entry.m2] : [entry.m1];
-  const size = fitSize(ctx, FONTS.poem, lines, maxWidth, maxSize, minSize);
-  ctx.fillStyle = COLORS.ink;
-  ctx.font = `${size}px ${FONTS.poem}`;
-  ctx.textAlign = "center";
-  const gap = size * 1.75;
-  lines.forEach((line, i) => ctx.fillText(line, cx, cy - ((lines.length - 1) * gap) / 2 + i * gap + size * 0.3));
-}
 
 const cards = pictureCache();
 const stories = pictureCache();
