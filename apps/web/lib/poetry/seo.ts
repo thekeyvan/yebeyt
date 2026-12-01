@@ -121,7 +121,7 @@ export function poemMetadata(view: PoemView): Metadata {
   return page(poem.path, title, poemDescription(short, poet.nickname, first, { meaning, recited: view.recited }), "article", pageShare(poem.path, `${short} ${poet.nickname}`));
 }
 
-export const NOT_FOUND_METADATA: Metadata = { title: { absolute: "این صفحه پیدا نشد · یه بیت" }, robots: { index: false } };
+export const NOT_FOUND_METADATA: Metadata = { title: { absolute: "این صفحه پیدا نشد · یه بیت" } };
 export const POETS_TITLE = "شاعرهای فارسی: دیوان کامل با معنی · یه بیت";
 export const POETS_DESCRIPTION = "دیوان حافظ، سعدی، مولانا، فردوسی، خیام و ده‌ها شاعر دیگه با متن کامل، معنی بیت به بیت و خوانش؛ هر شاعر یه صفحه داره، هر شعر هم.";
 export const POETS_METADATA: Metadata = page("/poets", POETS_TITLE, POETS_DESCRIPTION);

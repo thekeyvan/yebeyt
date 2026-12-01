@@ -20,7 +20,7 @@ import {
   sectionDescription,
   sectionTitle,
 } from "../lib/poetry/seo";
-import { URLS_PER_FILE, sitemapIds, sitemapUrls } from "../lib/poetry/sitemap";
+import { URLS_PER_FILE, sitemapEntries, sitemapIds } from "../lib/poetry/sitemap";
 import { bundledPaths, loadCategory, loadPoem } from "../lib/poetry/source";
 import { cutWords, plainRhythm, shortTitle, stripMarks } from "../lib/poetry/text";
 
@@ -284,6 +284,8 @@ describe("reserved first segments", () => {
     for (const name of ["fal", "games", "poets", "c", "i", "g", "en", "privacy", "terms", "support", ".well-known", "api", "sitemap", "robots.txt"]) expect(RESERVED_SEGMENTS).toContain(name);
   });
 });
+
+const sitemapUrls = (id: number): string[] => sitemapEntries(id).map((entry) => entry.url);
 
 describe("the sitemaps", () => {
   it("splits the poems into files of at most 50,000 with stable ids", () => {

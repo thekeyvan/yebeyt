@@ -6,7 +6,7 @@ import "./globals.css";
 import "./site.css";
 import "./poetry.css";
 
-export const metadata: Metadata = { title: "این صفحه پیدا نشد · یه بیت", robots: { index: false } };
+export const metadata: Metadata = { title: "این صفحه پیدا نشد · یه بیت" };
 
 /**
  * The 404 of every address no page answers (an unknown poet, and what the proxy sends here: proxy.ts). There are two root layouts (Persian and

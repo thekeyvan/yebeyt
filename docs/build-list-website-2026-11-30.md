@@ -135,7 +135,7 @@ Build them in order. Each slice gets its own branch and follows the loop in `AGE
 
 ## For the owner
 
-- Verify yebeyt.com in Google Search Console and Bing Webmaster Tools (a DNS TXT record), then submit the sitemap.
+- Verify yebeyt.com in Google Search Console and Bing Webmaster Tools (a DNS TXT record), then submit the sitemap index `https://yebeyt.com/sitemap-index.xml` in both (it lists every sitemap file; `robots.txt` names it too).
 - **Open: measuring visits.** Should the site measure visits at all? If it does, use a tool without cookies that stores no IP (for example Plausible on Railway). It must match the privacy page.
 - **Open: poet introductions.** Who writes our short introductions? The design uses one for Hafez; the others fall back to Ganjoor's biography, with a link.
 - Set `APP_STORE_ID` when version 2 is live on the App Store.

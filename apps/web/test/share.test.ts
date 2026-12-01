@@ -12,12 +12,14 @@ import { metadata as games } from "../app/(fa)/games/page";
 import { metadata as fal } from "../app/(fa)/fal/page";
 import { metadata as poets } from "../app/(fa)/poets/page";
 import { metadata as privacy } from "../app/(fa)/privacy/page";
+import { FONTS, fitSize, newCard } from "../lib/cards/canvas";
 import { homeCardPng, gamesCardPng } from "../lib/cards/ogHome";
-import { poemCardPng, poetCardPng, sectionCardPng } from "../lib/cards/ogPoetry";
+import { NAME_WIDTH, poemCardPng, poetCardPng, sectionCardPng } from "../lib/cards/ogPoetry";
 import { getEntry, getPoet as poetView, type PoemView, type SectionView } from "../lib/poetry/pages";
 import { poemMetadata, poetMetadata, sectionMetadata } from "../lib/poetry/seo";
 import { readData } from "../lib/data";
 import type { BundledFile } from "../lib/poetry/models";
+import { CARDS_VERSION } from "../lib/cards/version";
 import { appBanner, withShare, SHARE_SIZE } from "../lib/share";
 
 const dims = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
@@ -41,8 +43,8 @@ describe("withShare", () => {
 
   it("gives the Open Graph and Twitter picture with absolute address, size and alt", () => {
     const meta = withShare(base, "/x", image, "");
-    expect(meta.openGraph).toMatchObject({ title: "T", images: [{ url: "https://yebeyt.com/og/home", width: 1200, height: 630, alt: "A", type: "image/png" }] });
-    expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: "T", description: "D", images: [{ url: "https://yebeyt.com/og/home", alt: "A" }] });
+    expect(meta.openGraph).toMatchObject({ title: "T", images: [{ url: `https://yebeyt.com/og/home?v=${CARDS_VERSION}`, width: 1200, height: 630, alt: "A", type: "image/png" }] });
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: "T", description: "D", images: [{ url: `https://yebeyt.com/og/home?v=${CARDS_VERSION}`, alt: "A" }] });
     expect(meta.other).toBeUndefined();
   });
 
@@ -52,11 +54,19 @@ describe("withShare", () => {
 });
 
 const expectShare = (meta: Metadata, path: string) => {
-  const url = `https://yebeyt.com${path}`;
+  const url = `https://yebeyt.com${path}?v=${CARDS_VERSION}`;
   expect(meta.openGraph?.images, path).toEqual([{ url, width: SHARE_SIZE.width, height: SHARE_SIZE.height, alt: expect.stringMatching(/\S/), type: "image/png" }]);
   expect((meta.twitter as { card?: string } | null)?.card).toBe("summary_large_image");
   expect((meta.twitter as { images?: unknown } | null)?.images).toEqual([{ url, alt: expect.stringMatching(/\S/) }]);
 };
+
+describe("the picture addresses", () => {
+  it("carry the cards' version, so a new design gets new addresses", () => {
+    expect(CARDS_VERSION).toMatch(/^\w+$/);
+    const url = (withShare({ openGraph: {} }, "/x", { path: "/og/home", alt: "A" }, "").openGraph?.images as { url: string }[])[0]!.url;
+    expect(url).toBe(`https://yebeyt.com/og/home?v=${CARDS_VERSION}`);
+  });
+});
 
 describe("every page's share tags", () => {
   it("are on the pages with a fixed card", () => {
@@ -98,6 +108,40 @@ describe("the pictures", () => {
     const view = (await getEntry(longest.path)) as PoemView;
     const png = await poemCardPng(view);
     expect(dims(png)).toEqual({ width: 1200, height: 630 });
+  });
+});
+
+describe("names and titles that must fit", () => {
+  const measure = (family: string, text: string, size: number, weight = "") => {
+    const { ctx } = newCard(10, 10);
+    ctx.font = `${weight} ${size}px ${family}`.trim();
+    return ctx.measureText(text).width;
+  };
+
+  it("every poet's name fits beside the circle at some size from 70 up, and so does the line under it", () => {
+    for (const poet of readData<{ poets: { slug: string; nickname: string }[] }>("poets.json").poets) {
+      const { ctx } = newCard(10, 10);
+      const name = fitSize(ctx, FONTS.title, [poet.nickname], NAME_WIDTH, 170, 70);
+      expect(name, poet.slug).toBeGreaterThanOrEqual(70);
+      expect(measure(FONTS.title, poet.nickname, name), poet.slug).toBeLessThanOrEqual(NAME_WIDTH);
+      const line = `دیوان ${poet.nickname} · یه بیت`;
+      const size = fitSize(ctx, FONTS.ui, [line], NAME_WIDTH, 38, 20, "500");
+      expect(measure(FONTS.ui, line, size, "500"), poet.slug).toBeLessThanOrEqual(NAME_WIDTH);
+    }
+  });
+
+  it("draws a poet that is not in the library, and the longest title of a white card", async () => {
+    const masood = poetView("masood")!;
+    expect(dims(await poetCardPng(masood))).toEqual({ width: 1200, height: 630 });
+    const view = (await getEntry("/hafez/ghazal/sh3")) as PoemView;
+    const title = Array.from({ length: 30 }, () => "قصیده شمارهٔ").join(" ");
+    const png = await poemCardPng({ ...view, poem: { ...view.poem, path: "/hafez/longtitle", title } });
+    expect(dims(png)).toEqual({ width: 1200, height: 630 });
+    if (process.env.OG_SAMPLE_DIR) {
+      writeFileSync(`${process.env.OG_SAMPLE_DIR}/og-poet-masood.png`, await poetCardPng(masood));
+      writeFileSync(`${process.env.OG_SAMPLE_DIR}/og-poet-parvin.png`, await poetCardPng(poetView("parvin")!));
+      writeFileSync(`${process.env.OG_SAMPLE_DIR}/og-page-longtitle.png`, png);
+    }
   });
 });
 

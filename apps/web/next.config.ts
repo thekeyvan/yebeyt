@@ -34,6 +34,8 @@ const config: NextConfig = {
   outputFileTracingIncludes: { "/": ["./data/*.json"], "/**": ["./data/*.json", "./data/fonts/*.ttf"] },
   // The share cards are drawn by @napi-rs/canvas, a native module: Next leaves it out of the bundle and the standalone output carries its binary.
   serverExternalPackages: ["@napi-rs/canvas"],
+  // The build checks the app only: test/ and e2e/ import files of other apps (apps/webapp) that the Docker image does not have. `pnpm typecheck` checks everything.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   poweredByHeader: false,
   // The face is drawn by a TypeScript package of the workspace, which Next compiles with the app.
   transpilePackages: ["@yebeyt/avatar"],

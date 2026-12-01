@@ -33,9 +33,6 @@ function poems(): string[] {
 /** The ids of the sitemap files: 0, then one for every 50,000 poems. */
 export const sitemapIds = (): number[] => Array.from({ length: 1 + Math.ceil(poems().length / URLS_PER_FILE) }, (_, id) => id);
 
-/** The absolute addresses of file `id`. */
-export const sitemapUrls = (id: number): string[] => sitemapEntries(id).map((entry) => entry.url);
-
 /** The pages that exist in both languages: the Persian address and its English twin. */
 const TWINS: Record<string, [string, string]> = Object.fromEntries(
   [["/", "/en"], ["/privacy", "/en/privacy"], ["/terms", "/en/terms"], ["/support", "/en/support"]].flatMap(([fa, en]) => [[fa!, [fa!, en!]], [en!, [fa!, en!]]]),

@@ -1,5 +1,6 @@
 // What every page says to a link preview and to Safari's app banner: one picture per page, drawn by lib/cards and served under /og/.
 import type { Metadata } from "next";
+import { CARDS_VERSION } from "./cards/version";
 import { APP_STORE_ID, SITE_URL } from "./config";
 
 /** The size of every sharing picture. */
@@ -22,7 +23,7 @@ export function appBanner(path: string, appStoreId: string = APP_STORE_ID): stri
 
 /** The metadata with the picture in Open Graph and Twitter tags (absolute address, size, alt) and, when there is an id, the app banner. */
 export function withShare(meta: Metadata, path: string, image: ShareImage, appStoreId: string = APP_STORE_ID): Metadata {
-  const url = `${SITE_URL}${image.path}`;
+  const url = `${SITE_URL}${image.path}?v=${CARDS_VERSION}`;
   const { title, description } = meta.openGraph ?? {};
   const banner = appBanner(path, appStoreId);
   return {

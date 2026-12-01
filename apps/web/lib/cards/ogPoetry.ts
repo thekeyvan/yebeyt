@@ -6,8 +6,12 @@ import { POET_PICTURES } from "../home/poets";
 import type { PoemView, PoetView, SectionView } from "../poetry/pages";
 import { shortTitle } from "../poetry/text";
 import { pictureCache } from "./cache";
-import { COLORS, drawLogo, drawNabat, FONTS, fitSize, newCard, night, panel } from "./canvas";
+import { COLORS, drawLogo, drawNabat, FONTS, fitSize, newCard, night, panel, wrap } from "./canvas";
 import { drawCouplet } from "./couplet";
+
+/** The room beside the poet's circle, and what the header of the white card may take (it stops short of the candy stick). */
+export const NAME_WIDTH = 620;
+export const HEADER_WIDTH = 880;
 
 const pictures = pictureCache(256);
 
@@ -59,7 +63,7 @@ async function drawPoet({ poet, lib, color }: PoetView): Promise<Buffer> {
 
   ctx.fillStyle = COLORS.white;
   ctx.textAlign = "right";
-  ctx.font = `170px ${FONTS.title}`;
+  ctx.font = `${fitSize(ctx, FONTS.title, [poet.nickname], NAME_WIDTH, 170, 70)}px ${FONTS.title}`;
   ctx.fillText(poet.nickname, 1100, 300);
   if (lib?.tag) {
     ctx.fillStyle = COLORS.amber;
@@ -67,8 +71,9 @@ async function drawPoet({ poet, lib, color }: PoetView): Promise<Buffer> {
     ctx.fillText(lib.tag, 1100, 375);
   }
   ctx.fillStyle = "rgba(255,255,255,0.88)";
-  ctx.font = `500 38px ${FONTS.ui}`;
-  ctx.fillText(`دیوان ${poet.nickname} · یه بیت`, 1100, 460);
+  const line = `دیوان ${poet.nickname} · یه بیت`;
+  ctx.font = `500 ${fitSize(ctx, FONTS.ui, [line], NAME_WIDTH, 38, 20, "500")}px ${FONTS.ui}`;
+  ctx.fillText(line, 1100, 460);
   drawLogo(ctx, 1100, 570, 56);
   return card.png();
 }
@@ -83,7 +88,10 @@ function whiteCard(header: string) {
   ctx.fillStyle = COLORS.lapis;
   ctx.textAlign = "right";
   ctx.font = `800 30px ${FONTS.ui}`;
-  ctx.fillText(header, 1100, 130);
+  // Shrinks to 22px at the most; a title still too wide then ends with «…» at a word.
+  const size = Math.max(fitSize(ctx, FONTS.ui, [header], HEADER_WIDTH, 30, 22, "800"), 22);
+  const font = `800 ${size}px ${FONTS.ui}`;
+  ctx.fillText(wrap(ctx, font, header, HEADER_WIDTH, 1)[0]!, 1100, 130);
   ctx.fillStyle = COLORS.white;
   ctx.textAlign = "left";
   ctx.direction = "ltr";

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const ORIGIN = "https://yebeyt.com";
-const PAGES = ["/", "/en", "/en/privacy", "/hafez", "/hafez/ghazal", "/hafez/ghazal/sh3", "/khayyam/robaee/sh1", "/games", "/fal", "/poets", "/privacy"];
+const PAGES = ["/", "/en", "/en/privacy", "/hafez", "/masood", "/masood/divan-masood/ghasidemk/sh1", "/hafez/ghazal", "/hafez/ghazal/sh3", "/khayyam/robaee/sh1", "/games", "/fal", "/poets", "/privacy"];
 
 test.describe("sharing pictures", () => {
   for (const path of PAGES) {
@@ -9,7 +9,7 @@ test.describe("sharing pictures", () => {
       await page.goto(path);
       const content = (selector: string) => page.locator(selector).getAttribute("content");
       const image = (await content('meta[property="og:image"]'))!;
-      expect(image).toMatch(new RegExp(`^${ORIGIN}/og/[\\w/-]+$`));
+      expect(image).toMatch(new RegExp(`^${ORIGIN}/og/[\\w/-]+\\?v=\\w+$`));
       expect(await content('meta[property="og:image:width"]')).toBe("1200");
       expect(await content('meta[property="og:image:height"]')).toBe("630");
       expect(await content('meta[property="og:image:alt"]')).toMatch(/\S/);
@@ -70,9 +70,11 @@ test.describe("robots, sitemaps and universal links", () => {
   });
 
   test("the link pages and the 404 are not indexed", async ({ page }) => {
-    for (const path of ["/c/7KQ2", "/i/sara", "/g/AB12", "/hafez/nowhere"]) {
+    // The two kinds of 404 (the global one, and a missing poem of a book that is not bundled) each carry exactly one noindex tag.
+    for (const path of ["/c/7KQ2", "/i/sara", "/g/AB12", "/hafez/nowhere", "/saadi/divan/ghazals/nowhere"]) {
       await page.goto(path);
-      await expect(page.locator('meta[name="robots"]').first(), path).toHaveAttribute("content", /noindex/);
+      await expect(page.locator('meta[name="robots"]'), path).toHaveCount(1);
+      await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", /noindex/);
     }
   });
 });
