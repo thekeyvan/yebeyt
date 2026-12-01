@@ -21,6 +21,7 @@ import { friendRoutes } from "./routes/friends.js";
 import { gameRoutes } from "./routes/games.js";
 import { healthRoutes } from "./routes/health.js";
 import { leaderboardRoutes } from "./routes/leaderboards.js";
+import { identityRoutes } from "./routes/identities.js";
 import { meRoutes } from "./routes/me.js";
 import { messageRoutes } from "./routes/messages.js";
 import { peopleRoutes } from "./routes/people.js";
@@ -85,6 +86,7 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   app.route("/", healthRoutes(deps));
   app.route("/", authRoutes(deps));
   app.route("/", meRoutes(deps));
+  app.route("/", identityRoutes(deps));
   app.route("/", progressRoutes(deps));
   app.route("/", divanRoutes(deps));
   app.route("/", feedRoutes(deps));

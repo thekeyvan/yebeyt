@@ -86,9 +86,10 @@ async function hasRows(tx: Db, userId: string): Promise<boolean> {
 /**
  * Moves everything of `fromId` into `toId` and deletes `fromId`, when `fromId` is still empty and `toId` has a username.
  * Runs in one transaction. Returns the user the identity belongs to afterwards (`toId` when merged, else where it is).
+ * `emptyTarget` lets `toId` have no username either (a person linking a sign-in whose account is as empty as theirs).
  * The empty user is locked first, so two sign-ins of its identities take turns: the second finds it gone.
  */
-export async function mergeEmptyAccount(db: Db, identityId: string, fromId: string, toId: string): Promise<string> {
+export async function mergeEmptyAccount(db: Db, identityId: string, fromId: string, toId: string, opts: { emptyTarget?: boolean } = {}): Promise<string> {
   return db.transaction(async (tx) => {
     const [from] = await tx.select({ username: users.username, displayName: users.displayName, avatar: users.avatar }).from(users).where(eq(users.id, fromId)).for("update");
     if (!from) {
@@ -99,7 +100,7 @@ export async function mergeEmptyAccount(db: Db, identityId: string, fromId: stri
     if (current && current.userId !== fromId) return current.userId;
     // A share lock: a deletion of the target waits for this merge, and merges into one target do not wait for each other.
     const [to] = await tx.select({ username: users.username, displayName: users.displayName, avatar: users.avatar }).from(users).where(eq(users.id, toId)).for("share");
-    if (from.username !== null || !to?.username || (await hasRows(tx, fromId))) return fromId;
+    if (from.username !== null || !to || (!to.username && !opts.emptyTarget) || (await hasRows(tx, fromId))) return fromId;
     // One account never gets two sign-in methods of the same provider (a recycled address is not the same person).
     const providers = async (id: string) => (await tx.select({ p: identities.provider }).from(identities).where(eq(identities.userId, id))).map((r) => r.p);
     const theirs = new Set(await providers(toId));

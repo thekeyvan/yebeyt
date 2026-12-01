@@ -37,6 +37,9 @@ export const ERROR_CODES = [
   "game_not_active",
   "game_not_waiting",
   "not_friends",
+  "identity_in_use",
+  "provider_taken",
+  "last_identity",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -45,6 +48,7 @@ export const errorSchema = z
   .object({
     error: z.enum(ERROR_CODES),
     allowedAt: z.iso.datetime().optional().openapi({ description: "With username_change_too_soon: when the next change is allowed." }),
+    username: z.string().nullable().optional().openapi({ description: "With identity_in_use: the username of the account that sign-in belongs to (null when that account has none yet)." }),
   })
   .openapi("Error");
 
@@ -53,7 +57,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: 400 | 401 | 403 | 404 | 408 | 409 | 413 | 415 | 429 | 500 | 502 | 503,
     readonly code: ErrorCode,
-    readonly extra: { allowedAt?: string } = {},
+    readonly extra: { allowedAt?: string; username?: string | null } = {},
   ) {
     super(code);
   }

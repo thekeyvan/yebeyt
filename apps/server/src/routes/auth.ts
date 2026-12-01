@@ -3,7 +3,7 @@ import { exchangeAppleCode } from "../auth/apple.js";
 import { verifyAppleIdentityToken, verifyGoogleIdToken, type VerifiedIdentity } from "../auth/providers.js";
 import { issueSession, logoutSession, rotateSession } from "../auth/sessions.js";
 import type { Deps } from "../deps.js";
-import { errorResponse } from "../errors.js";
+import { ApiError, errorResponse } from "../errors.js";
 import { newRouter } from "../router.js";
 import { refreshBodySchema, sessionSchema } from "../schemas.js";
 import { getUserView, upsertUser, type Provider } from "../users.js";
@@ -14,7 +14,7 @@ const sessionResponses = {
   401: errorResponse("The token is invalid, expired or not for this app."),
 };
 
-const appleBody = z
+export const appleBody = z
   .object({
     identityToken: z.string().min(1).max(8192),
     authorizationCode: z.string().min(1).max(2048).optional(),
@@ -31,7 +31,15 @@ const appleBody = z
   })
   .openapi("AppleSignInRequest");
 
-const googleBody = z.object({ idToken: z.string().min(1).max(8192) }).openapi("GoogleSignInRequest");
+export const googleBody = z.object({ idToken: z.string().min(1).max(8192) }).openapi("GoogleSignInRequest");
+
+/** Verifies an Apple request body as sign-in does: the redirect URI, the identity token, then the code exchange (the sealed refresh token, kept for revoking). */
+export async function verifyAppleBody(deps: Deps, body: z.infer<typeof appleBody>): Promise<{ identity: VerifiedIdentity; sealed: string | null }> {
+  if (body.redirectUri !== undefined && !deps.config.appleRedirectUris.includes(body.redirectUri)) throw new ApiError(400, "invalid_request");
+  const identity = await verifyAppleIdentityToken(body.identityToken, body.nonce, deps);
+  const sealed = body.authorizationCode ? await exchangeAppleCode(deps, body.authorizationCode, identity.audience, body.redirectUri) : null;
+  return { identity, sealed };
+}
 
 export function authRoutes(deps: Deps) {
   const app = newRouter();
@@ -53,9 +61,7 @@ export function authRoutes(deps: Deps) {
     }),
     async (c) => {
       const body = c.req.valid("json");
-      if (body.redirectUri !== undefined && !deps.config.appleRedirectUris.includes(body.redirectUri)) return c.json({ error: "invalid_request" as const }, 400);
-      const identity = await verifyAppleIdentityToken(body.identityToken, body.nonce, deps);
-      const sealed = body.authorizationCode ? await exchangeAppleCode(deps, body.authorizationCode, identity.audience, body.redirectUri) : null;
+      const { identity, sealed } = await verifyAppleBody(deps, body);
       return c.json(await startSession("apple", identity, sealed), 200);
     },
   );

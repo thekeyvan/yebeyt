@@ -231,13 +231,23 @@
               "game_full",
               "game_not_active",
               "game_not_waiting",
-              "not_friends"
+              "not_friends",
+              "identity_in_use",
+              "provider_taken",
+              "last_identity"
             ]
           },
           "allowedAt": {
             "type": "string",
             "format": "date-time",
             "description": "With username_change_too_soon: when the next change is allowed."
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "With identity_in_use: the username of the account that sign-in belongs to (null when that account has none yet)."
           }
         },
         "required": [
@@ -401,6 +411,130 @@
           "moods"
         ],
         "additionalProperties": false
+      },
+      "Identities": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identity"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Identity": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "apple",
+              "google"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The verified email of this sign-in, for display only; null when the provider gave none."
+          },
+          "relay": {
+            "type": "boolean",
+            "description": "An Apple private relay address (show «مخفی»)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "provider",
+          "email",
+          "relay",
+          "createdAt"
+        ]
+      },
+      "LinkIdentityResponse": {
+        "type": "object",
+        "properties": {
+          "linked": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "switched": {
+            "type": "boolean",
+            "description": "True when my account was empty and moved into the account that owns this sign-in: `accessToken`, `refreshToken` and `user` are then that account's, and my old session has ended."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Only with `switched`."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Only with `switched`."
+          }
+        },
+        "required": [
+          "linked",
+          "switched",
+          "user"
+        ]
+      },
+      "LinkIdentityRequest": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppleSignInRequest"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "apple"
+                    ]
+                  }
+                },
+                "required": [
+                  "provider"
+                ]
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "google"
+                    ]
+                  }
+                },
+                "required": [
+                  "provider"
+                ]
+              }
+            ]
+          }
+        ]
       },
       "Progress": {
         "type": "object",
@@ -4270,6 +4404,199 @@
           },
           "401": {
             "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/identities": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "The sign-in methods linked to my account",
+        "description": "Never the provider's account id and never a token. The email is for display only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Identities"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Link an Apple or Google sign-in to my account",
+        "description": "The body is a sign-in as `/v1/auth/apple` or `/v1/auth/google` takes it, plus `provider`; it is verified the same way (10 link and unlink calls an hour per user). A sign-in nobody has used joins my account. One that is already mine changes nothing. One that belongs to an account with no username yet moves that account into mine. When my account has no username and theirs has one, mine moves into theirs: `switched` is true and the answer holds a new session for that account (mine has ended). Two accounts that both have usernames are never merged: 409 `identity_in_use` with the other username. I already have a sign-in of that provider with another id: 409 `provider_taken`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIdentityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Linked (or already linked, or switched).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkIdentityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the provider's token is invalid, expired or not for this app.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "identity_in_use (with `username`: the account this sign-in belongs to; null when it has none) or provider_taken.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/identities/{provider}": {
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Unlink a sign-in method",
+        "description": "Not the last one (409 `last_identity`). An Apple sign-in is revoked at Apple first, as account deletion does; if Apple cannot be reached nothing is removed (502 `apple_revoke_failed`) and the call can be repeated.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apple",
+                "google"
+              ]
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked."
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: that provider is not linked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "last_identity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Apple could not be reached; nothing was removed.",
             "content": {
               "application/json": {
                 "schema": {

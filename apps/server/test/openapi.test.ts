@@ -63,6 +63,8 @@ describe("OpenAPI document", () => {
       "/v1/me/friend-requests",
       "/v1/me/friends",
       "/v1/me/games",
+      "/v1/me/identities",
+      "/v1/me/identities/{provider}",
       "/v1/me/news",
       "/v1/me/privacy",
       "/v1/me/profile",
