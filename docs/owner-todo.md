@@ -26,6 +26,7 @@ All of iOS is on the web now (27 Nov). Sign-in is on: the Apple Services ID `com
 These can't be tested in the simulator here (build from Xcode onto the phone):
 
 - A recitation plays and the reader follows it (Hafez, any ghazal, ▶).
+- Universal Links (the app now has `applinks:yebeyt.com`; Associated Domains was switched on for `com.yebeyt.app` on 24 Nov, and if a build says the profile lacks it, turn it on again for the App ID in the developer portal): make a مشاعره in the lobby, send its `yebeyt.com/g/<code>` link to another phone in Messages and tap it: the app opens and joins the game (with no account, the gate comes first). `yebeyt.com/c/<code>` opens the challenge. The site's `/.well-known/apple-app-site-association` must be served after the deploy.
 - «ادامه با اپل» signs in, and then the username step. (Google ✅ 24 Nov: sign in, save a couplet, sign out and in again, the couplet is still there.)
 - Poet pictures appear on Explore (Hafez, Saadi, …) after a moment online.
 - Feedback: shake the phone on any screen and the sheet opens; the «بازخورد» row in settings opens it too. Send a bug with a screenshot and a screen recording («دوباره انجامش بده، ما فیلم می‌گیریم»): iOS asks once to allow recording, then the red «در حال ضبط · تموم» pill shows. The simulator gives ReplayKit no frames, so recording can only be tested on a real phone. The report should appear in `GET /v1/admin/feedback` with the screenshot and the recording.
