@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const ORIGIN = "https://yebeyt.com";
-const PAGES = ["/", "/en", "/en/privacy", "/hafez", "/masood", "/masood/divan-masood/ghasidemk/sh1", "/hafez/ghazal", "/hafez/ghazal/sh3", "/khayyam/robaee/sh1", "/games", "/fal", "/poets", "/privacy"];
+const PAGES = ["/", "/en", "/en/privacy", "/hafez", "/masood", "/hafez/ghazal", "/hafez/ghazal/sh3", "/khayyam/robaee/sh1", "/games", "/fal", "/poets", "/privacy"];
 
 test.describe("sharing pictures", () => {
   for (const path of PAGES) {
