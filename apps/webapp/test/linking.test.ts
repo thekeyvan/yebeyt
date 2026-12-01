@@ -48,7 +48,7 @@ describe("the rows of «حساب‌های وصل»", () => {
 
 describe("the words of the sheet for a sign-in that belongs to another account", () => {
   it("names the account, and says only «another account» when the server gave no username", () => {
-    expect(conflictCopy("google", "sara.ghazal").title).toContain("@sara.ghazal");
+    expect(conflictCopy("google", "sara.ghazal").title).toContain("\u2066@sara.ghazal\u2069");
     expect(conflictCopy("google", "sara.ghazal").title).toContain("گوگل");
     expect(conflictCopy("apple", null).title).toContain("اپل");
     expect(conflictCopy("apple", null).title).toContain("یه حساب دیگه");

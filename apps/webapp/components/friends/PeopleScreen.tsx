@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../lib/library/browser";
+import { handle } from "../../lib/persian";
 import type { Services } from "../../lib/account/services";
 import { PeopleSearchModel, normalized } from "../../lib/friends/search";
 import { SuggestionsModel } from "../../lib/friends/suggestions";
@@ -77,7 +78,7 @@ function People({ services, initial }: { services: Services; initial: string }) 
           <Busy />
         ) : phase.kind === "loaded" && visible.length === 0 ? (
           // Board `EmptyPeopleNone`: nobody has that name, so the way on is to send them the link. It repeats what was typed.
-          <EmptyState typed className="pt-6" picture={<FriendsArt />} title={`کسی با @${normalized(text)} نیست`} message="نام کاربری رو دقیق بنویس. اگه هنوز نیومده، براش لینک دعوت بفرست." action={{ label: "لینک دعوت رو بفرست", icon: icons.link, href: "/me/invite" }} />
+          <EmptyState typed className="pt-6" picture={<FriendsArt />} title={`کسی با ${handle(normalized(text))} نیست`} message="نام کاربری رو دقیق بنویس. اگه هنوز نیومده، براش لینک دعوت بفرست." action={{ label: "لینک دعوت رو بفرست", icon: icons.link, href: "/me/invite" }} />
         ) : (
           visible.length > 0 && (
             <PeopleCard>

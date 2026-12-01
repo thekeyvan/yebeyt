@@ -2,6 +2,7 @@ import { ApiError, messageOf, type Api, type Identity } from "./api";
 import { SignInCanceled } from "./credentials";
 import type { ProviderSignIn } from "./accountModel";
 import type { Session } from "./session";
+import { handle } from "../persian";
 import { newsCopy } from "../me/newsChoice";
 import { Store } from "../reader/store";
 
@@ -28,7 +29,7 @@ export type Conflict = { provider: Provider; username: string | null };
 /** The sheet for a sign-in that already belongs to another account: what it is, and the way out. */
 export function conflictCopy(provider: Provider, username: string | null): { title: string; message: string } {
   return {
-    title: username === null ? `این ورود با ${names[provider]} مال یه حساب دیگه‌ست` : `این ورود با ${names[provider]} مال حساب @${username} هست`,
+    title: username === null ? `این ورود با ${names[provider]} مال یه حساب دیگه‌ست` : `این ورود با ${names[provider]} مال حساب ${handle(username)} هست`,
     message: "برای وصل کردنش، اول با همون حساب وارد شو و از تنظیمات پاکش کن؛ بعد از اینجا دوباره وصلش کن.",
   };
 }
@@ -41,7 +42,7 @@ export const linkingCopy = {
   unlinkTitle: (provider: Provider) => `${names[provider]} از حسابت جدا بشه؟`,
   unlinkMessage: "بعدش با این یکی نمی‌تونی وارد بشی؛ با اون یکی می‌تونی.",
   linked: "وصل شد",
-  switched: (username: string | null) => (username ? `با حساب @${username} وارد شدی` : "با حساب قبلیت وارد شدی"),
+  switched: (username: string | null) => (username ? `با حساب ${handle(username)} وارد شدی` : "با حساب قبلیت وارد شدی"),
   last: "حساب باید حداقل یه روش ورود داشته باشه.",
   taken: (provider: Provider) => `یه حساب ${names[provider]} دیگه از قبل به این حساب وصله. اول اون رو جدا کن.`,
 };

@@ -25,7 +25,7 @@ test.describe("finding people", () => {
     await expect(page.getByTestId("person-yebeyt")).toContainText("یه بیت");
     await expect(page.getByTestId("friends-yebeyt")).toHaveText("دوستین"); // a friend: the chip, no buttons
     await field.fill("zzz");
-    await expect(page.getByRole("heading", { name: "کسی با @zzz نیست" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "کسی با \u2066@zzz\u2069 نیست" })).toBeVisible();
     await expectRightToLeftAndFits(page);
     expect(await clearOfTabBar(page)).toBe(true);
   });

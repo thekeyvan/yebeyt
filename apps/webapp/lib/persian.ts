@@ -14,3 +14,6 @@ export function persianClock(seconds: number): string {
 
 /** The text of the «پیام‌ها» badge; null (no badge) when nothing is unread. */
 export const unreadText = (unread: number): string | null => (unread > 0 ? persianDigits(unread) : null);
+
+/** «@name» as a left-to-right island, so that in a right-to-left sentence the «@» stays before the name (the Unicode isolates U+2066 and U+2069). */
+export const handle = (username: string): string => `\u2066@${username}\u2069`;

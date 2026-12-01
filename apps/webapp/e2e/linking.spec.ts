@@ -76,7 +76,7 @@ test("a sign-in that belongs to another account opens the sheet with its usernam
   await page.addInitScript(() => sessionStorage.setItem("beytLinkConflict", "1"));
   await settings(page, "apple");
   await link(page, { provider: "google" });
-  const sheet = page.getByRole("dialog", { name: /مال حساب @sara\.ghazal هست/ });
+  const sheet = page.getByRole("dialog", { name: /مال حساب \u2066@sara\.ghazal\u2069 هست/ });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("گوگل");
   await settled(page);
@@ -129,7 +129,7 @@ test("a long email and the 409 sheet fit the small phone", async ({ page }) => {
   await expect(page.getByTestId("identity-email-google")).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   await link(page, { provider: "apple" });
-  const sheet = page.getByRole("dialog", { name: /مال حساب @sara\.ghazal هست/ });
+  const sheet = page.getByRole("dialog", { name: /مال حساب \u2066@sara\.ghazal\u2069 هست/ });
   await expect(sheet).toBeVisible();
   await settled(page);
   const box = (await sheet.boundingBox())!;

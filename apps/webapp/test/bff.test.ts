@@ -258,7 +258,7 @@ describe("the debug server's linking headers", () => {
     vi.stubEnv("NEXT_PUBLIC_DEV_PAGES", "");
     await ask();
     await link();
-    vi.stubEnv("NEXT_PUBLIC_DEV_PAGES", "1"); // set on a running server: the build did not have the pages
+    vi.stubEnv("NEXT_PUBLIC_DEV_PAGES", "1"); // built with the pages (the variable is read live here)
     await ask();
     await link();
     expect(both(up.calls)).toEqual([headers, headers, undefined, undefined, headers, headers]);
