@@ -137,11 +137,13 @@ export function identityRoutes(deps: Deps) {
       const removed = await db.transaction(async (tx) => {
         await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for("update");
         const left = await tx.select({ id: identities.id }).from(identities).where(eq(identities.userId, me));
-        if (left.length < 2 || !left.some((r) => r.id === target.id)) return false;
+        if (!left.some((r) => r.id === target.id)) return "gone" as const;
+        if (left.length < 2) return "last" as const;
         await tx.delete(identities).where(eq(identities.id, target.id));
-        return true;
+        return "removed" as const;
       });
-      if (!removed) throw new ApiError(409, "last_identity");
+      if (removed === "gone") throw new ApiError(404, "not_found");
+      if (removed === "last") throw new ApiError(409, "last_identity");
       return c.body(null, 204);
     },
   );

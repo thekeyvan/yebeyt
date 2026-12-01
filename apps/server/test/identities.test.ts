@@ -167,17 +167,22 @@ describe("POST /v1/me/identities", () => {
     const a = await apple("a1");
     const g = await google("g1");
     const res = await Promise.all([linkGoogle(a.accessToken, "g1"), linkApple(g.accessToken, "a1")]);
-    expect(res.map((r) => r.status)).toSatisfy((st: number[]) => st.every((x) => [200, 401, 409].includes(x))); // 401: that account was merged away while its request ran
-    expect(await userCount()).toBeLessThanOrEqual(2);
+    expect(res.filter((r) => r.status === 200)).toHaveLength(1); // the other is 401 (merged away) or 409
+    expect(await userCount()).toBe(1);
   });
 
-  it("linking again stores Apple's sealed token when the identity has none", async () => {
+  it("linking again replaces Apple's sealed token with the new one", async () => {
     const g = await google("g1");
     await linkApple(g.accessToken, "a1");
-    h.fetchMock.mockResolvedValueOnce(Response.json({ refresh_token: "apple-refresh-late" }));
+    h.fetchMock.mockResolvedValueOnce(Response.json({ refresh_token: "apple-refresh-1" }));
     expect((await linkApple(g.accessToken, "a1", {}, "code")).status).toBe(200);
-    const [row] = await h.db.select().from(identities).where(eq(identities.subject, "a1"));
-    expect(row!.appleRefreshToken).not.toBeNull();
+    const [first] = await h.db.select().from(identities).where(eq(identities.subject, "a1"));
+    expect(first!.appleRefreshToken).not.toBeNull();
+    h.fetchMock.mockResolvedValueOnce(Response.json({ refresh_token: "apple-refresh-2" }));
+    expect((await linkApple(g.accessToken, "a1", {}, "code")).status).toBe(200);
+    const [second] = await h.db.select().from(identities).where(eq(identities.subject, "a1"));
+    expect(second!.appleRefreshToken).not.toBeNull();
+    expect(second!.appleRefreshToken).not.toBe(first!.appleRefreshToken);
   });
 
   it("a Google address that is not gmail or Workspace links when asked, and never auto-joins", async () => {

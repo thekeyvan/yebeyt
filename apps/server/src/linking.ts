@@ -1,5 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { VerifiedIdentity } from "./auth/providers.js";
+import { ApiError } from "./errors.js";
 import { emailSha256 } from "./contacts.js";
 import type { Db } from "./db/index.js";
 import { isUniqueViolation } from "./db/index.js";
@@ -30,9 +31,9 @@ const usernameOf = async (db: Db, id: string) => (await db.select({ username: us
  */
 export async function linkIdentity(db: Db, me: string, provider: Provider, identity: VerifiedIdentity, sealed: string | null): Promise<LinkResult> {
   const result = await link(db, me, provider, identity, sealed);
-  // An Apple identity that is mine keeps its sealed refresh token (when it has none), so unlinking and deleting the account can revoke it.
+  // An Apple identity that is mine keeps its sealed refresh token (replacing an older one, as sign-in does), so unlinking and deleting the account can revoke it.
   if (sealed && result.kind !== "in_use" && result.kind !== "provider_taken") {
-    await db.update(identities).set({ appleRefreshToken: sealed }).where(and(eq(identities.provider, provider), eq(identities.subject, identity.subject), isNull(identities.appleRefreshToken)));
+    await db.update(identities).set({ appleRefreshToken: sealed }).where(and(eq(identities.provider, provider), eq(identities.subject, identity.subject)));
   }
   return result;
 }
@@ -42,7 +43,8 @@ type Step = LinkResult | { kind: "theirs"; identityId: string; other: string };
 /** One transaction under a lock on my user row, so two parallel links of one provider take turns: the second sees the first. */
 const add = (db: Db, me: string, provider: Provider, identity: VerifiedIdentity, sealed: string | null) =>
   db.transaction(async (tx): Promise<Step> => {
-    await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for("update");
+    const [self] = await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for("update");
+    if (!self) throw new ApiError(401, "unauthorized"); // merged away while this request ran
     const existing = await find(tx, provider, identity.subject);
     if (existing?.userId === me) return { kind: "linked", userId: me };
     const [mine] = await tx.select({ id: identities.id }).from(identities).where(and(eq(identities.userId, me), eq(identities.provider, provider)));
