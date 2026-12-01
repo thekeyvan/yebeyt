@@ -1,6 +1,19 @@
 # Owner to-do
 
-Only what is still open. These need accounts or devices the agents don't have here (the corporate proxy on this laptop blocks Cloudflare, `gcloud` and the simulator's network). None of them blocks the build. What's already done is listed at the end.
+Only what is still open. These need accounts or devices the agents don't have here (the corporate proxy on this laptop blocks Cloudflare, `gcloud` and the simulator's network). What's already done is listed at the end. Checked by the lead on 1 Dec.
+
+## 0. Now (1 Dec): in this order
+
+1. **Test TestFlight build 2.0.0 (202612011344)** on your phone; it is in «K&S Team». It has everything of 28 Nov to 1 Dec. What to try is in §2, under «Build 202612011344».
+2. **Umami** (visit counting on yebeyt.com; `stats.yebeyt.com` already works):
+   - Open https://stats.yebeyt.com and sign in as `admin` / `umami`.
+   - **Change the password first** (Settings → Profile).
+   - Settings → Websites → Add website: name `yebeyt`, domain `yebeyt.com`.
+   - Send the lead the **Website ID**. The lead sets `NEXT_PUBLIC_UMAMI_WEBSITE_ID` on the `web` service; nothing is counted until then.
+3. **Search Console:** the domain is verified. Sitemaps → submit `sitemap-index.xml`, then URL Inspection → `https://yebeyt.com/` → Request indexing.
+4. **Bing:** bing.com/webmasters → Import from Google Search Console.
+5. **Poet introductions:** read and correct them on the review sheet, https://claude.ai/artifact/CbdFMn6xeLVipDp8detZZR. They are already live; the lead applies your corrections.
+6. **App Store 2.0:** your part is in §4: the Ganjoor email, reading the listing text, the screen recording and the word to submit.
 
 ## 1. Google Cloud
 
@@ -8,7 +21,7 @@ Only what is still open. These need accounts or devices the agents don't have he
 
 ## 1b. The web app (app.yebeyt.com)
 
-All of iOS is on the web now (27 Nov). Sign-in is on: the Apple Services ID `com.yebeyt.web` and the Google web client are set on Railway (27 Nov).
+All of iOS is on the web now (27 Nov). Sign-in is on: the Apple Services ID `com.yebeyt.web` and the Google web client are set on Railway (27 Nov). Since 1 Dec, the web also has the fal (`/fal`, with its history), فال دونفره, public and private pages, and the empty screens; try them as on the phone (§2, build 202612011344).
 
 - **Sign in on the web** with Apple and with Google, on the phone and on a computer, then pick a username. Tell the lead if either fails, with a screenshot.
 - **Try it on your phone** (Safari, and add it to the home screen):
@@ -41,17 +54,44 @@ These can't be tested in the simulator here (build from Xcode onto the phone):
 - Build 202611242331 and later: back/close rows stay pinned at the top while you scroll; every bottom sheet shows a grabber and closes with a drag down; tabs slide, the reader springs up, lists spring instead of fading. Invite links on yebeyt.com show your own avatar.
 - Build 202611260306 and later: in «گوش کن» the clip stops before the second line starts (tell the lead if one gives the answer away); the games tab is a grid of boards; the «یه بیت» friend has no game chips in its chat; in chat, drag down or tap outside to close the keyboard, and shake works with the keyboard open; removing your couplet from a shared divan disappears for both people; on a small phone (SE) the daily puzzle and onboarding fit without scrolling and the back swipe works from the edge.
 - Build 202611271816 and later: من → تنظیمات shows your email (a «Hide My Email» address shows as «مخفی (اپل)») and the switch «خبرهای یه بیت رو برام ایمیل کن», off by default; turning it on stays after reopening. Signing in with Apple after Google (same email) lands in the same account.
+- **Build 202612011344 and later** (the design changes of 28 Nov, on TestFlight 1 Dec). These matter most before the App Store:
+  - **Empty screens:** a fresh install (or a new account) shows the drawn empty states in دیوان, پیام‌ها, دوستا and the games, each with its button.
+  - **Poet books:** a poet's page (کاوش → حافظ) shows the books as covers.
+  - **Fal:** «فال بگیر», say the wish in your heart, hold the ring for 2 s; the ghazal opens with «حافظ چی می‌گه؟». The past fals are in its history.
+  - **فال دونفره** (needs a second account that is your friend): start it from the chat, both hold together for 2 s, and the same ghazal opens on both phones. Letting go resets it for both.
+  - **Public and private page:** a new account chooses «عمومی» or «خصوصی» right after the username. From another account, a public page can be followed and shows its likes; a private one shows only a lock and «دوستی بخواه». Switching to private (من → تنظیمات → حریم خصوصی) asks nothing yet; tell the lead if it should.
+  - **«از مخاطبات»** (پیدا کردن دوست): iOS asks for contacts once, the list shows who is already on yebeyt, and the others with an invite. **Nobody has tried this on a real phone yet.** «با ایمیلم پیدام کنن» in privacy turns it off for you.
+  - **The game invite bug you found:** «بساز و دعوت کن» with nobody picked opens the friend list first. The waiting screen has invite and share. A `yebeyt.com/g/…` link opens the game in the app, and a `yebeyt.com/i/<username>` link opens that person's page. A friend can't be invited twice to one game.
+  - **Links in chat:** tapping a challenge or game link inside a message opens it.
 
 ## 3. Read when there's time
 
 - The lead's decisions in [yebeyt-2.md](yebeyt-2.md) («Decisions the lead made while the owner was away»).
 - `tools/ganjoor/curation.json` (poet bios and book blurbs) and `tools/ganjoor/glossary.json` (word meanings): both written by an agent; please check the Persian.
 
-## 4. App Store Connect: what's there and what 2.0 needs (checked 24 Nov)
+## 4. App Store Connect: what's there and what 2.0 needs (checked 24 Nov, updated 1 Dec)
 
 The lead is logged in to App Store Connect in the agent browser and uploads TestFlight builds from this Mac with Xcode (no API key needed). The lead asks before anything that can't be undone: submitting for review, releasing, deleting, agreements, tax or payments.
 
+**The road to submitting 2.0 (1 Dec):**
+- **Lead** (drafts only, nothing sent to Apple):
+  - the listing text in both languages, brought up to date with the fal, public pages, contacts and the website;
+  - screenshots at 6.9" and 6.5";
+  - the full App Privacy table, now with Contacts, plus the matching `PrivacyInfo.xcprivacy`;
+  - the age-rating answers;
+  - the App Review notes;
+  - the script for the screen recording;
+  - all of it filled into App Store Connect as a draft.
+- **Owner:**
+  1. Test build 202612011344 (§2).
+  2. Send the Ganjoor email (below) and keep the reply.
+  3. Read and correct the listing text.
+  4. Record the screen recording on the phone from the lead's script.
+  5. Say «submit». Then the lead presses Submit for Review.
+- **Category:** the lead suggests Games (Word) first and Books second; it is set that way unless the owner says otherwise.
+
 State now:
+- TestFlight: build **2.0.0 (202612011344)** (main `f24fdfa`, 1 Dec) is processed and in «K&S Team».
 - **Version 1.0.0 was rejected** (21 Nov, guideline 2.1 "Information Needed"). Apple asked, in the App Review Notes, for: a screen recording on a real device from launch through the main flow, including sign-in, **account deletion**, user content with **report and block**; the app's purpose and audience; how to reach the main features (and login details if needed); the external services used; regional differences; and proof of rights to third-party material. 2.0 replaces 1.0: the same in-flight version is renamed 2.0.0, the 2.0 build attached, and the Notes rewritten.
 - The listing text (promo text, description, keywords) still describes the 1.0 reader. 2.0 needs new text: games, friends, messages. **The lead's draft (both languages, plus the App Review notes) is in [app-store.md](app-store.md); please read and correct it.**
 - The screenshots are of 1.0. 2.0 needs new ones (the lead makes them in the simulator).
@@ -109,6 +149,13 @@ Notes:
 
 ## Done
 
+- 1 Dec:
+  - The design changes of 28 Nov are live on the server, app.yebeyt.com and yebeyt.com (main `f24fdfa`); server migrations 0015–0017 are applied.
+  - The public website is live, with poet introductions and the sitemap at `/sitemap-index.xml`.
+  - yebeyt.com is verified in Google Search Console.
+  - `stats.yebeyt.com` (Umami) has its DNS records and a valid certificate.
+  - The public TCP proxies on Umami's Postgres and Valkey are removed.
+  - TestFlight build 202612011344 is uploaded.
 - 27 Nov: Apple email sources registered for Sign in with Apple's relay: `yebeyt.com` (domain) and `hello@yebeyt.com`, both passing SPF.
 
 - 27 Nov: Apple Services ID `com.yebeyt.web` and the Google web client `461381422799-lhn3…` made; set on the webapp and in the server's `APPLE_BUNDLE_IDS` and `GOOGLE_CLIENT_IDS`.
