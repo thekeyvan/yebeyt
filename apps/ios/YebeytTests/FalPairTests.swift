@@ -246,19 +246,17 @@ struct FriendGamesFalTests {
         #expect(games.fal("f1").path == "/hafez/ghazal/sh7")
     }
 
-    @Test func leavingTheFrontLiftsMyFingerAndTellsTheServer() async throws {
+    @Test func leavingTheFrontLiftsMyFingerAndTellsTheServer() async {
         let (games, _, _) = rig { _ in .json(200, fal()) }
         let sent = Recorded<String>()
         games.sendLive = { sent.add($0); return true }
         await games.load("f1")
         await games.holdFal("f1", holding: true)?.value
-        games.appLeftFront()
-        try await Task.sleep(for: .milliseconds(50))
+        for task in games.appLeftFront() { await task.value }
         #expect(!games.fal("f1").fingerDown)
         #expect(sent.all.last == LiveEvent.falHoldFrame(gameId: "f1", holding: false))
         let before = sent.all.count
-        games.appLeftFront()  // nothing is held: nothing is sent
-        try await Task.sleep(for: .milliseconds(50))
+        for task in games.appLeftFront() { await task.value }  // nothing is held: nothing is sent
         #expect(sent.all.count == before)
     }
 

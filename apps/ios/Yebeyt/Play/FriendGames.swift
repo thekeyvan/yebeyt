@@ -179,8 +179,9 @@ final class FriendGames {
     }
 
     /// The app left the front: a finger that was down is lifted (and the other player told), as the touch is cancelled with no end.
-    func appLeftFront() {
-        for (id, state) in fals where state.fingerDown { holdFal(id, holding: false) }
+    @discardableResult
+    func appLeftFront() -> [Task<Void, Never>] {
+        fals.filter { $0.value.fingerDown }.keys.compactMap { holdFal($0, holding: false) }
     }
 
     /// A frame of the animation: the rings move on.

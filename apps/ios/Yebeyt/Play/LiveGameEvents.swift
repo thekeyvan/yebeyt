@@ -89,10 +89,12 @@ extension LiveEvent {
         }
     }
 
-    /// The frame a finger going down or lifting is sent as: `{"type":"fal.hold","gameId":…,"holding":true}`.
+    /// The frame a finger going down or lifting is sent as: `{"gameId":…,"holding":true,"type":"fal.hold"}` (keys sorted).
     static func falHoldFrame(gameId: String, holding: Bool) -> String {
         struct Frame: Encodable { var type = "fal.hold"; var gameId: String; var holding: Bool }
-        let data = (try? JSONEncoder().encode(Frame(gameId: gameId, holding: holding))) ?? Data()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys  // the same text every time, so a frame can be compared
+        let data = (try? encoder.encode(Frame(gameId: gameId, holding: holding))) ?? Data()
         return String(decoding: data, as: UTF8.self)
     }
 
