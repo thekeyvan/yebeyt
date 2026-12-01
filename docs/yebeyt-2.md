@@ -266,10 +266,9 @@ Signing in with Apple and with Google using the same email gives one account, on
 - Poem pages add what Ganjoor doesn't have (our introductions, «حافظ چی می‌گه؟», the game for the poem, related poems) and always say the text and recitations come from Ganjoor. Meanings Ganjoor marks as written by AI keep that label.
 - The fal on the site keeps nothing; the history and the fal with a friend stay in the app.
 - What to build, slice by slice: [build-list-website-2026-11-30.md](build-list-website-2026-11-30.md).
+- Answered 1 Dec: the site counts visits with our own Umami on Railway, through yebeyt.com's own server (no cookie, no IP, nothing personal; the privacy page says so), and the lead writes our two-paragraph introduction of every poet, which the owner reviews (`tools/ganjoor/intros.json`).
 
 ## Still open (ask the user)
-
-- Website: should it measure visits (only with a cookie-free tool that stores no IP), and who writes our short poet introductions.
 
 - Public profiles: should any follower count ever show?
 - The fal's reading text («حافظ چی می‌گه؟»): who writes the 495 short readings.
