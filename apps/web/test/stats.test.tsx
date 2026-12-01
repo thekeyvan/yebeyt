@@ -73,7 +73,17 @@ describe("the before-send hook", () => {
     const result = send({ website: ID, name: "store", title: "غزل ۳ · حافظ", url: "https://yebeyt.com/hafez/ghazal/sh3", referrer: "", language: "fa-IR" });
     expect(result).toEqual({ website: ID, name: "store", url: "https://yebeyt.com/hafez/ghazal/sh3", referrer: "", language: "fa-IR" });
     expect(send({ url: "https://yebeyt.com/i" }).url).toBe("https://yebeyt.com/i");
-    expect(send({ url: "https://yebeyt.com/i/sara/extra" }).url).toBe("https://yebeyt.com/i/sara/extra");
+  });
+
+  it("turns a path at any depth under a link page into its pattern", () => {
+    expect(send({ url: "https://yebeyt.com/i/sara/extra" }).url).toBe("https://yebeyt.com/i/*");
+    expect(send({ url: "https://yebeyt.com/en/g/ab12/x/y" }).url).toBe("https://yebeyt.com/en/g/*");
+    expect(send({ referrer: "/c/7KQ2/z" }).referrer).toBe("/c/*");
+  });
+
+  it("keeps only the fields Umami needs", () => {
+    const result = send({ website: ID, hostname: "yebeyt.com", url: "/", referrer: "", screen: "1280x720", language: "fa-IR", name: "store", title: "t", data: { a: 1 }, tag: "x", id: "u", salt: "s", extra: 1 });
+    expect(result).toEqual({ website: ID, hostname: "yebeyt.com", url: "/", referrer: "", screen: "1280x720", language: "fa-IR", name: "store" });
   });
 });
 
@@ -157,6 +167,13 @@ describe("the send route", () => {
     expect((await post({ headers: { "content-type": "text/plain" } })).status).toBe(415);
     expect((await post({ headers: { "sec-fetch-site": "same-origin" } })).status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on a slow Umami within 1.5 s with a 204, so a counted link is not held", async () => {
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal!.addEventListener("abort", () => reject(new Error("timeout")))));
+    const started = Date.now();
+    expect((await post()).status).toBe(204);
+    expect(Date.now() - started).toBeLessThan(2500);
   });
 
   it("is 404 when it is not set up, and 204 when Umami is down", async () => {

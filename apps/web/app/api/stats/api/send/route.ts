@@ -1,6 +1,8 @@
 import { umamiUrl, websiteId } from "../../../../../lib/stats/config";
 
 const MAX_BYTES = 8 * 1024;
+/** The tracker holds a counted link until its send settles, so a slow Umami must not hold anyone for long. */
+const UPSTREAM_MS = 1500;
 
 /**
  * Where the visit counter posts (`data-host-url="/api/stats"`). The browser never talks to Umami: this server passes the call on with only the
@@ -30,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
     if (value) headers[name] = value;
   }
   try {
-    const upstream = await fetch(`${umamiUrl()}/api/send`, { method: "POST", headers, body, signal: AbortSignal.timeout(5000) });
+    const upstream = await fetch(`${umamiUrl()}/api/send`, { method: "POST", headers, body, signal: AbortSignal.timeout(UPSTREAM_MS) });
     const answer: Record<string, string> = { "Cache-Control": "no-store" };
     const type = upstream.headers.get("content-type");
     const cache = upstream.headers.get("x-umami-cache");

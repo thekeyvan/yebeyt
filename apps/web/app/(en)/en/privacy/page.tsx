@@ -94,7 +94,7 @@ export default function Privacy() {
 
         <h2>Site visit counts</h2>
         <p>
-          To know which pages get read, we count visits to yebeyt.com: no cookies, no stored IP addresses and no personal data. The counting is done by Umami, which is installed on our own server, so nobody else sees the numbers. Only this is counted: which page was viewed, which site you came from (the site&apos;s name only), your browser, device type and language, and whether the App Store button, «Play on the web» or «Send the card» was pressed or a fal was opened. If «Do Not Track» is on in your browser, nothing is counted.
+          To know which pages get read, we count visits to yebeyt.com: no cookies, no stored IP addresses and no personal data. The counting is done by Umami, which is installed on our own server, so nobody else sees the numbers. Only this is counted: which page was viewed, which site you came from (the site&apos;s name only), your browser, operating system, device type, screen size and language, and whether the App Store button or «Send the card» was pressed, a link to the web app&apos;s games was pressed, or a fal was opened. If «Do Not Track» is on in your browser, nothing is counted.
         </p>
 
         <h2>IP addresses and logs</h2>

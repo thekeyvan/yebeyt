@@ -1,3 +1,5 @@
+// WARNING: never run `railway config apply` with this file. `railway config plan` would delete the services' variables (the CLI ignores
+// `variables: { managed: false }`), and some of them are secrets that exist only in Railway. Use `plan` to read, nothing else.
 import { defineRailway, group, image, postgres, project, service, volume } from "railway/iac";
 
 export default defineRailway(() => {
@@ -6,7 +8,7 @@ export default defineRailway(() => {
   PostgresExvV.networking = { privateNetworkEndpoint: "postgres-exvv" };
   const postgresVolume1kOn = volume("postgres-volume-1kOn", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "europe-west4-drams3a", sizeMB: 5000 });
   // The visit counter of the website (Umami): its own Postgres and Valkey, apart from the app's database. The site reaches it over the private
-  // network (UMAMI_URL on `web`); the dashboard is on its Railway address only. PORT, DISABLE_TELEMETRY and the rest are variables, which stay in Railway.
+  // network (UMAMI_URL on `web`); the dashboard is on its Railway address only.
   const Postgres = postgres("Postgres", { region: "europe-west4-drams3a" });
   Postgres.networking = { privateNetworkEndpoint: "postgres", tcpProxies: { "5432": {} } };
   const postgresVolume = volume("postgres-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "europe-west4-drams3a", sizeMB: 5000 });

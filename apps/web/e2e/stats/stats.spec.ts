@@ -39,6 +39,8 @@ test("a page view arrives with the link page as a pattern, no title and no addre
   expect(view!.body.type).toBe("event");
   expect(view!.body.payload).toMatchObject({ website: ID, url: "http://yebeyt.com/i/*", hostname: "yebeyt.com" });
   expect(view!.body.payload).not.toHaveProperty("title");
+  // Only what Umami needs: nothing else of what the real tracker builds (title, tag, id, salt) goes on.
+  expect(Object.keys(view!.body.payload).sort()).toEqual(["hostname", "language", "referrer", "screen", "url", "website"]);
   expect(view!.headers["user-agent"]).toMatch(/\S/);
   for (const name of ["x-forwarded-for", "x-real-ip", "forwarded", "cookie", "referer", "origin"]) expect(view!.headers, name).not.toHaveProperty(name);
   await nothingKept(page);
