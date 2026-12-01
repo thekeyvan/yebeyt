@@ -5,6 +5,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY packages/avatar/package.json packages/avatar/
+COPY packages/stats/package.json packages/stats/
 
 FROM base AS build
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -17,6 +18,7 @@ COPY apps/web apps/web
 # the bundled poetry data the home page reads from the iOS app (scripts/copy-data.mjs) into apps/web/data.
 COPY packages/tokens packages/tokens
 COPY packages/avatar packages/avatar
+COPY packages/stats packages/stats
 COPY assets/fonts assets/fonts
 COPY apps/ios/Yebeyt/Resources/Data apps/ios/Yebeyt/Resources/Data
 COPY tools/ganjoor/intros.json tools/ganjoor/intros.json

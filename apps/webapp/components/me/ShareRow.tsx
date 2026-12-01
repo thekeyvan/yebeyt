@@ -7,6 +7,7 @@ import { cn } from "../../lib/cn";
 import { channels, shareUrl, type Channel, type SharePayload } from "../../lib/me/invite";
 import { shareStory, storyFile } from "../../lib/me/shareStory";
 import { usePress } from "../../lib/motion";
+import { trackEvent } from "../../lib/stats";
 import { browserEnvironment, copy, send } from "../../lib/reader/send";
 import { MessagesIcon } from "../ui/icons";
 import { toast } from "../ui/Toast";
@@ -48,12 +49,14 @@ export function ShareRow({ payload, link }: { payload: SharePayload | undefined;
     );
   }, [off, link]);
   const shareStoryNow = () => {
+    trackEvent("invite-shared");
     const failed = () => toast(messageOf(new Error("story")));
     if (ready.current) void shareStory(ready.current).catch(failed);
     else void story.current?.then(shareStory).catch(failed);
   };
   const open = (channel: Channel) => {
     if (!payload) return;
+    trackEvent("invite-shared");
     const address = shareUrl(channel, payload);
     if (channel.id === "sms") window.location.assign(address);
     else window.open(address, "_blank", "noopener");
@@ -68,10 +71,10 @@ export function ShareRow({ payload, link }: { payload: SharePayload | undefined;
       <Action title="استوری" id="story" disabled={off} onPress={shareStoryNow}>
         <StoryIcon size={22} />
       </Action>
-      <Action title="کپی لینک" id="copy-link" lapis disabled={off} onPress={() => payload && void copy(payload.url, browserEnvironment(), copied)}>
+      <Action title="کپی لینک" id="copy-link" lapis disabled={off} onPress={() => payload && (trackEvent("invite-shared"), void copy(payload.url, browserEnvironment(), copied))}>
         <LinkIcon size={22} lineWidth={2.2} />
       </Action>
-      <Action title="بیشتر" id="more" disabled={off} onPress={() => payload && void send(payload.text, browserEnvironment(), copied)}>
+      <Action title="بیشتر" id="more" disabled={off} onPress={() => payload && (trackEvent("invite-shared"), void send(payload.text, browserEnvironment(), copied))}>
         <MoreIcon size={22} lineWidth={2.2} />
       </Action>
     </div>

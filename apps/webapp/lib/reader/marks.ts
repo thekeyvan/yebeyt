@@ -1,4 +1,5 @@
 import { fromWire, isKept, merged, toWire, type DivanItem } from "./divan";
+import { trackEvent } from "../stats";
 import { readJSON, Store, writeJSON, type KeyValueStorage, type RemovableStorage } from "./store";
 
 /** The line shown when a couplet is taken out of the divan, with the button that brings it back. */
@@ -95,6 +96,7 @@ export class ReaderMarks extends Store<State> {
     if (on) item.keptAt = Math.max(stamp, (item.removedAt ?? 0) + 1);
     else item.removedAt = Math.max(stamp, item.keptAt ?? 0);
     this.saveDivan(reactions, new Map(divan).set(key, item));
+    if (on) trackEvent("couplet-kept");
     this.onKeptChange?.();
     return on;
   }

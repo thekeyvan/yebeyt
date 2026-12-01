@@ -3,6 +3,7 @@ import { failedPhase } from "../friends/failure";
 import { dayNumber } from "../library/date";
 import { loaded, loading, type Phase } from "../friends/models";
 import { Store } from "../reader/store";
+import { trackEvent } from "../stats";
 import { chatTime, leagueLine, limited, messageCopy, messageToast, type ReportReason } from "./copy";
 import type { LiveEvent } from "./liveEvents";
 import { countsAsUnread, payloadOf, type ChatPerson, type Content, type Conversation, type Message } from "./models";
@@ -199,6 +200,7 @@ export class ChatModel extends Store<State> {
     if (!sending) return;
     try {
       const message = await this.api.sendMessage(this.id, clientId, sending.content);
+      trackEvent("message-sent");
       this.sendIds.set(message.id, clientId);
       this.update({ pending: this.snapshot().pending.filter((one) => one.clientId !== clientId) });
       this.insert(message);

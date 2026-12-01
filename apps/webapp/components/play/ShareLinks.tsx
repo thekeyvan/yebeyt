@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { channels, shareUrl, type Channel, type SharePayload } from "../../lib/me/invite";
 import { usePress } from "../../lib/motion";
+import { trackEvent } from "../../lib/stats";
 import { browserEnvironment, copy, send } from "../../lib/reader/send";
 import { LinkIcon, MoreIcon, SmsIcon, WhatsAppIcon } from "../me/icons";
 import { MessagesIcon } from "../ui/icons";
@@ -30,12 +31,16 @@ function Action({ title, id, lapis, labelled, disabled, onPress, children }: { t
  * The ways to send a link: پیامک, تلگرام, واتس‌اپ, کپی لینک, بیشتر (Me/Invite/ShareRow.swift without «استوری»). They share the `payload` in the press itself, never after
  * a wait: a browser drops the user gesture when the share, the copy or the messenger's page comes after the game or the challenge was made. So a link that is not made yet
  * has «لینک رو بساز» (`make` makes it, and `payload` comes with it) and one that is made elsewhere has the buttons off until it is there.
- * `labelled` is the wide row with a name under each; otherwise the compact row of the lobby.
+ * `labelled` is the wide row with a name under each; otherwise the compact row of the lobby. `counts` names the usage event a press is (a challenge's link; the stats never see the link).
  */
-export function ShareLinks({ payload, make, labelled = false }: { payload: SharePayload | undefined; make?: () => Promise<void>; labelled?: boolean }) {
+export function ShareLinks({ payload, make, labelled = false, counts }: { payload: SharePayload | undefined; make?: () => Promise<void>; labelled?: boolean; counts?: "challenge-shared" }) {
   if (!payload && make) return <MakeLink make={make} />;
   const copied = () => toast("کپی شد");
-  const run = (perform: (payload: SharePayload) => void) => () => payload && perform(payload);
+  const run = (perform: (payload: SharePayload) => void) => () => {
+    if (!payload) return;
+    if (counts) trackEvent(counts);
+    perform(payload);
+  };
   const icon = labelled ? 22 : 18;
   const disabled = !payload;
   return (

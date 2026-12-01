@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../app/api/stats/api/send/route";
 import { GET } from "../app/api/stats/script.js/route";
 import { Analytics } from "../components/site/Analytics";
-import { ybStatsBeforeSend } from "../lib/stats/beforeSend";
+import { ybStatsBeforeSend } from "@yebeyt/stats";
 import { track } from "../lib/stats/track";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -36,7 +36,7 @@ describe("the Analytics tag", () => {
       expect(markup).toContain(attribute);
     }
     expect(markup).not.toMatch(/data-(performance|errors)/);
-    expect(markup).toContain("window.ybStatsBeforeSend=function");
+    expect(markup).toContain("window.ybStatsBeforeSend=(function");
   });
 
   it("inlines a hook that works on its own", () => {

@@ -1,4 +1,5 @@
 import { Store } from "../reader/store";
+import { trackEvent } from "../stats";
 import { ApiError, type User } from "./api";
 
 export type SessionState = {
@@ -59,6 +60,7 @@ export class Session extends Store<SessionState> implements SessionLike {
     const answer = (await response.json().catch(() => undefined)) as { user?: User; error?: string } | undefined;
     if (!response.ok || !answer?.user) throw new ApiError(response.ok ? 502 : response.status, answer?.error);
     this.set({ status: "in", user: answer.user });
+    trackEvent("sign-in");
     return answer.user;
   }
 

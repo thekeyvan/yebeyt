@@ -1,4 +1,4 @@
-import { ybStatsBeforeSend } from "../../lib/stats/beforeSend";
+import { makeBeforeSend, UMAMI_FIELDS } from "@yebeyt/stats";
 import { websiteId } from "../../lib/stats/config";
 
 /**
@@ -10,7 +10,7 @@ export function Analytics() {
   if (process.env.NODE_ENV !== "production" || !id) return null;
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: `window.ybStatsBeforeSend=${ybStatsBeforeSend.toString()}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `window.ybStatsBeforeSend=(${makeBeforeSend.toString()})(${JSON.stringify(UMAMI_FIELDS)})` }} />
       <script
         defer
         src="/api/stats/script.js"

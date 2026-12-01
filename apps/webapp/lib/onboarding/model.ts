@@ -1,4 +1,5 @@
 import { Store, type KeyValueStorage } from "../reader/store";
+import { trackEvent } from "../stats";
 
 /** The screens of onboarding, in order. The name is that of the phone's `-beytOnboarding` debug launch argument. */
 export const onboardingSteps = ["welcome", "taste", "game", "account", "username", "visibility", "friends"] as const;
@@ -86,6 +87,7 @@ export class OnboardingModel extends Store<State> {
 
   /** «فعلاً بدون حساب», «بریم خونه», «بعداً». */
   finish(): void {
+    trackEvent("onboarding-done");
     this.storage.setItem(onboardingDoneKey, "true");
     this.set({ ...this.snapshot(), step: undefined });
   }

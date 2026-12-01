@@ -169,8 +169,9 @@ export function createBff(send: Upstream) {
       const call = { method: request.method, path: route.path, ...(text === undefined ? {} : { body: text }) };
       // What is asked with no session: the conditional request of a picture, and in a debug build the page's ask for the debug server (`lib/play/debug.ts`).
       const asGuest = async (): Promise<Response> => {
+        // The usage stats carry nothing of the page's request but the content type, which `upstream` sets.
         const match = request.headers.get("if-none-match");
-        const headers = { ...(match ? { "if-none-match": match } : {}), ...(devPagesEnabled() && request.headers.get(playStubHeader) === "1" ? { [playStubHeader]: "1" } : {}) };
+        const headers = route.path === "/v1/stats" ? {} : { ...(match ? { "if-none-match": match } : {}), ...(devPagesEnabled() && request.headers.get(playStubHeader) === "1" ? { [playStubHeader]: "1" } : {}) };
         try {
           return await answerOf(await send({ ...call, ...(Object.keys(headers).length > 0 ? { headers } : {}) }), [], false);
         } catch {

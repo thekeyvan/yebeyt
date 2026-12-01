@@ -17,7 +17,7 @@ export default function Privacy() {
 
         <h2>Without an account</h2>
         <p>
-          The app works fully without an account. Everything you keep (your divan, where you stopped reading, points and streak, settings) stays on your phone and is never sent to our server. Only three things can reach us from your phone: the poets' pictures (a download), feedback you choose to send, and, if you play a challenge from a link, your result with the name you type.
+          The app works fully without an account. Everything you keep (your divan, where you stopped reading, points and streak, settings) stays on your phone and is never sent to our server. Only four things can reach us from your phone: the poets' pictures (a download), feedback you choose to send, if you play a challenge from a link your result with the name you type, and the anonymous usage counts described below, which you can turn off.
         </p>
 
         <h2>With an account (Sign in with Apple or Google)</h2>
@@ -90,11 +90,23 @@ export default function Privacy() {
         </ul>
 
         <h2>Ads and tracking</h2>
-        <p>There are no ads, and we do not track people or analyse their behaviour, in the app or on this website. The only thing counted is visits to this website (described below). This website sets no cookies.</p>
+        <p>There are no ads, and we do not track people or analyse their behaviour, in the app or on this website. The only thing we do is an anonymous count: visits to this website and use of the app and web app (described below). This website sets no cookies.</p>
 
         <h2>Site visit counts</h2>
         <p>
           To know which pages get read, we count visits to yebeyt.com: no cookies, no stored IP addresses and no personal data. The counting is done by Umami, which is installed on our own server, so nobody else sees the numbers. Only this is counted: which page was viewed, which site you came from (the site&apos;s name only), your browser, operating system, device type, screen size and language, and whether the App Store button or «Send the card» was pressed, a link to the web app&apos;s games was pressed, or a fal was opened. If «Do Not Track» is on in your browser, nothing is counted.
+        </p>
+
+        <h2>Usage counts in the app and web app</h2>
+        <p>The iPhone app and the web app (app.yebeyt.com) count use the same way, to know which parts get used. Only this is counted:</p>
+        <ul>
+          <li>Which screens were opened, never what was on them: only the screen&apos;s name (for example «games» or «divan»), or a poem&apos;s address while you read it. No text, username, search or code goes with it.</li>
+          <li>These events, by name only and with no content: finishing the first-run introduction, signing in, opening a fal (alone or with a friend), finishing a game (and which game it was), sharing a challenge or invite link, sending a message, and keeping a couplet in your divan.</li>
+          <li>The app and system version, whether it is a phone or a tablet (on the web app: or a computer), and the language.</li>
+          <li>A random number the device makes anew every day so that each device is counted once a day. It is not tied to your account, and tomorrow it is a different number.</li>
+        </ul>
+        <p>
+          These first reach our own server, which stores none of it and neither stores your IP address nor passes it on, and from there go to our own Umami. You can turn it off: Me → Settings → Privacy → «Usage stats» (in the app and in the web app). The setting stays on that device and needs no account. What we said about tracking is still true: this count is not linked with any other company&apos;s data, does not follow people across apps and sites, and is shared with nobody.
         </p>
 
         <h2>IP addresses and logs</h2>

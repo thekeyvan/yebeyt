@@ -32,6 +32,7 @@ import { reactionRoutes } from "./routes/reactions.js";
 import { reportRoutes } from "./routes/reports.js";
 import { scoreRoutes } from "./routes/scores.js";
 import { sharedDivanRoutes } from "./routes/sharedDivans.js";
+import { statsRoutes } from "./routes/stats.js";
 import { suggestionRoutes } from "./routes/suggestions.js";
 import { usernameRoutes } from "./routes/usernames.js";
 
@@ -108,6 +109,7 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   app.route("/", pictureRoutes(deps));
   app.route("/", feedbackRoutes(deps, uploadBudgets));
   app.route("/", feedbackAdminRoutes(deps));
+  app.route("/", statsRoutes(deps));
 
   app.openAPIRegistry.registerComponent("securitySchemes", "bearerAuth", { type: "http", scheme: "bearer", bearerFormat: "JWT" });
   app.openAPIRegistry.registerComponent("securitySchemes", "adminAuth", { type: "http", scheme: "bearer" });

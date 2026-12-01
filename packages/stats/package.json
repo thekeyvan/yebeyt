@@ -1,0 +1,19 @@
+{
+  "name": "@yebeyt/stats",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Everything that talks to our Umami: the one list of fields a payload may carry, the site's before-send hook, and the send used by the server for the apps' usage stats. One TypeScript file, no build step (Next compiles it with transpilePackages; the server's Node strips its types).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.0",
+    "vitest": "^5.1.1"
+  }
+}

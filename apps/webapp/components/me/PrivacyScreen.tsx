@@ -5,6 +5,7 @@ import type { Visibility } from "../../lib/account/api";
 import type { Services } from "../../lib/account/services";
 import type { Audience, Settings } from "../../lib/me/privacy";
 import { useStore } from "../../lib/library/browser";
+import { statsQueue } from "../../lib/stats";
 import { Screen } from "../shell/Screen";
 import { Segmented, type SegmentOption } from "../ui/Segmented";
 import { MeCard, MeHeader, RowsCard, SwitchRow } from "./chrome";
@@ -65,6 +66,24 @@ function PageCard({ services }: { services: Services }) {
   );
 }
 
+/** «آمار استفاده»: the usage counter's switch (`lib/stats`). It lives in this browser only, works for a guest too, and is never sent to the server's settings. */
+function StatsSwitch() {
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(statsQueue().enabled), []);
+  return (
+    <SwitchRow
+      title="آمار استفاده"
+      note="فقط اینکه کدوم صفحه‌ها و بازی‌ها استفاده می‌شن، بدون اسم، متن یا هر چیزی که تو رو بشناسونه."
+      on={on}
+      onChange={(next) => {
+        statsQueue().setEnabled(next);
+        setOn(next);
+      }}
+      testId="privacy-stats"
+    />
+  );
+}
+
 /** حریم خصوصی: who sees what and who may reach me. Kept in this browser and, with an account, on the server (Me/Privacy/PrivacyScreen.swift). */
 export function PrivacyScreen() {
   return <WithServices>{(services) => <Privacy services={services} />}</WithServices>;
@@ -97,6 +116,9 @@ function Privacy({ services }: { services: Services }) {
         </RowsCard>
         <RowsCard title="بازنشر">
           <SwitchRow title="دوستام بتونن بیت‌هایی که می‌فرستم رو بازنشر کنن" on={settings.allowReposts} onChange={(on) => set("allowReposts", on)} testId="privacy-reposts" />
+        </RowsCard>
+        <RowsCard>
+          <StatsSwitch />
         </RowsCard>
         <MeCard className="flex items-center gap-3 px-4 py-3.5">
           <span aria-hidden className="grid size-10 shrink-0 -rotate-[8deg] place-items-center rounded-full border-[3px] border-white bg-amber text-ink shadow-[0_2px_6px_rgba(20,17,43,0.22)]">

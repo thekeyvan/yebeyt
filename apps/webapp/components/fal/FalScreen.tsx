@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { falHistory } from "../../lib/fal/browser";
+import { trackEvent } from "../../lib/stats";
 import type { FalEntry } from "../../lib/fal/history";
 import { tehranNow } from "../../lib/games/debug";
 import { TehranDay } from "../../lib/games/tehranDay";
@@ -76,6 +77,7 @@ function Stages({ start }: { start: FalStart }) {
           onFriend={() => account.require("fal", () => setStage({ kind: "friend" }))}
           onOpened={(path) => {
             falHistory().add(path, today());
+            trackEvent("fal-done");
             setStage({ kind: "result", entry: { date: today().key, poemPath: path } });
           }}
         />
@@ -90,6 +92,7 @@ function Stages({ start }: { start: FalStart }) {
           onClose={stage.fromList ? () => setStage({ kind: "friend" }) : requestClose}
           onOpened={(path, friend) => {
             falHistory().add(path, today());
+            trackEvent("fal-pair-done");
             setStage({ kind: "pairResult", path, friend });
           }}
         />

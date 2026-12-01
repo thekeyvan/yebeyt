@@ -88,6 +88,7 @@ describe("OpenAPI document", () => {
       "/v1/shared-divans/{id}/items",
       "/v1/shared-divans/{id}/items/{itemId}",
       "/v1/shared-divans/{id}/items/{itemId}/like",
+      "/v1/stats",
       "/v1/usernames/check",
       "/v1/usernames/suggestions",
       "/v1/users/search",

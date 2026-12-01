@@ -83,7 +83,7 @@ function Card({ offer, services }: { offer: ChallengeOffer; services: NonNullabl
             </button>
           </div>
         )}
-        <ShareLinks labelled payload={sender.share} />
+        <ShareLinks labelled counts="challenge-shared" payload={sender.share} />
       </div>
       <div className="flex items-center gap-2.5 rounded-[20px] bg-white px-3.5 py-2.5 shadow-[0_2px_4px_rgba(20,17,43,0.06)]">
         <span className="text-[13px] font-bold text-ink">توی اپ:</span>

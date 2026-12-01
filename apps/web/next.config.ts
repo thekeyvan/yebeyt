@@ -39,7 +39,7 @@ const config: NextConfig = {
   typescript: { tsconfigPath: "tsconfig.build.json" },
   poweredByHeader: false,
   // The face is drawn by a TypeScript package of the workspace, which Next compiles with the app.
-  transpilePackages: ["@yebeyt/avatar"],
+  transpilePackages: ["@yebeyt/avatar", "@yebeyt/stats"],
   // One 404 page for URLs that match no route: with two root layouts (Persian and English) there is no layout to build it in.
   experimental: { globalNotFound: true },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],

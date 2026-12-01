@@ -34,6 +34,8 @@ All are checked at start; a missing or malformed one stops the server with a mes
 | `APPLE_PRIVATE_KEY` | the `.p8` PEM; `\n` escapes are accepted so it fits on one line |
 | `GOOGLE_CLIENT_IDS` | comma list of accepted OAuth client ids (the iOS one, later the web one) |
 | `ADMIN_TOKEN` | 16+ random characters; the Bearer token for `/v1/admin/*` |
+| `UMAMI_URL` | optional; where our Umami listens on Railway's private network (`http://umami.railway.internal:8080`). `POST /v1/stats` forwards to it; without it (or the app's website id) the endpoint answers 204 and sends nothing |
+| `UMAMI_IOS_WEBSITE_ID`, `UMAMI_WEBAPP_WEBSITE_ID` | optional; the ids of the iPhone app's and the web app's websites in Umami |
 | `PORT` | default 8080 (Railway sets it) |
 
 ## Local development
@@ -65,6 +67,10 @@ Sessions: access token = JWT, 15 minutes; refresh token = random 32 bytes, store
 Rate limits, in memory (they restart with the server): 10 reports an hour per signed-in user; all guests together share 120 an hour (429 `rate_limited`).
 
 `GET /v1/admin/feedback?type=&before=` (admin token) lists newest first, 50 a page, with the username when there is one and each attachment's kind and size; `nextBefore` is the cursor for the next page. `GET /v1/admin/feedback/{id}/screenshot|recording` downloads the file as an attachment. Deleting an account keeps its reports as anonymous feedback (`user_id` becomes null); the attachments stay too.
+
+## Usage stats
+
+`POST /v1/stats` takes what the iPhone app (`app: ios`) and the web app (`web`, through its own door) count: screen names (a fixed shape, or a poem's path), eight named events, `game-finished` with a game, the app and system version, the device class, the language and a random visitor id the device makes anew each day. No sign-in: an `Authorization` header and cookies are ignored and nobody is looked up. The body is strict (unknown keys are 400), at most 50 items and 16 KB (413); 60 calls a minute per address (the last `x-forwarded-for` entry, only as an in-memory key; 429). Each item becomes one Umami event, sent as one batch to `${UMAMI_URL}/api/batch` (Umami's own batch endpoint) with only a content type and a user agent the server makes from the app, device class and system version (the client's own, its IP and cookies never go). The visitor id goes as Umami's distinct id (v3.5.0 mixes it into the session hash, so one device is one session a day), the app version as the event's tag, the screen as one fixed bucket per device class. The shared allowlist and the send are in `packages/stats` (`@yebeyt/stats`: one TypeScript file; the server's Node strips its types, so the image copies `packages/stats`). Answers 204 even when Umami is down.
 
 ## Friends, scores and leagues
 

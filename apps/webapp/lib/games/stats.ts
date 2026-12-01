@@ -1,6 +1,7 @@
 import { readJSON, Store, writeJSON, type KeyValueStorage, type RemovableStorage } from "../reader/store";
 import type { DailyRecord } from "./letterMarks";
 import type { GameKind } from "./kinds";
+import { trackEvent } from "../stats";
 import { TehranDay } from "./tehranDay";
 
 /** What the browser keeps of the games until accounts exist, in the shape the phone keeps it (Games/GameStats.swift `Saved`); W4 syncs it. */
@@ -132,6 +133,7 @@ export class GameStats extends Store<State> {
 
   /** A round of a solo game is over: it is reported to the account, when there is one (`ScoreSync`). */
   finishRound(game: GameKind, points: number): void {
+    trackEvent("game-finished", game);
     this.onRoundFinished?.(game, points);
   }
 
@@ -192,6 +194,7 @@ export class GameStats extends Store<State> {
       next.best = { ...next.best, daily: Math.max(next.best.daily ?? 0, record.points) };
     }
     this.keep(next);
+    if (before === "playing" && record.outcome !== "playing") trackEvent("game-finished", "daily");
     if (before === "playing" && record.outcome !== "playing") this.onDailyFinished?.(day, record.outcome === "solved", record.tries.length, record.points);
   }
 

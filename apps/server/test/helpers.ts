@@ -51,6 +51,9 @@ export async function testConfig(): Promise<Config> {
     appleRedirectUris: [WEB_REDIRECT],
     googleClientIds: [GOOGLE_CLIENT],
     adminToken: "admin-token-for-tests",
+    umamiUrl: "http://umami.test:8080",
+    umamiIosWebsiteId: "6e4abef3-a889-48c2-b175-9fd0a420b3ef",
+    umamiWebappWebsiteId: "9208fe48-e1e0-4eea-9b99-53dd31feafed",
     port: 0,
   };
 }

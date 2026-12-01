@@ -3519,6 +3519,128 @@
           "createdAt",
           "attachments"
         ]
+      },
+      "StatsBatch": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "web"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^\\d+(\\.\\d+)*$"
+          },
+          "system": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^\\d+(\\.\\d+)*$"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "tablet",
+              "desktop"
+            ]
+          },
+          "lang": {
+            "type": "string",
+            "maxLength": 8,
+            "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,4})*$"
+          },
+          "visitor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "view": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "view"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "onboarding-done",
+                        "sign-in",
+                        "fal-done",
+                        "fal-pair-done",
+                        "challenge-shared",
+                        "invite-shared",
+                        "message-sent",
+                        "couplet-kept"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "game-finished"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "daily",
+                        "jigsaw",
+                        "poet",
+                        "misra",
+                        "book",
+                        "match",
+                        "listen",
+                        "mosh",
+                        "duel"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "app",
+          "version",
+          "system",
+          "device",
+          "lang",
+          "visitor",
+          "items"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -9767,6 +9889,60 @@
           },
           "404": {
             "description": "No such attachment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/stats": {
+      "post": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Count which screens and events an app used, with no account, name or text",
+        "description": "Sent by the iPhone app and the web app, without signing in (an Authorization header and cookies are ignored). Screens are named from a fixed list or are a poem's path; events are a fixed list. The visitor is a random id the device makes anew every day and never links to an account. It is passed to our own Umami and stored nowhere here. Answers 204 even when Umami is not set up or does not answer.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatsBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Taken (or dropped quietly)."
+          },
+          "400": {
+            "description": "Does not follow the format, or carries anything outside it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Larger than 16 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls from one address.",
             "content": {
               "application/json": {
                 "schema": {

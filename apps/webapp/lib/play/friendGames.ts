@@ -1,6 +1,7 @@
 import { Store } from "../reader/store";
 import { ApiError, type Api } from "../account/api";
 import type { LiveEvent } from "../messages/liveEvents";
+import { trackEvent } from "../stats";
 import { playCopy } from "./copy";
 import { DuelState } from "./duelState";
 import { FalPairHold } from "../fal/pairHold";
@@ -317,6 +318,7 @@ export class FriendGames extends Store<number> {
         this.touched.set(event.gameId, this.nextTick());
         const game = this.games.get(event.gameId);
         if (!game) return;
+        if (game.status !== "done" && (game.kind === "mosh" || game.kind === "duel")) trackEvent("game-finished", game.kind);
         const ended = this.withScores({ ...game, status: "done", winner: event.winner, endReason: event.reason, endedAt: new Date(this.now()).toISOString(), turn: null, rounds: event.couplets.length > 0 ? event.couplets : game.rounds }, event.scores);
         this.games.set(event.gameId, ended);
         this.applyToDuel(event, event.gameId);
