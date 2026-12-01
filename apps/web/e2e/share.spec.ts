@@ -66,7 +66,7 @@ test.describe("robots, sitemaps and universal links", () => {
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toContain("application/json");
     const body = await res.json();
-    expect(body.applinks.details[0].components.at(-1)).toEqual({ "/": "/*" });
+    expect(body.applinks.details[0].components).toEqual([{ "/": "/c/*" }, { "/": "/g/*" }, { "/": "/i/*" }]);
   });
 
   test("the link pages and the 404 are not indexed", async ({ page }) => {

@@ -130,7 +130,7 @@ Build them in order. Each slice gets its own branch and follows the loop in `AGE
 ### S5 `feat/site-share`: sharing and search consoles
 
 - OG images for the home, every poet and every poem (a card with the couplet in the style of the fal card), using what the S3 spike chose.
-- The Smart App Banner and universal links for the poem addresses (`/.well-known/apple-app-site-association` already exists; add the poem paths).
+- The Smart App Banner and universal links for the poem addresses (`/.well-known/apple-app-site-association` exists and claims only `/c/*`, `/g/*` and `/i/*`; add the poem paths when the app can open them, app slice 9).
 - `robots.ts`: point to the sitemap index.
 
 ## For the owner
