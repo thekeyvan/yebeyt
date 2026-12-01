@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { upstream } from "../lib/api/upstream";
-import { challengeCode, duelId, moshId } from "../lib/api/stubPlay";
+import { challengeCode, duelId, gameLinkCode, moshId } from "../lib/api/stubPlay";
 import { playStubHeaders } from "../lib/play/debug";
 
 afterEach(() => {
@@ -53,6 +53,33 @@ describe("the debug server's games and challenges (the phone's PlayStub)", () =>
     const duel = (await (await mine(token, "GET", `/v1/games/${duelId}`)).json()) as { kind: string; status: string; players: { score: number }[] };
     expect([duel.kind, duel.status, duel.players.map((player) => player.score)]).toEqual(["duel", "active", [2, 1]]);
     expect((await mine(token, "GET", "/v1/games/nothing")).status).toBe(404);
+  });
+
+  it("joins by the code of a link: the demo مشاعره waits for me, the duel and the فال too; a game that is over or unknown says so", async () => {
+    const token = await signIn();
+    const join = async (code: string) => mine(token, "POST", `/v1/games/by-code/${code}/join`);
+    expect(((await (await join(gameLinkCode.toLowerCase())).json()) as { id: string; kind: string; status: string }).kind).toBe("mosh");
+    expect(((await (await join("D4EL")).json()) as { id: string }).id).toBe(duelId);
+    expect(((await (await join("F4L2")).json()) as { kind: string; status: string })).toMatchObject({ kind: "fal", status: "active" });
+    const over = await join("D0NE");
+    expect([over.status, await over.json()]).toEqual([409, { error: "game_full" }]);
+    expect((await join("ZZZZ")).status).toBe(404);
+  });
+
+  it("puts the game's card in the chat of whoever is invited after the game was made, and refuses a game that has started", async () => {
+    const token = await signIn();
+    const made = (await (await mine(token, "POST", "/v1/games", { kind: "mosh", turnSeconds: 120, invite: [] })).json()) as { game: { id: string; code: string } };
+    const answer = await mine(token, "POST", `/v1/games/${made.game.id}/invite`, { invite: ["kian_k", "ghost", "yebeyt", "niloofar"] });
+    expect([answer.status, await answer.json()]).toEqual([
+      200,
+      { invited: ["kian_k"], skipped: [{ username: "ghost", reason: "not_found" }, { username: "yebeyt", reason: "not_found" }, { username: "niloofar", reason: "yourself" }] },
+    ]);
+    const chats = (await (await mine(token, "GET", "/v1/conversations")).json()) as { items: { id: string; other: { username: string } }[] };
+    const kian = chats.items.find((chat) => chat.other.username === "kian_k")!;
+    const messages = (await (await mine(token, "GET", `/v1/conversations/${kian.id}/messages`)).json()) as { items: { kind: string; fromMe: boolean; payload: object }[] };
+    expect(messages.items[0]).toMatchObject({ kind: "game", fromMe: true, payload: { event: "game_invite", gameId: made.game.id, kind: "mosh", code: made.game.code } });
+    expect((await mine(token, "POST", `/v1/games/${moshId}/invite`, { invite: ["kian_k"] })).status).toBe(409);
+    expect((await mine(token, "POST", "/v1/games/nothing/invite", { invite: ["kian_k"] })).status).toBe(404);
   });
 
   it("has the challenge 7KQ2: ten couplets by Saadi, 8 of 10", async () => {

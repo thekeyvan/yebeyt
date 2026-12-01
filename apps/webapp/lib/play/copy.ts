@@ -76,6 +76,8 @@ export const playCopy = {
 
   /** «بیا مشاعره کنیم · https://yebeyt.com/g/M4R9»: what the link of a game is sent with. */
   gameShare: (game: string, url: string): string => `بیا ${game} کنیم · ${url}`,
+  /** The game's name inside that sentence: «مشاعره» or «بازی رودررو». */
+  gameShareName: (kind: "mosh" | "duel"): string => (kind === "duel" ? "بازی رودررو" : "مشاعره"),
   lobbyFooter: "هر کی اول اومد، بازی شروع می‌شه. تو هم اول می‌تونی بیت اول رو بگی.",
   lobbyDuelFooter: "هر کی اول اومد، بازی شروع می‌شه.",
   lobbyChallengeFooter: "اول خودت ۱۰ بیت رو بازی می‌کنی، بعد چالش برای دوستات می‌ره.",

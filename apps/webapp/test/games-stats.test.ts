@@ -143,8 +143,8 @@ describe("the games", () => {
 
   it("knows the pages that cover the tabs, a poet's round and a poet in an address", () => {
     expect(["/games/poet", "/games/listen", "/games/daily"].map(isGamePage)).toEqual([true, true, true]);
-    expect(["/games", "/games/catalog", "/games/poet/x", "/games/mosh", "/games/mosh/", "/games/lobby/x", "/c", "/c/7KQ", "/c/7KQ22", "/games/duel/a/b"].map(isGamePage)).toEqual(Array(10).fill(false));
-    expect(["/games/lobby", "/games/mosh/g1", "/games/duel/new-duel", "/c/7KQ2"].map(isGamePage)).toEqual([true, true, true, true]);
+    expect(["/games", "/games/catalog", "/games/poet/x", "/games/mosh", "/games/mosh/", "/games/lobby/x", "/c", "/c/7KQ", "/c/7KQ22", "/games/duel/a/b", "/g", "/g/M4R", "/g/M4R9X"].map(isGamePage)).toEqual(Array(13).fill(false));
+    expect(["/games/lobby", "/games/mosh/g1", "/games/duel/new-duel", "/c/7KQ2", "/g/M4R9"].map(isGamePage)).toEqual([true, true, true, true, true]);
     expect(poetGameURL("hafez")).toBe("/games/misra?poet=hafez");
     expect([parsePoet("hafez"), parsePoet(["saadi", "x"]), parsePoet("../x"), parsePoet(""), parsePoet(undefined)]).toEqual(["hafez", "saadi", undefined, undefined, undefined]);
   });

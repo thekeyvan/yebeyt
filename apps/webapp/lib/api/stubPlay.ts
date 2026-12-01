@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { MessagesWorld } from "./stubMessages";
 
 // What the debug server answers for games with friends and challenges (Debug/PlayStub.swift of the phone): a مشاعره game with Sara where it is my turn (`g1`: the
 // couplets chain on «س» and «د»), a رودررو game (`d1`, played by live events: the tests push them), games made in the lobby (they wait for a friend), and a challenge
@@ -11,6 +12,8 @@ export const duelId = "d1";
 /** The duel Aryan invited me to in the chat. */
 export const aryanDuelId = "g2";
 export const challengeCode = "7KQ2";
+/** The link `yebeyt.com/g/7KQ3` of a مشاعره that waits for me (joining it opens `g1`, with Sara); «D4EL» is the duel `d1`, «F4L1» and «F4L2» the فال games, «M4R9» the game made in the lobby, and «D0NE» one that is over. */
+export const gameLinkCode = "7KQ3";
 /** The فال دونفره with Sara that is on, and the invitation Aryan sent in the chat (it waits until I join). A فال دونفره made here is `new-fal`. */
 export const falId = "fal1";
 export const falInviteId = "fal2";
@@ -121,10 +124,48 @@ const challenge = () => ({ creator: { username: "nila", displayName: "نیلوف
 const json = (status: number, body: unknown) => Response.json(body, { status });
 const error = (status: number, code: string) => json(status, { error: code });
 
-type Call = { method: string; pathname: string; given: Record<string, any>; hasToken: boolean; world: PlayWorld };
+type Call = { method: string; pathname: string; given: Record<string, any>; hasToken: boolean; world: PlayWorld; messages?: MessagesWorld };
+
+/** Joining by the code of a link: the games of the stub by their codes, and the one made in the lobby. */
+function joinByCode(world: PlayWorld, code: string): Response {
+  switch (code) {
+    case gameLinkCode:
+      return json(200, mosh(world, moshId, false));
+    case "D4EL":
+      return json(200, duel());
+    case "F4L1":
+    case "F4L2": {
+      const id = code === "F4L1" ? falId : falInviteId;
+      if (id === falInviteId) world.fals.set(id, { other: "aryan", started: true });
+      return json(200, fal(world, id));
+    }
+    case "M4R9": {
+      const [made] = [...world.made];
+      return made ? json(200, waiting(made[0], made[1])) : error(404, "not_found");
+    }
+    case "D0NE":
+      return error(409, "game_full");
+    default:
+      return error(404, "not_found");
+  }
+}
+
+/** Inviting to a game made here that still waits: each person who can play gets its card in their chat. */
+function invite(world: PlayWorld, id: string, names: unknown, messages?: MessagesWorld): Response {
+  const kind = world.made.get(id) ?? (world.fals.get(id)?.started === false ? "fal" : undefined);
+  if (!kind) return isFal(world, id) || id === moshId || id === duelId || id === aryanDuelId ? error(409, "game_not_waiting") : error(404, "not_found");
+  const invited: string[] = [];
+  const skipped: { username: string; reason: string }[] = [];
+  for (const username of new Set(Array.isArray(names) ? names.map((name) => String(name).toLowerCase()) : [])) {
+    const result = username === "niloofar" ? "yourself" : (messages?.addGameInvite(username, { id, kind, code: kind === "fal" ? "F4L1" : "M4R9" }) ?? "not_found");
+    if (result === "invited") invited.push(username);
+    else skipped.push({ username, reason: result });
+  }
+  return json(200, { invited, skipped });
+}
 
 /** The answer for a call of games or challenges; undefined for a path that is not theirs. */
-export function playAnswer({ method, pathname, given, hasToken, world }: Call): Response | undefined {
+export function playAnswer({ method, pathname, given, hasToken, world, messages }: Call): Response | undefined {
   const parts = pathname.split("/").filter(Boolean); // v1, games, g1, moves
   const route = `${method} ${pathname}`;
   switch (route) {
@@ -153,6 +194,7 @@ export function playAnswer({ method, pathname, given, hasToken, world }: Call): 
       return hasToken || name !== "" ? json(201, { id: "00000000-0000-4000-8000-0000000000c1" }) : error(400, "invalid_request");
     }
   }
+  if (parts[1] === "games" && parts[2] === "by-code" && parts.length === 5 && parts[4] === "join" && method === "POST") return joinByCode(world, parts[3]!.toUpperCase());
   if (parts[1] !== "games" || parts.length < 3) return undefined;
   const id = parts[2]!;
   if (method === "GET" && parts.length === 3) {
@@ -172,6 +214,8 @@ export function playAnswer({ method, pathname, given, hasToken, world }: Call): 
         return json(200, fal(world, id));
       }
       return json(200, id === duelId || id === aryanDuelId ? duel(id) : mosh(world, id, false));
+    case "invite":
+      return invite(world, id, given.invite, messages);
     case "moves":
       world.played.push({ move: { n: 0, username: "niloofar", key: String(given.key ?? "/hafez/ghazal/sh1#0"), m1: String(given.m1 ?? ""), m2: String(given.m2 ?? ""), createdAt: iso(0) }, at: Date.now() });
       return json(200, mosh(world, id, false));

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Services } from "../../lib/account/services";
 import type { PersonShort } from "../../lib/friends/models";
@@ -20,8 +19,8 @@ import { RoundButton } from "../library/chrome";
 import { CheckIcon, ChevronRightIcon } from "../ui/icons";
 import { Segmented } from "../ui/Segmented";
 import { toast } from "../ui/Toast";
-import { browserEnvironment, send } from "../../lib/reader/send";
 import { ShareLinks } from "./ShareLinks";
+import { useReplace } from "./useReplace";
 import { useSignedInServices } from "./useGuarded";
 
 const muted = "text-[11.5px] text-[#8A8698]";
@@ -51,12 +50,11 @@ function LobbyFrame({ children }: { children: ReactNode }) {
 }
 
 function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
-  const router = useRouter();
-  const { modal } = useGame();
+  const goTo = useReplace();
   const [model] = useState(() => new LobbyModel(start, services.api));
   useStore(model);
   const me = useStore(services.session)?.user;
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<"more" | "create" | false>(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => void model.loadFriends(), [model]);
 
@@ -64,46 +62,44 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
   const footer = game === "mosh" ? playCopy.lobbyFooter : game === "duel" ? playCopy.lobbyDuelFooter : playCopy.lobbyChallengeFooter;
 
   async function make() {
-    const made = await model.makeGame(services.games, (text, username) => services.messages.sendText(text, username));
+    const made = await model.makeGame(services.games);
     if (made && model.skippedLine) toast(model.skippedLine);
     return made;
   }
 
-  /** A tap on a way to share the link makes the game first (the link has its code), with the invitations picked so far. */
-  async function prepareShare() {
+  /** «لینک رو بساز»: the game is made for the link (with the invitations picked so far), and the row then shares it in the press. */
+  async function makeLink() {
     try {
-      const made = await make();
-      if (!made) return undefined;
-      const url = `https://${playCopy.gameLink(made.code)}`;
-      return { text: playCopy.gameShare(game === "duel" ? "بازی رودررو" : "مشاعره", url), url };
+      await make();
     } catch (error) {
       toast(playCopy.gameError(error));
-      return undefined;
     }
   }
 
-  /** «لینک بازی رو بفرست» with no friends to invite: the share sheet, or the link copied. */
-  async function shareLink() {
-    const payload = await prepareShare();
-    if (payload) void send(payload.text, browserEnvironment(), () => toast("کپی شد"));
-  }
+  const { made } = model;
+  const url = made === undefined ? undefined : `https://${playCopy.gameLink(made.code)}`;
+  const payload = url === undefined ? undefined : { text: playCopy.gameShare(playCopy.gameShareName(game === "duel" ? "duel" : "mosh"), url), url };
 
-  /** The game takes the lobby's place: over a page of the app the address is replaced; a lobby opened by its link has no page of the app under it, so the game is loaded afresh. */
-  const goTo = (url: string) => (modal ? router.replace(url) : window.location.replace(url));
-
-  async function submit() {
+  /** The game takes the lobby's place. A challenge has nothing to make yet: its round is played first. */
+  async function open() {
     if (busy) return;
     setBusy(true);
     try {
       const { plan } = model;
       if (plan.kind === "challenge") return goTo(challengeRoundURL(plan.game, plan.invite));
-      const made = await make();
-      if (made) goTo(gameURL(plan.game, made.id));
+      const started = await make();
+      if (started) goTo(gameURL(plan.game, started.id));
     } catch (error) {
       toast(playCopy.gameError(error));
     } finally {
       setBusy(false);
     }
+  }
+
+  /** «بساز و دعوت کن»: with nobody picked the friends come first, and the game is made as soon as one is. */
+  function submit() {
+    if (model.needsPick) setPicking("create");
+    else void open();
   }
 
   const pick = (username: string) => model.toggle(username) || toast(playCopy.tooManyInvites);
@@ -138,7 +134,7 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
             <EmptyCard
               title="هنوز دوستی توی یه بیت نداری"
               message={challengeOf(game) === undefined ? "لینک بازی رو بفرست. دوستت بدون اپ هم می‌تونه همون‌جا بازی کنه." : "بعد از بازی، لینک چالش رو می‌تونی برای هر کی خواستی بفرستی."}
-              action={challengeOf(game) === undefined ? { label: "لینک بازی رو بفرست", icon: icons.link, onClick: () => void shareLink() } : undefined}
+              action={challengeOf(game) === undefined ? { label: "لینک بازی رو بفرست", icon: icons.link, onClick: () => void open() } : undefined}
               link={{ label: "پیدا کردن دوست", href: "/people" }}
               picture={challengeOf(game) === undefined ? <LobbyLinkArt initial={initialOf(me?.displayName ?? me?.username)} /> : undefined}
             />
@@ -149,7 +145,7 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
               {model.people.map((person) => (
                 <Person key={person.username} person={person} on={model.selected.includes(person.username)} toggle={() => pick(person.username)} />
               ))}
-              <button type="button" data-testid="lobby-more" onClick={() => setPicking(true)} className="flex shrink-0 flex-col items-center gap-1">
+              <button type="button" data-testid="lobby-more" onClick={() => setPicking("more")} className="flex shrink-0 flex-col items-center gap-1">
                 <span className="grid size-[50px] place-items-center rounded-full border-2 border-dashed border-[#B9B4C6] text-[22px] text-muted">+</span>
                 <span className="text-xs text-muted">بیشتر</span>
               </button>
@@ -164,24 +160,28 @@ function Lobby({ services, start }: { services: Services; start: LobbyStart }) {
                   {model.linkText}
                 </span>
               </div>
-              <ShareLinks prepare={prepareShare} />
+              <ShareLinks payload={payload} make={makeLink} />
               <p className={cn(muted, "leading-[1.7]")}>با لینک، بدون نصب هم می‌تونه بیاد توی بازی.</p>
             </div>
           )}
         </div>
 
-        <BigButton compact className="h-14 text-[21px]" disabled={busy} onClick={() => void submit()} data-testid="lobby-create">
+        <BigButton compact className="h-14 text-[21px]" disabled={busy} onClick={submit} data-testid="lobby-create">
           بساز و دعوت کن
         </BigButton>
         <p className={cn(muted, "text-center")}>{footer}</p>
       </div>
       <PeoplePickSheet
         services={services}
-        open={picking}
+        open={picking !== false}
         onClose={() => setPicking(false)}
         title="کی رو دعوت کنی؟"
         invite
-        choose={async (person) => (model.add(person) ? undefined : playCopy.tooManyInvites)}
+        choose={async (person) => {
+          if (!model.add(person)) return playCopy.tooManyInvites;
+          if (picking === "create") void open();
+          return undefined;
+        }}
       />
     </LobbyFrame>
   );

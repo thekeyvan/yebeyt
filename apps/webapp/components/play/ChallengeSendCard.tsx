@@ -45,13 +45,6 @@ function Card({ offer, services }: { offer: ChallengeOffer; services: NonNullabl
     };
   }, [services]);
 
-  /** A tap on a way to share waits for the challenge to be made. */
-  async function shareable() {
-    await sender.create();
-    if (!sender.share) toast(playCopy.challengePending);
-    return sender.share;
-  }
-
   const shown = friends.slice(0, 3);
   return (
     <div data-testid="challenge-send" className="flex flex-col gap-3.5">
@@ -90,7 +83,7 @@ function Card({ offer, services }: { offer: ChallengeOffer; services: NonNullabl
             </button>
           </div>
         )}
-        <ShareLinks labelled prepare={shareable} />
+        <ShareLinks labelled payload={sender.share} />
       </div>
       <div className="flex items-center gap-2.5 rounded-[20px] bg-white px-3.5 py-2.5 shadow-[0_2px_4px_rgba(20,17,43,0.06)]">
         <span className="text-[13px] font-bold text-ink">توی اپ:</span>

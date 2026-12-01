@@ -19,6 +19,8 @@ export type EndReason = NonNullable<Schemas["GameSummary"]["endReason"]>;
 /** `Game` (and `GameSummary`, which has no moves or rounds: they are empty here). */
 export type FriendGame = Omit<Schemas["GameSummary"], "turn" | "kind" | "falPath"> & { kind: GameKind; turn: NonNullable<Schemas["GameSummary"]["turn"]> | null; moves: MoshMove[]; rounds: DuelResult[]; /** A فال دونفره that was opened: the ghazal both were given. */ falPath?: string | null };
 export type GameCreated = Omit<Schemas["GameCreated"], "game"> & { game: FriendGame };
+/** What `POST /v1/games/<id>/invite` says: who got the card and who was skipped (with the reason). */
+export type GameInvited = Schemas["GameInvited"];
 export type GameScore = { username: string; score: number };
 
 /** The two games that are challenges: the same ten couplets for each player. */

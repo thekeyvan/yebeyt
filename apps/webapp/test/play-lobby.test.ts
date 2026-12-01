@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../lib/account/api";
 import { lobbyGames, LobbyModel, lobbyTitle, turnChoices, type LobbyStart } from "../lib/play/lobbyModel";
-import type { FriendGame, GameCreated } from "../lib/play/models";
+import type { FriendGame, GameCreated, GameInvited } from "../lib/play/models";
 import { game } from "./play";
 
 // The port of LobbyModelTests (PlayLobbyChallengeTests.swift).
@@ -12,10 +12,14 @@ const waiting: FriendGame = game({ id: "made", status: "waiting", turn: null });
 const created = (extra: Partial<GameCreated> = {}): GameCreated => ({ game: waiting, invited: [], skipped: [], ...extra });
 
 /** A games store that records what it was asked to make, and answers one at a time. */
-function rig(answer: () => Promise<GameCreated> = async () => created()) {
+function rig(answer: () => Promise<GameCreated> = async () => created(), later: (usernames: readonly string[]) => Promise<GameInvited> = async (usernames) => ({ invited: [...usernames], skipped: [] })) {
   const made: { kind: string; turnSeconds: number | undefined; invite: readonly string[] }[] = [];
-  const games = { create: async (kind: "mosh" | "duel", turnSeconds: number | undefined, invite: readonly string[]) => (made.push({ kind, turnSeconds, invite }), answer()) };
-  return { made, games: games as never };
+  const invitedLater: { gameId: string; usernames: readonly string[] }[] = [];
+  const games = {
+    create: async (kind: "mosh" | "duel", turnSeconds: number | undefined, invite: readonly string[]) => (made.push({ kind, turnSeconds, invite }), answer()),
+    invite: async (gameId: string, usernames: readonly string[]) => (invitedLater.push({ gameId, usernames }), later(usernames)),
+  };
+  return { made, invitedLater, games: games as never };
 }
 
 async function lobby(start: LobbyStart = {}, names = ["sara.ghazal", "kian_k", "mahsa.m", "bardia"], cannotPlay: string[] = []) {
@@ -90,6 +94,26 @@ describe("the lobby's choices", () => {
   });
 });
 
+describe("who the game is made for", () => {
+  it("asks for somebody first when nobody is picked, for a game made on the server", async () => {
+    const model = await lobby();
+    expect(model.needsPick).toBe(true);
+    model.toggle("sara.ghazal");
+    expect(model.needsPick).toBe(false);
+    model.toggle("sara.ghazal");
+    model.game = "duel";
+    expect(model.needsPick).toBe(true);
+    model.game = "jigsaw"; // a challenge is played first and goes to friends afterwards
+    expect(model.needsPick).toBe(false);
+  });
+
+  it("does not ask again once the game was made for the link", async () => {
+    const model = await lobby();
+    await model.makeGame(rig().games);
+    expect(model.needsPick).toBe(false);
+  });
+});
+
 describe("making the game", () => {
   it("makes it once for the link and the button", async () => {
     const model = await lobby();
@@ -119,31 +143,38 @@ describe("making the game", () => {
     expect(made).toHaveLength(1);
   });
 
-  it("sends the link in a chat to friends picked after the game was made, once", async () => {
+  it("invites friends picked after the game was made with the game's card, once", async () => {
     const model = await lobby();
-    const { made, games } = rig(async () => created({ invited: ["sara.ghazal"] }));
-    const sent: string[] = [];
-    const send = async (text: string, username: string) => (sent.push(`${username}: ${text}`), undefined);
+    const { made, invitedLater, games } = rig(async () => created({ invited: ["sara.ghazal"] }));
     model.toggle("sara.ghazal");
-    await model.makeGame(games, send);
-    expect(sent).toEqual([]); // she was in the invitations
+    await model.makeGame(games);
+    expect(invitedLater).toEqual([]); // she was in the invitations
     model.toggle("kian_k");
-    await model.makeGame(games, send);
-    await model.makeGame(games, send);
-    expect(sent).toEqual(["kian_k: بیا مشاعره کنیم · https://yebeyt.com/g/M4R9"]);
+    model.toggle("mahsa.m");
+    await model.makeGame(games);
+    await model.makeGame(games);
+    expect(invitedLater).toEqual([{ gameId: "made", usernames: ["kian_k", "mahsa.m"] }]);
     expect(made).toHaveLength(1);
   });
 
-  it("tells a chat invitation that failed, and tries it again", async () => {
+  it("tells who a late invitation skipped, and who it could not reach, and tries the second again", async () => {
     const model = await lobby();
-    const { games } = rig();
+    let fail = true;
+    const { invitedLater, games } = rig(undefined, async (usernames) => {
+      if (fail) throw new ApiError(0);
+      return { invited: usernames.filter((name) => name !== "kian_k"), skipped: [{ username: "kian_k", reason: "friends_only" as const }] };
+    });
     model.toggle("kian_k");
-    await model.makeGame(games, async () => "پیام نرفت");
-    expect(model.skippedLine).toBe("kian_k: پیام نرفت");
-    const sent: string[] = [];
-    await model.makeGame(games, async (_text, username) => (sent.push(username), undefined));
-    expect(sent).toEqual(["kian_k"]);
-    expect(model.skippedLine).toBeUndefined();
+    model.toggle("mahsa.m");
+    await model.makeGame(games);
+    expect(model.skippedLine).toContain("kian_k: ");
+    expect(model.skippedLine).toContain("mahsa.m: ");
+    fail = false;
+    await model.makeGame(games);
+    expect(invitedLater).toHaveLength(2);
+    expect(model.skippedLine).toBe("kian_k فقط از دوستاش دعوت به بازی می‌گیره");
+    await model.makeGame(games);
+    expect(invitedLater).toHaveLength(2); // nobody is left to try
   });
 
   it("tries a failed make again", async () => {

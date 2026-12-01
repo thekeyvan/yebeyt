@@ -29,26 +29,19 @@ export function FalFriend({ services, onClose, onInvite, onWait }: { services: S
   const { phase, people, query, selected } = useStore(model)!;
   const [linkGame, setLinkGame] = useState<FriendGame>();
   const [showsLink, setShowsLink] = useState(false);
-  const [making, setMaking] = useState(false);
   useEffect(() => void model.load(), [model]);
   const visible = model.visible;
 
-  /** A tap on a way to share makes the game first (the link has its code); the next taps share the same one. */
-  async function prepareShare() {
-    if (making) return undefined;
-    setMaking(true);
+  /** «لینک رو بساز»: the game for the link is made, and the row then shares it in the press. */
+  async function makeLink() {
     try {
-      const game = linkGame ?? (await services.games.createFal());
-      setLinkGame(game);
-      const url = `https://${playCopy.gameLink(game.code)}`;
-      return { text: playCopy.falShare(url), url };
+      setLinkGame(await services.games.createFal());
     } catch (error) {
       toast(playCopy.gameError(error));
-      return undefined;
-    } finally {
-      setMaking(false);
     }
   }
+
+  const url = linkGame && `https://${playCopy.gameLink(linkGame.code)}`;
 
   return (
     <div data-testid="fal-friend" className="flex h-full flex-col">
@@ -97,7 +90,7 @@ export function FalFriend({ services, onClose, onInvite, onWait }: { services: S
             <Glyph path={icons.link} size={18} color="currentColor" width={2.2} />
             دوستت اپ رو نداره؟ لینک بفرست
           </button>
-          {showsLink && <ShareLinks prepare={prepareShare} />}
+          {showsLink && <ShareLinks payload={url ? { text: playCopy.falShare(url), url } : undefined} make={makeLink} />}
           {showsLink && linkGame && (
             <button type="button" data-testid="fal-wait-link" onClick={() => onWait(linkGame)} className="min-h-8 text-sm font-bold text-lapis">
               منتظرش می‌مونم

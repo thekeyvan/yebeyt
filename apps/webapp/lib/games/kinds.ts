@@ -98,7 +98,7 @@ export const isPlayable = (kind: string): kind is PlayableKind => (playableKinds
 export const pageOf = (kind: PlayableKind): string => `/games/${kind}`;
 
 /** The games with a friend and the board of a challenge have pages of their own: «بازی با دوست» (`/games/lobby`), a game by its id (`/games/mosh/<id>`, `/games/duel/<id>`) and a challenge by its code (`/c/<code>`). */
-const friendPage = /^\/(?:fal(?:\/(?:history|pair|result))?|games\/lobby|games\/(?:mosh|duel)\/[A-Za-z0-9_-]+|c\/[0-9A-Za-z]{4})$/;
+const friendPage = /^\/(?:fal(?:\/(?:history|pair|result))?|games\/lobby|games\/(?:mosh|duel)\/[A-Za-z0-9_-]+|[cg]\/[0-9A-Za-z]{4})$/;
 
 /** Whether the path is a game's page: it covers the tabs, as the reader does. */
 export const isGamePage = (pathname: string): boolean => playableKinds.some((kind) => pageOf(kind) === pathname) || friendPage.test(pathname);

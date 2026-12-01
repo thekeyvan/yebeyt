@@ -116,7 +116,7 @@ describe("the screens have names, never typed text", () => {
       ["/explore/search", "جست‌وجو"], ["/explore/mood/love", "موضوع"], ["/explore/poets", "همه‌ی شاعرها"], ["/games/catalog", "همه‌ی بازی‌ها"],
       ["/games/leaderboard", "رده‌بندی"], ["/games/daily", "معمای امروز"], ["/games/jigsaw", "جورچین بیت"], ["/games/poet", "حدس شاعر"], ["/games/misra", "مصراع دوم"],
       ["/games/book", "از کدوم کتاب؟"], ["/games/match", "معنی‌یاب"], ["/games/listen", "گوش کن"], ["/games/lobby", "بازی با دوست"], ["/games/mosh/g1", "مشاعره"],
-      ["/games/duel/d1", "بازی رودررو"], ["/c/7KQ2", "چالش"], ["/me/divan", "دیوان"], ["/me/privacy", "حریم خصوصی"], ["/me/avatar", "چهره"], ["/me/invite", "دعوت دوستان"],
+      ["/games/duel/d1", "بازی رودررو"], ["/c/7KQ2", "چالش"], ["/g/M4R9", "بازی با دوست"], ["/me/divan", "دیوان"], ["/me/privacy", "حریم خصوصی"], ["/me/avatar", "چهره"], ["/me/invite", "دعوت دوستان"],
       ["/me/settings", "تنظیمات"], ["/me/badges", "نشان‌ها"], ["/me/licenses", "مجوزها"], ["/me/friends", "دوستا"], ["/messages/requests", "درخواست‌های دوستی"],
       ["/messages/sara", "گفتگو"], ["/messages/sara/divan", "دیوان مشترک"], ["/people", "پیدا کردن دوست"], ["/u/sara", "صفحه‌ی یه آدم"], ["/dev/stickers", "خونه"],
     ];

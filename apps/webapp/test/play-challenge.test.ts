@@ -35,10 +35,28 @@ describe("the link of a challenge", () => {
   it("is made a link in a text, and the text stays the same", () => {
     const text = "چالش · yebeyt.com/c/7KQ2";
     const parts = linked(text);
-    expect(parts.filter((part) => part.code)).toEqual([{ text: "yebeyt.com/c/7KQ2", code: "7KQ2" }]);
+    expect(parts.filter((part) => part.code)).toEqual([{ text: "yebeyt.com/c/7KQ2", code: "7KQ2", kind: "challenge" }]);
     expect(parts.map((part) => part.text).join("")).toBe(text);
     expect(linked("سلام")).toEqual([{ text: "سلام" }]);
     expect(linked("yebeyt.com/c/AB12 و yebeyt.com/c/CD34 تموم").map((part) => part.code)).toEqual(["AB12", undefined, "CD34", undefined]);
+  });
+});
+
+describe("the link of a game in a text", () => {
+  it("is a link to the game, beside the link of a challenge", () => {
+    const text = "بیا مشاعره کنیم · https://yebeyt.com/g/M4R9 یا yebeyt.com/c/7KQ2";
+    const parts = linked(text);
+    expect(parts.filter((part) => part.code)).toEqual([
+      { text: "https://yebeyt.com/g/M4R9", code: "M4R9", kind: "game" },
+      { text: "yebeyt.com/c/7KQ2", code: "7KQ2", kind: "challenge" },
+    ]);
+    expect(parts.map((part) => part.text).join("")).toBe(text);
+  });
+
+  it("is only a code of four letters or digits on yebeyt.com", () => {
+    expect(linked("yebeyt.com/g/M4R9X")).toEqual([{ text: "yebeyt.com/g/M4R9X" }]);
+    expect(linked("other.com/g/M4R9")).toEqual([{ text: "other.com/g/M4R9" }]);
+    expect(linked("yebeyt.com/i/sara")).toEqual([{ text: "yebeyt.com/i/sara" }]);
   });
 });
 

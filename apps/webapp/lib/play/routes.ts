@@ -28,6 +28,9 @@ export const gameURL = (kind: "mosh" | "duel", id: string): string => `/games/${
 /** The board of a challenge by its code. */
 export const challengeURL = (code: string): string => `/c/${code}`;
 
+/** The link of a game that waits, by its code: it joins it and opens it. */
+export const gameLinkURL = (code: string): string => `/g/${code}`;
+
 /** جورچین or حدس شاعر played first for a challenge that goes to these friends afterwards: `/games/jigsaw?invite=sara.ghazal,kian_k`. */
 export function challengeRoundURL(game: "jigsaw" | "poet", invite: readonly string[]): string {
   return invite.length > 0 ? `/games/${game}?${new URLSearchParams({ invite: invite.join(",") })}` : `/games/${game}`;
@@ -43,3 +46,6 @@ export const isGameId = (id: string): boolean => /^[A-Za-z0-9_-]{1,64}$/.test(id
 
 /** Whether a code (of a challenge) is one the server's address takes. */
 export const isChallengeCode = (code: string): boolean => /^[0-9A-Za-z]{4}$/.test(code);
+
+/** Whether a code (of a game link) is one the server's address takes: four letters or digits, as a challenge's. */
+export const isGameCode = isChallengeCode;

@@ -31,6 +31,7 @@ const pages: readonly (readonly [RegExp, ScreenName])[] = [
   [/^\/games\/mosh\//, "مشاعره"],
   [/^\/games\/duel\//, "بازی رودررو"],
   [/^\/c\//, "چالش"],
+  [/^\/g\//, "بازی با دوست"],
   [/^\/fal(?:\/|$)/, "فال حافظ"],
   [/^\/me\/divan$/, "دیوان"],
   [/^\/me\/privacy$/, "حریم خصوصی"],

@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import { parseLobby, isChallengeCode, isGameId } from "../../lib/play/routes";
+import { parseLobby, isChallengeCode, isGameCode, isGameId } from "../../lib/play/routes";
 import { GameLayer } from "../games/GameCover";
 import { ChallengeAcceptScreen } from "./ChallengeAcceptScreen";
 import { DuelScreen } from "./DuelScreen";
+import { GameLinkScreen } from "./GameLinkScreen";
 import { LobbyScreen } from "./LobbyScreen";
 import { MoshScreen } from "./MoshScreen";
 
@@ -42,6 +43,15 @@ export function ChallengePage({ modal, code }: { modal: boolean; code: string })
   return (
     <GameLayer modal={modal}>
       <ChallengeAcceptScreen key={code} code={code} />
+    </GameLayer>
+  );
+}
+
+export function GameLinkPage({ modal, code }: { modal: boolean; code: string }) {
+  if (!isGameCode(code)) notFound();
+  return (
+    <GameLayer modal={modal}>
+      <GameLinkScreen key={code} code={code} />
     </GameLayer>
   );
 }

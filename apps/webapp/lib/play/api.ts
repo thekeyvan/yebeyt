@@ -1,6 +1,6 @@
 import type { Call } from "../account/api";
 import type { components } from "../api/schema";
-import { gameOf, type Challenge, type ChallengeCreated, type ChallengeGame, type FriendGame, type GameCreated, type LobbyKind } from "./models";
+import { gameOf, type Challenge, type ChallengeCreated, type ChallengeGame, type FriendGame, type GameCreated, type GameInvited, type LobbyKind } from "./models";
 
 type Schemas = components["schemas"];
 
@@ -23,6 +23,12 @@ export function playApi(call: Call) {
     async joinGame(id: string): Promise<FriendGame> {
       return gameOf(await call<Schemas["Game"]>("POST", `/v1/games/${at(id)}/join`));
     },
+    /** Takes the seat of a waiting game by the code of its link (any case). */
+    async joinGameByCode(code: string): Promise<FriendGame> {
+      return gameOf(await call<Schemas["Game"]>("POST", `/v1/games/by-code/${at(code)}/join`));
+    },
+    /** Sends the game's card to up to five people, for a game that still waits. */
+    inviteToGame: (id: string, invite: readonly string[]) => call<GameInvited>("POST", `/v1/games/${at(id)}/invite`, { body: { invite } }),
     async game(id: string): Promise<FriendGame> {
       return gameOf(await call<Schemas["Game"]>("GET", `/v1/games/${at(id)}`));
     },

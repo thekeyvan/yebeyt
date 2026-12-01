@@ -5,10 +5,12 @@ import { nameOf } from "../games/kinds";
 import { Store } from "../reader/store";
 import { challengeItemCount, type ChallengeOffer } from "./challengeOffer";
 import { playCopy, type Outcome } from "./copy";
-import type { SendText } from "./lobbyModel";
 import type { Challenge, ChallengeCreated } from "./models";
 
 type SenderApi = Pick<Api, "createChallenge">;
+
+/** Sends a chat text to a username; returns the line to show when it failed. */
+export type SendText = (text: string, username: string) => Promise<string | undefined>;
 
 export type SenderPhase = { kind: "idle" } | { kind: "creating" } | { kind: "created"; made: ChallengeCreated } | { kind: "failed"; line: string };
 type SenderState = { phase: SenderPhase; /** The usernames that got the challenge as a chat message. */ sent: readonly string[] };

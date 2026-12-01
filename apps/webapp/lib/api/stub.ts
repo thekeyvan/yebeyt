@@ -215,7 +215,7 @@ function stubAnswer({ method, path, credential, body, headers }: Call): Response
       return Response.json({ totalPoints: account.points, weekPoints: account.points, streakDays: account.progress.streakDays, league: { tier: 1 } });
     default:
       return (
-        playAnswer({ method, pathname: url.pathname, given, hasToken: true, world: account.play }) ??
+        playAnswer({ method, pathname: url.pathname, given, hasToken: true, world: account.play, messages: account.messages }) ??
         messagesAnswer({ method, pathname: url.pathname, search: searchParams, given, world: account.messages, friends: account.world }) ??
         friendsAnswer({ method, pathname: url.pathname, search: searchParams, given, world: account.world, me: account.user as Me, mine: new Set(account.reactions.keys()) }) ??
         error(404, "not_found")

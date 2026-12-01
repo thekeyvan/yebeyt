@@ -114,6 +114,15 @@ export class MessagesWorld {
     this.chats.set(username, [line(`fal-${gameId}`, username, "fal", { event: "fal", gameId, path }, new Date().toISOString()), ...messages]);
   }
 
+  /** The card the server writes into the chat of a person invited to a game that waits (the same message as at the game's making); not for «یه بیت» or somebody unknown. */
+  addGameInvite(username: string, game: { id: string; kind: string; code: string }): "invited" | "not_found" {
+    if (!people[username]?.canPlay) return "not_found";
+    const fal = game.kind === "fal";
+    const payload = fal ? { event: "fal_invite", gameId: game.id, code: game.code } : { event: "game_invite", gameId: game.id, kind: game.kind, code: game.code };
+    this.chats.set(username, [line(this.nextId("invite"), username, fal ? "fal" : "game", payload, new Date().toISOString(), true), ...(this.chats.get(username) ?? [])]);
+    return "invited";
+  }
+
   totalUnread(): number {
     return [...this.unread.values()].reduce((sum, one) => sum + one, 0);
   }

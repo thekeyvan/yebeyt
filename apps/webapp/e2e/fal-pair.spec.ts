@@ -64,8 +64,10 @@ test("the link makes a game for whoever opens it", async ({ page }) => {
   await toTheFriends(page);
   await page.getByTestId("fal-link").click();
   const made = page.waitForRequest((request) => request.url().endsWith("/api/v1/games") && request.method() === "POST");
-  await page.getByRole("button", { name: "کپی لینک" }).click();
+  await expect(page.getByRole("button", { name: "کپی لینک" })).toHaveCount(0); // the game is made first, in a press of its own: the share then happens in the press
+  await page.getByRole("button", { name: "لینک رو بساز" }).click();
   expect((await made).postDataJSON()).toEqual({ kind: "fal" });
+  await expect(page.getByRole("button", { name: "کپی لینک" })).toBeEnabled();
   await expect(page.getByTestId("fal-wait-link")).toBeVisible();
   await page.getByTestId("fal-wait-link").click();
   await expect(page.getByTestId("fal-pair")).toBeVisible();

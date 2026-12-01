@@ -9,6 +9,7 @@ import { FacePerson } from "../friends/FacePerson";
 import { GameCloseButton, GameLoading } from "../games/chrome";
 import { GameIcon } from "../games/GameIcon";
 import { TimerIcon } from "../ui/icons";
+import { GameInvite } from "./GameInvite";
 import { GameWaiting } from "./GameWaiting";
 import { MoshEnd } from "./MoshEnd";
 import { MoshMoves } from "./MoshMoves";
@@ -79,11 +80,14 @@ function Mosh({ services, gameId }: { services: Services; gameId: string }) {
         </span>
       </div>
       {state.isWaiting ? (
-        <div data-testid="mosh-waiting" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
+        <div data-testid="mosh-waiting" className="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto px-[18px] pt-8 pb-6">
           <p className="text-2xl text-ink">{playCopy.waiting("")}</p>
           <p dir="ltr" className="text-[13px] font-bold text-lapis">
             {playCopy.gameLink(state.game.code)}
           </p>
+          <div className="mt-3 flex w-full justify-center">
+            <GameInvite services={services} game={state.game} />
+          </div>
         </div>
       ) : (
         <MoshMoves state={state} />

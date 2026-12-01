@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { Services } from "../../lib/account/services";
 import { useLibraryData, useStore } from "../../lib/library/browser";
 import { persianClock } from "../../lib/persian";
@@ -11,6 +11,7 @@ import { useGame } from "../games/GameCover";
 import { GameIcon } from "../games/GameIcon";
 import { RoundEnd } from "../games/RoundEnd";
 import { DuelQuestion } from "./DuelQuestion";
+import { GameInvite } from "./GameInvite";
 import { GameWaiting } from "./GameWaiting";
 import { DuelScore } from "./DuelScore";
 import { useNow } from "./useNow";
@@ -67,7 +68,9 @@ function Duel({ services, gameId }: { services: Services; gameId: string }) {
     >
       <div data-testid="duel" className="flex min-h-full flex-col gap-3.5 pb-4">
         {game.status === "waiting" ? (
-          <Message text={playCopy.waiting("")} detail={playCopy.gameLink(game.code)} />
+          <Message text={playCopy.waiting("")} detail={playCopy.gameLink(game.code)}>
+            <GameInvite services={services} game={game} />
+          </Message>
         ) : state && question ? (
           <>
             <DuelScore state={state} myParts={playerOf(game, me)?.avatar ?? null} otherParts={other?.avatar ?? null} otherName={otherName} />
@@ -85,9 +88,9 @@ function Duel({ services, gameId }: { services: Services; gameId: string }) {
   );
 }
 
-function Message({ text, detail }: { text: string; detail?: string }) {
+function Message({ text, detail, children }: { text: string; detail?: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 pt-24">
+    <div className={`flex flex-1 flex-col items-center gap-2 ${children ? "pt-10" : "justify-center pt-24"}`}>
       <p data-testid="duel-waiting" className="text-[26px] text-ink">
         {text}
       </p>
@@ -96,6 +99,7 @@ function Message({ text, detail }: { text: string; detail?: string }) {
           {detail}
         </p>
       )}
+      {children && <div className="mt-3 flex w-full justify-center">{children}</div>}
     </div>
   );
 }

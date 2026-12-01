@@ -7,15 +7,18 @@ import { FalPairHold } from "../fal/pairHold";
 import { duelAnswerFrame, falHoldFrame } from "./liveGameEvents";
 import { MoshState } from "./moshState";
 import type { MoshCandidate } from "./moshSuggestions";
-import { otherThan, playerOf, type FriendGame, type GameCreated, type GameScore, type LobbyKind } from "./models";
+import { otherThan, playerOf, type FriendGame, type GameCreated, type GameInvited, type GameScore, type LobbyKind } from "./models";
 
 /** Why a game could not be opened: no way to the server (try again), or the server has no such game for me (gone, or ended). */
 export type GameLoadFailure = "offline" | "gone";
 
+/** Why a game could not be joined by its code: no such game (or it is over), somebody took the seat first, or no way to the server. */
+export type JoinFailure = GameLoadFailure | "full";
+
 /** The server could not be reached (status 0, the door's 502) or was busy (503): the game may well be there. */
 export const loadFailureOf = (error: unknown): GameLoadFailure => (error instanceof ApiError && [0, 502, 503].includes(error.status) ? "offline" : "gone");
 
-type GamesApi = Pick<Api, "createGame" | "createFalGame" | "joinGame" | "game" | "myGames" | "playMove" | "resign">;
+type GamesApi = Pick<Api, "createGame" | "createFalGame" | "joinGame" | "joinGameByCode" | "inviteToGame" | "game" | "myGames" | "playMove" | "resign">;
 
 type Options = {
   api: GamesApi;
@@ -38,6 +41,8 @@ export class FriendGames extends Store<number> {
   private readonly duels = new Map<string, DuelState>();
   /** The two rings of each فال دونفره that is open on this page. */
   private readonly fals = new Map<string, FalPairHold>();
+  /** Who got the card of each game that waits (when it was made, or by `invite`), for the invite block to say «دعوت شد». */
+  private readonly invitedByGame = new Map<string, Set<string>>();
   /** Why a game that is not known could not be read (a game already known keeps showing when a later read fails). */
   private readonly loadFailures = new Map<string, GameLoadFailure>();
   /** Sends a text over the live socket; false when it is not open. */
@@ -140,6 +145,7 @@ export class FriendGames extends Store<number> {
   async create(kind: LobbyKind, turnSeconds: number | undefined, invite: readonly string[]): Promise<GameCreated> {
     const made = await this.options.api.createGame(kind, turnSeconds, invite);
     this.store(made.game);
+    this.invitedByGame.set(made.game.id, new Set(made.invited));
     this.changed();
     return made;
   }
@@ -153,6 +159,32 @@ export class FriendGames extends Store<number> {
       return undefined;
     } catch (error) {
       return playCopy.gameError(error);
+    }
+  }
+
+  /** Sends the card of a game that waits to more people. Throws what the server said. */
+  async invite(id: string, usernames: readonly string[]): Promise<GameInvited> {
+    const result = await this.options.api.inviteToGame(id, usernames);
+    this.invitedByGame.set(id, new Set([...this.invitedTo(id), ...result.invited]));
+    return result;
+  }
+
+  /** Who the card of this game went to since this page knew it. */
+  invitedTo(id: string): ReadonlySet<string> {
+    return this.invitedByGame.get(id) ?? new Set();
+  }
+
+  /** The link of a game, `/g/<code>`: takes the seat by its code. The game, or why not. */
+  async joinByCode(code: string): Promise<{ game: FriendGame } | { failure: JoinFailure }> {
+    try {
+      const ticket = this.nextTick();
+      const game = await this.options.api.joinGameByCode(code);
+      this.store(game, ticket);
+      this.changed();
+      return { game };
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      return { failure: status === 409 ? "full" : status === 404 ? "gone" : "offline" };
     }
   }
 
