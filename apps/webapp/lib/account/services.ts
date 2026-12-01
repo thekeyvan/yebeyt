@@ -79,7 +79,11 @@ function build() {
     resolver: new CoupletResolver(poetryStore),
     taste,
     account: new AccountModel(session, stats, source, api, taste),
-    linking: new LinkedAccounts(session, api),
+    linking: new LinkedAccounts(session, api, (from, to) => {
+      stats.handOver(from, to);
+      reactions.handOver(from, to);
+      scores.handOver(from, to);
+    }),
     leaving: new AccountSignOut(session, data),
     deletion: new AccountDeletion(session, api, data),
   };

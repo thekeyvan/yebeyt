@@ -104,6 +104,13 @@ export class GameStats extends Store<State> {
     return owner === userId;
   }
 
+  /** The account that owned these points moved into another (a sign-in linked to an account that already had a username): the points are the new one's. */
+  handOver(from: string, to: string): void {
+    if (this.snapshot().owner !== from) return;
+    this.storage.setItem(statsOwnerKey, to);
+    this.set({ ...this.snapshot(), owner: to });
+  }
+
   /**
    * The account leaves this browser (signing out, deleting it): the points so far stay its own and are not offered to the next account, and its streak and
    * best scores go (they would be carried to the next account as its own); what is earned from now on is a guest's again and the next account may claim

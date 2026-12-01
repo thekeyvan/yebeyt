@@ -74,6 +74,11 @@ export class ScoreSync {
     return task;
   }
 
+  /** The account moved into another (a link that switched): the rounds played for it are sent for the new one. */
+  handOver(from: string, to: string): void {
+    this.queue.items = this.queue.items.map((entry) => (entry.userId === from ? { ...entry, userId: to } : entry));
+  }
+
   /** Waits for a flush that is running, so nothing lands after the queue is cleared. */
   async settle(): Promise<void> {
     await this.running;

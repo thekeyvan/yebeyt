@@ -80,6 +80,12 @@ export class ReactionsSync {
     await this.running;
   }
 
+  /** The account moved into another (a link that switched): its likes in this browser, and what is unsent for it, are the new account's. */
+  handOver(from: string, to: string): void {
+    if (this.owner === from) this.storage.setItem(ownerKey, to);
+    this.list.items = this.list.items.map((change) => (change.userId === from ? { ...change, userId: to } : change));
+  }
+
   /** Forgets what is unsent (the account is gone from this browser). */
   clear(): void {
     for (const key of [unsentKey, ownerKey, pulledKey]) this.storage.removeItem(key);

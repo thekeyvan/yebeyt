@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Services } from "../../lib/account/services";
 import { devPagesEnabled } from "../../lib/dev";
 import { useStore } from "../../lib/library/browser";
@@ -15,8 +15,14 @@ const hiddenMs = 60_000;
  */
 export function MessagesHost({ services }: { services: Services }) {
   const { session, messages, games } = services;
-  const status = useStore(session)?.status;
+  const state = useStore(session);
+  const status = state?.status;
   const signedIn = status === "in";
+  // A session that moves to another account (a link that switched) keeps "in", and the empty account's socket was closed for having no username (4403) and stays stopped:
+  // the socket is restarted when the account or the username changes, and the chats of the old account are forgotten when the account changes.
+  const userId = state?.user?.id;
+  const hasUsername = Boolean(state?.user?.username);
+  const lastUser = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     messages.onToast = toast;
@@ -36,11 +42,17 @@ export function MessagesHost({ services }: { services: Services }) {
     if (!signedIn) {
       // Only a person known to be signed out forgets the chats: while the session is still being asked about, a chat on screen has what was typed in it.
       if (status === "guest") {
+        lastUser.current = undefined;
         messages.reset();
         games.reset();
       }
       return;
     }
+    if (lastUser.current !== undefined && userId !== undefined && lastUser.current !== userId) {
+      messages.reset();
+      games.reset();
+    }
+    if (userId !== undefined) lastUser.current = userId;
     let away: ReturnType<typeof setTimeout> | undefined;
     const change = () => {
       clearTimeout(away);
@@ -54,7 +66,7 @@ export function MessagesHost({ services }: { services: Services }) {
       document.removeEventListener("visibilitychange", change);
       messages.setActive(false);
     };
-  }, [messages, games, status]);
+  }, [messages, games, status, userId, hasUsername]);
 
   return null;
 }

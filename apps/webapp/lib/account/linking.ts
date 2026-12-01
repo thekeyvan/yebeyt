@@ -56,6 +56,8 @@ export class LinkedAccounts extends Store<State> {
   constructor(
     private readonly session: Session,
     private readonly api: Pick<Api, "identities" | "unlinkIdentity">,
+    /** Told when a link switched the session to another account: what this browser kept for the old one passes to the new one. */
+    private readonly onSwitched: (from: string, to: string) => void = () => {},
   ) {
     super({ items: [], status: "loading", busy: false });
   }
@@ -79,7 +81,9 @@ export class LinkedAccounts extends Store<State> {
       const { credential } = await attempt;
       const { provider, ...fields } = credential;
       try {
-        const { switched } = await this.session.link(provider, fields);
+        const before = this.session.user?.id;
+        const { user, switched } = await this.session.link(provider, fields);
+        if (switched && before && before !== user.id) this.onSwitched(before, user.id);
         await this.load();
         return { kind: "linked", switched };
       } catch (error) {

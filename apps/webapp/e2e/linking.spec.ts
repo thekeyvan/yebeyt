@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ask, newId, noSidewaysScroll, openAccountApp, openOnboarding, sessionCookies, signInAs } from "./account";
+import { fakeLive } from "./messages";
 import { openSettings, signInFromProfile, toasts } from "./me";
 
 const shots = "/Users/saina/Library/Application Support/Claude/side-session-notes/local_c0d43f89-d610-46c1-8184-09693f2d533f/screens/account-linking/web";
@@ -136,4 +137,18 @@ test("a long email and the 409 sheet fit the small phone", async ({ page }) => {
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(await noSidewaysScroll(page)).toBe(true);
+});
+
+test("after a switch the live socket is opened again for the new account, which then gets live events", async ({ page }) => {
+  const live = await fakeLive(page);
+  await openOnboarding(page, "account");
+  await expect(page.getByTestId("onboarding")).toHaveAttribute("data-step", "account");
+  await signInAs(page, { id: newId(), username: null, provider: "google" });
+  await expect(page.getByTestId("onboarding")).toHaveAttribute("data-step", "username");
+  await expect.poll(() => live.sockets()).toBe(1); // the empty account's socket
+  await link(page, { provider: "apple", id: "linked-sara", username: "sara", displayName: "سارا" });
+  await expect(page.getByTestId("onboarding")).toHaveCount(0);
+  await expect.poll(() => live.sockets()).toBe(2); // opened again for the account it moved into
+  await live.push({ type: "friend.accepted", from: { username: "paria", displayName: "پریا", avatar: null } });
+  await expect(toasts(page)).toContainText("پریا درخواستت رو قبول کرد");
 });
