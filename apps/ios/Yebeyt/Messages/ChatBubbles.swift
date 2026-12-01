@@ -219,6 +219,18 @@ struct TextMessageView: View {
         let mine = message.fromMe
         VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
             TextBubble(text: message.deleted ? MessageCopy.deletedMessage : message.text ?? "", mine: mine, muted: message.deleted)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(FeedbackPrivacy.shared.covering ? "پنهان" : spoken)
+                .accessibilityIdentifier("bubble-\(message.id)")
+                // The link of a challenge or a game in the text is a button of its own over the bubble, for VoiceOver and the tests.
+                .overlay {
+                    if !message.deleted, let text = message.text, let link = AppLink.firstURL(in: text) {
+                        Button { openURL(link) } label: { Color.clear }
+                            .accessibilityLabel(link.absoluteString)
+                            .accessibilityAddTraits(.isLink)
+                            .accessibilityIdentifier("bubbleLink-\(message.id)")
+                    }
+                }
                 .contextMenu {
                     if !message.deleted {
                         if mine {
@@ -232,19 +244,10 @@ struct TextMessageView: View {
                     TextBubble(text: message.deleted ? MessageCopy.deletedMessage : message.text ?? "", mine: mine, muted: message.deleted)
                 }
             MessageMeta(time: ChatTime.clock(message.createdAt), mine: mine, seen: seen)
+                .accessibilityHidden(true)  // the bubble's label already says the time
         }
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(FeedbackPrivacy.shared.covering ? "پنهان" : spoken)
-        .accessibilityIdentifier("bubble-\(message.id)")
-        // The link of a challenge or a game in the text stays reachable for VoiceOver (and the tests), as a button of its own inside the bubble.
-        .accessibilityChildren {
-            if !message.deleted, let text = message.text, let link = AppLink.firstURL(in: text) {
-                Button(link.absoluteString) { openURL(link) }
-                    .accessibilityAddTraits(.isLink)
-                    .accessibilityIdentifier("bubbleLink-\(message.id)")
-            }
-        }
+        .accessibilityElement(children: .contain)
     }
 }
 
