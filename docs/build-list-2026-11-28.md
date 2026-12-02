@@ -245,6 +245,7 @@ Owner, 28 Nov: «ما شماره سیو نمی‌کنیم ولی ایمیل‌ه
   - Denied: the card says «دسترسی به مخاطبات بسته‌ست» with «تنظیمات».
   - `ContactsFound`:
     - People found: «دنبال کن» for public profiles, «دوستی بخواه» for private ones, and «همه رو دنبال کن» for the public ones.
+      - Superseded 2 Dec: every person found gets «دوستی بخواه» (or the state of the friendship), never «دنبال کن», and the button for everyone is «به همه درخواست بده»; a follow is only offered to strangers in the suggestions.
     - «هنوز نیومدن»: the local names and emails of contacts with no match, each with «دعوت». «دعوت» opens the share sheet with the invite text and link. **We never email anyone.**
   - None found → `ContactsNone`.
   - Entry points: `PeopleStart`, `EmptyInbox`, `EmptyFriends`, and the onboarding friends step (`Onboarding/OnbFriendsView.swift`).
