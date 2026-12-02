@@ -1,5 +1,5 @@
 {
-  "id": "03dcb8ef-ee89-4aa5-b9cc-1bedaf24292f",
+  "id": "482d5c11-d132-40c0-8874-1523d837468e",
   "prevId": "b58a2ead-2235-479c-a722-920f97d84251",
   "version": "7",
   "dialect": "postgresql",
@@ -694,6 +694,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "family_id": {
+          "name": "family_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -708,6 +714,21 @@
           "columns": [
             {
               "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "device_tokens_family": {
+          "name": "device_tokens_family",
+          "columns": [
+            {
+              "expression": "family_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

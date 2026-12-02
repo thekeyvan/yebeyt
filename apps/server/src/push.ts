@@ -1,5 +1,5 @@
-import { eq, inArray } from "drizzle-orm";
-import { APNS_TOPIC, createHttp2Transport, createJwtSource, type ApnsTransport } from "./apns.js";
+import { eq } from "drizzle-orm";
+import { APNS_TOPIC, createHttp2Transport, createJwtSource, type ApnsEnvironment, type ApnsResult, type ApnsTransport } from "./apns.js";
 import { deviceTokens, users } from "./db/schema.js";
 import type { Deps } from "./deps.js";
 import { unreadTotals } from "./messaging.js";
@@ -17,6 +17,8 @@ export const notices = {
   message: (name: string, username: string, kind: "text" | "couplet"): PushNotice => ({ title: name, body: kind === "couplet" ? "یه بیت فرستاد" : "پیام تازه", route: { kind: "chat", username } }),
   friendRequest: (name: string): PushNotice => ({ title: APP, body: `${name} می‌خواد دوستت باشه`, route: { kind: "requests" } }),
   friendAccepted: (name: string, username: string): PushNotice => ({ title: APP, body: `${name} دوستیتو قبول کرد`, route: { kind: "chat", username } }),
+  /** Someone took the seat of a game I made (رودررو, فال دونفره). */
+  joined: (name: string, gameId: string, gameKind: string): PushNotice => ({ title: APP, body: `${name} اومد؛ بزن بریم`, route: { kind: "game", gameId, gameKind } }),
   turn: (opponent: string, gameId: string, gameKind: string): PushNotice => ({ title: "نوبت توئه", body: `${GAME_NAMES[gameKind] ?? "بازی"} با ${opponent}`, route: { kind: "game", gameId, gameKind } }),
   /** `username` is the inviter's: the game is not mine until I join, so the phone opens their chat, where the card has «بزن بریم». */
   invite: (name: string, username: string, gameId: string, gameKind: string): PushNotice => ({ title: APP, body: `${name} دعوتت کرد به ${GAME_NAMES[gameKind] ?? "بازی"}`, route: { kind: "game", gameId, gameKind, username } }),
@@ -42,24 +44,38 @@ export function createPush(deps: Deps, transport: ApnsTransport = createHttp2Tra
   const jwt = apns ? createJwtSource(apns, deps.now) : undefined;
   const pending = new Set<Promise<void>>();
 
+  const send = async (token: string, environment: ApnsEnvironment, body: string): Promise<ApnsResult> => {
+    const result = await transport({ token, environment, topic: APNS_TOPIC, jwt: jwt!(), body });
+    if (result.status === 403 && result.reason === "ExpiredProviderToken") jwt!.reset(); // the next push signs a new one
+    return result;
+  };
+  const isDead = ({ status, reason }: ApnsResult) => status === 410 || (status === 400 && (reason === "BadDeviceToken" || reason === "Unregistered"));
+  const log = ({ status, reason }: ApnsResult) => {
+    if (status !== 200) deps.log(`push refused ${status} ${reason ?? ""}`.trim());
+  };
+
   async function deliver(userId: string, notice: PushNotice) {
     const tokens = await deps.db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId));
     if (tokens.length === 0) return;
     const totals = await unreadTotals(deps.db, userId);
     const body = payloadOf(notice, totals.total + totals.friendRequests);
-    const dead: string[] = [];
     await Promise.all(
       tokens.map(async ({ token, environment }) => {
         try {
-          const { status, reason } = await transport({ token, environment, topic: APNS_TOPIC, jwt: jwt!(), body });
-          if (status === 410 || (status === 400 && (reason === "BadDeviceToken" || reason === "Unregistered"))) dead.push(token);
-          else if (status !== 200) deps.log(`push refused ${status} ${reason ?? ""}`.trim());
+          const first = await send(token, environment, body);
+          if (!isDead(first)) return log(first);
+          // A token made for the other host (a TestFlight build sending to the sandbox, or the reverse) is tried there once.
+          const other = environment === "production" ? "sandbox" : "production";
+          if (first.status === 400 && first.reason === "BadDeviceToken" && (await send(token, other, body)).status === 200) {
+            await deps.db.update(deviceTokens).set({ environment: other }).where(eq(deviceTokens.token, token));
+            return;
+          }
+          await deps.db.delete(deviceTokens).where(eq(deviceTokens.token, token));
         } catch {
           deps.log("push failed");
         }
       }),
     );
-    if (dead.length) await deps.db.delete(deviceTokens).where(inArray(deviceTokens.token, dead));
   }
 
   const track = (run: Promise<void>) => {
@@ -81,10 +97,6 @@ export function createPush(deps: Deps, transport: ApnsTransport = createHttp2Tra
           if (who) return deliver(toId, make(who));
         }),
       );
-    },
-    /** Sends a finished notice to every phone of the user. */
-    notify(userId: string, notice: PushNotice, chat?: string): void {
-      if (!quiet(userId, chat)) track(deliver(userId, notice));
     },
     /** Resolves when the pushes started so far are done (for tests and a clean stop). */
     settled: async () => void (await Promise.all(pending)),

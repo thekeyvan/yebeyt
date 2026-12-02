@@ -35,7 +35,9 @@ async function main() {
   const server = await startServer(deps, config.port);
   console.log(`yebeyt server listening on ${server.port}`);
   const stop = () => {
-    void server.close().then(() => close()).then(() => process.exit(0));
+    // Pushes already started get up to 3 seconds to leave before the database closes.
+    const pushesLeft = () => Promise.race([deps.push.settled(), new Promise((done) => setTimeout(done, 3000).unref())]);
+    void server.close().then(pushesLeft).then(() => close()).then(() => process.exit(0));
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);

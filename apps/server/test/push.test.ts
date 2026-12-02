@@ -1,6 +1,7 @@
 import { createPublicKey, createVerify } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createJwtSource } from "../src/apns.js";
+import http2 from "node:http2";
+import { createHttp2Transport, createJwtSource } from "../src/apns.js";
 import { deviceTokens } from "../src/db/schema.js";
 import { createPush, notices, payloadOf } from "../src/push.js";
 import { makeHarness, testConfig, type Harness } from "./helpers.js";
@@ -160,11 +161,11 @@ describe("pushes", () => {
 
     const sent: string[] = [];
     const off = createPush({ ...h.deps, config: { ...h.deps.config, apns: null } }, async (m) => (sent.push(m.token), { status: 200 }));
-    off.notify(sara.id, notices.friendRequest("علی"));
+    off.from(ali.id, sara.id, (who) => notices.friendRequest(who.name));
     await off.settled();
     expect(sent).toEqual([]);
     const on = createPush(h.deps, async (m) => (sent.push(m.token), { status: 200 }));
-    on.notify(sara.id, notices.friendRequest("علی"));
+    on.from(ali.id, sara.id, (who) => notices.friendRequest(who.name));
     await on.settled();
     expect(sent).toEqual([TOKEN]);
   });
@@ -195,5 +196,140 @@ describe("provider token", () => {
     expect(jwt()).toBe(token);
     now = new Date(now.getTime() + 2 * 60_000);
     expect(jwt()).not.toBe(token);
+  });
+});
+
+describe("signed-out phones", () => {
+  const signUpWithRefresh = async (name: string) => {
+    const session = await h.signIn(`g-${name}`);
+    await h.request("/v1/me/username", { method: "PUT", token: session.accessToken, json: { username: name } });
+    return { token: session.accessToken, refresh: session.refreshToken, id: session.user.id, username: name };
+  };
+
+  it("keeps the sign-in on the token and drops the phone when that sign-in ends", async () => {
+    const ali = await signUpWithRefresh("ali");
+    const other = await h.signIn("g-ali"); // a second sign-in of the same person, on another phone
+    expect((await register(ali)).status).toBe(204);
+    expect((await h.request("/v1/me/devices", { method: "PUT", token: other.accessToken, json: { token: TOKEN2, environment: "sandbox" } })).status).toBe(204);
+    const rows = await h.db.select().from(deviceTokens);
+    expect(rows.map((r) => r.familyId).every((f) => typeof f === "string")).toBe(true);
+    expect(new Set(rows.map((r) => r.familyId)).size).toBe(2);
+    await h.request("/v1/auth/logout", { method: "POST", json: { refreshToken: ali.refresh } });
+    expect((await tokensOf()).map((t) => t.token)).toEqual([TOKEN2]);
+  });
+
+  it("keeps only the newest ten phones of a person", async () => {
+    const ali = await h.signUp("ali");
+    for (let i = 0; i < 12; i++) {
+      h.clock.time = new Date(h.clock.time.getTime() + 1000);
+      await register(ali, i.toString(16).padStart(64, "0"));
+    }
+    const kept = (await tokensOf()).map((t) => t.token).sort();
+    expect(kept).toHaveLength(10);
+    expect(kept[0]).toBe((2).toString(16).padStart(64, "0"));
+  });
+});
+
+describe("games starting", () => {
+  it("tells the maker whose move it is in a مشاعره, and that the friend came in a رودررو or a فال", async () => {
+    const ali = await h.signUp("ali", { displayName: "علی" });
+    const sara = await h.signUp("sara", { displayName: "سارا" });
+    await register(ali);
+    await h.befriend(ali, sara);
+    await h.deps.push.settled();
+    h.pushed.length = 0;
+    const make = async (json: object) => ((await (await h.request("/v1/games", { method: "POST", token: ali.token, json })).json()) as { game: { id: string } }).game.id;
+    const mosh = await make({ kind: "mosh", turnSeconds: 120 });
+    const duel = await make({ kind: "duel" });
+    const fal = await make({ kind: "fal" });
+    for (const id of [mosh, duel, fal]) await h.request(`/v1/games/${id}/join`, { method: "POST", token: sara.token });
+    await h.deps.push.settled();
+    const byGame = Object.fromEntries(h.pushed.map((p) => [p.payload.yb.gameId as string, p.payload]));
+    expect(byGame[mosh]).toMatchObject({ aps: { alert: { title: "نوبت توئه", body: "مشاعره با سارا" } }, yb: { kind: "game", gameKind: "mosh" } });
+    expect(byGame[duel]).toMatchObject({ aps: { alert: { body: "سارا اومد؛ بزن بریم" } }, yb: { kind: "game", gameKind: "duel" } });
+    expect(byGame[fal]).toMatchObject({ aps: { alert: { body: "سارا اومد؛ بزن بریم" } }, yb: { kind: "game", gameKind: "fal" } });
+    expect(h.pushed).toHaveLength(3);
+  });
+});
+
+describe("what APNs answers", () => {
+  const rig = async (answer: (m: { environment: string; jwt: string }) => { status: number; reason?: string }) => {
+    const { ali, sara } = await twoPeople();
+    const calls: { environment: string; jwt: string }[] = [];
+    const push = createPush(h.deps, async (m) => (calls.push({ environment: m.environment, jwt: m.jwt }), answer(m)));
+    const send = async () => {
+      push.from(ali.id, sara.id, (who) => notices.friendRequest(who.name));
+      await push.settled();
+    };
+    return { send, calls };
+  };
+
+  it("tries the other host once for a BadDeviceToken and remembers the one that works", async () => {
+    const { send, calls } = await rig((m) => (m.environment === "production" ? { status: 200 } : { status: 400, reason: "BadDeviceToken" }));
+    await send();
+    expect(calls.map((c) => c.environment)).toEqual(["sandbox", "production"]);
+    expect((await tokensOf()).map((t) => t.environment)).toEqual(["production"]);
+  });
+
+  it("deletes a token that neither host knows", async () => {
+    const { send, calls } = await rig(() => ({ status: 400, reason: "BadDeviceToken" }));
+    await send();
+    expect(calls).toHaveLength(2);
+    expect(await tokensOf()).toEqual([]);
+  });
+
+  it("signs a new provider token after ExpiredProviderToken", async () => {
+    let n = 0;
+    const { send, calls } = await rig(() => (++n === 1 ? { status: 403, reason: "ExpiredProviderToken" } : { status: 200 }));
+    await send();
+    h.clock.time = new Date(h.clock.time.getTime() + 1000);
+    await send();
+    expect(calls[1]!.jwt).not.toBe(calls[0]!.jwt);
+    expect(await tokensOf()).toHaveLength(1);
+  });
+});
+
+describe("the HTTP/2 transport", () => {
+  const serve = async (onStream: (stream: http2.ServerHttp2Stream, n: number) => void) => {
+    const server = http2.createServer();
+    const seen = { sessions: 0, streams: 0 };
+    const sessionsOpen: http2.ServerHttp2Session[] = [];
+    server.on("session", (session) => {
+      seen.sessions++;
+      sessionsOpen.push(session);
+    });
+    server.on("stream", (stream) => onStream(stream, ++seen.streams));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    return { seen, url, stop: () => (sessionsOpen.forEach((s) => s.destroy()), server.close()) };
+  };
+  const message = { token: TOKEN, environment: "sandbox" as const, topic: "t", jwt: "j", body: "{}" };
+  const answer200 = (stream: http2.ServerHttp2Stream) => {
+    stream.respond({ ":status": 200 });
+    stream.end();
+  };
+
+  it("makes a new connection after a stream failed", async () => {
+    const s = await serve((stream, n) => (n === 1 ? stream.close(http2.constants.NGHTTP2_CANCEL) : answer200(stream)));
+    try {
+      const transport = createHttp2Transport({ hosts: { sandbox: s.url, production: s.url }, timeoutMs: 500 });
+      await expect(transport(message)).rejects.toThrow();
+      expect((await transport(message)).status).toBe(200);
+      expect(s.seen.sessions).toBe(2);
+    } finally {
+      s.stop();
+    }
+  });
+
+  it("gives up on a request that is never answered and does not reuse its connection", async () => {
+    const s = await serve((stream, n) => (n === 1 ? undefined : answer200(stream)));
+    try {
+      const transport = createHttp2Transport({ hosts: { sandbox: s.url, production: s.url }, timeoutMs: 200 });
+      await expect(transport(message)).rejects.toThrow("timeout");
+      expect((await transport(message)).status).toBe(200);
+      expect(s.seen.sessions).toBe(2);
+    } finally {
+      s.stop();
+    }
   });
 });

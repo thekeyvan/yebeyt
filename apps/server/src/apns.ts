@@ -13,13 +13,14 @@ export type ApnsTransport = (message: { token: string; environment: ApnsEnvironm
 const HOSTS: Record<ApnsEnvironment, string> = { production: "https://api.push.apple.com", sandbox: "https://api.sandbox.push.apple.com" };
 const JWT_MAX_AGE_MS = 50 * 60 * 1000; // Apple wants a new token at least hourly, and refuses one that is made for every call
 const REQUEST_TIMEOUT_MS = 10_000;
+const IDLE_TIMEOUT_MS = 60_000;
 
 const b64url = (v: string | Buffer) => Buffer.from(v).toString("base64url");
 
 /** The provider token APNs wants: ES256, `kid` the key id, `iss` the team. Cached for 50 minutes. */
 export function createJwtSource(apns: NonNullable<Config["apns"]>, now: () => Date) {
   let cached: { jwt: string; at: number } | undefined;
-  return (): string => {
+  const source = (): string => {
     const t = now().getTime();
     if (cached && t - cached.at < JWT_MAX_AGE_MS) return cached.jwt;
     const input = `${b64url(JSON.stringify({ alg: "ES256", kid: apns.keyId }))}.${b64url(JSON.stringify({ iss: apns.teamId, iat: Math.floor(t / 1000) }))}`;
@@ -27,10 +28,15 @@ export function createJwtSource(apns: NonNullable<Config["apns"]>, now: () => Da
     cached = { jwt: `${input}.${b64url(signature)}`, at: t };
     return cached.jwt;
   };
+  return Object.assign(source, { reset: () => void (cached = undefined) });
 }
 
+/** The provider token source of `createJwtSource`, with a way to forget the cached token (APNs said `ExpiredProviderToken`). */
+export type JwtSource = ReturnType<typeof createJwtSource>;
+
 /** The real transport: one HTTP/2 connection per APNs host, kept while it works. */
-export function createHttp2Transport(): ApnsTransport {
+export function createHttp2Transport(options: { hosts?: Record<ApnsEnvironment, string>; timeoutMs?: number } = {}): ApnsTransport {
+  const { hosts = HOSTS, timeoutMs = REQUEST_TIMEOUT_MS } = options;
   const sessions = new Map<string, http2.ClientHttp2Session>();
   const sessionFor = (origin: string) => {
     let session = sessions.get(origin);
@@ -41,14 +47,22 @@ export function createHttp2Transport(): ApnsTransport {
       };
       mine.on("error", forget);
       mine.on("close", forget);
+      mine.setTimeout(IDLE_TIMEOUT_MS, () => mine.close()); // a connection nobody used (or that died quietly) is let go
       mine.unref();
       sessions.set(origin, (session = mine));
     }
     return session;
   };
+  /** A connection that failed or timed out is not trusted again: it is destroyed and the next call makes a new one. */
+  const discard = (origin: string) => {
+    const session = sessions.get(origin);
+    sessions.delete(origin);
+    session?.destroy();
+  };
   return ({ token, environment, topic, jwt, body }) =>
     new Promise<ApnsResult>((resolve, reject) => {
-      const req = sessionFor(HOSTS[environment]).request({
+      const origin = hosts[environment];
+      const req = sessionFor(origin).request({
         ":method": "POST",
         ":path": `/3/device/${token}`,
         authorization: `bearer ${jwt}`,
@@ -57,15 +71,24 @@ export function createHttp2Transport(): ApnsTransport {
         "apns-priority": "10",
         "content-type": "application/json",
       });
-      req.setTimeout(REQUEST_TIMEOUT_MS, () => req.close(http2.constants.NGHTTP2_CANCEL));
+      req.setTimeout(timeoutMs, () => {
+        discard(origin);
+        reject(new Error("apns: timeout"));
+      });
       let status = 0;
       let text = "";
       req.setEncoding("utf8");
       req.on("response", (headers) => (status = Number(headers[":status"])));
       req.on("data", (chunk: string) => (text += chunk));
-      req.on("error", reject);
+      req.on("error", (e) => {
+        discard(origin);
+        reject(e);
+      });
       req.on("close", () => {
-        if (!status) return reject(new Error("apns: no answer"));
+        if (!status) {
+          discard(origin);
+          return reject(new Error("apns: no answer"));
+        }
         let reason: string | undefined;
         try {
           reason = (JSON.parse(text) as { reason?: string }).reason;

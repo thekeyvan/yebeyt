@@ -578,7 +578,9 @@ export const deviceTokens = pgTable(
     token: text("token").notNull().unique(),
     /** The APNs host the token belongs to: Xcode builds are `sandbox`, TestFlight and the App Store `production`. */
     environment: text("environment", { enum: ["sandbox", "production"] }).notNull(),
+    /** The sign-in (`sessions.familyId`) that registered it: ending that sign-in, by logout or a revoked family, deletes the token. Null for a token whose access token had none. */
+    familyId: uuid("family_id"),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("device_tokens_user").on(t.userId)],
+  (t) => [index("device_tokens_user").on(t.userId), index("device_tokens_family").on(t.familyId)],
 );

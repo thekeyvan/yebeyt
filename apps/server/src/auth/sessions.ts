@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { randomToken, sha256Hex } from "../crypto.js";
 import type { Db } from "../db/index.js";
-import { sessions } from "../db/schema.js";
+import { deviceTokens, sessions } from "../db/schema.js";
 import type { Deps } from "../deps.js";
 import { ApiError } from "../errors.js";
 
@@ -17,9 +17,9 @@ export type Tokens = { accessToken: string; refreshToken: string };
 
 const secretKey = (deps: SessionDeps) => new TextEncoder().encode(deps.config.jwtSecret);
 
-async function signAccessToken(deps: SessionDeps, userId: string): Promise<string> {
+async function signAccessToken(deps: SessionDeps, userId: string, familyId: string): Promise<string> {
   const iat = Math.floor(deps.now().getTime() / 1000);
-  return new SignJWT({})
+  return new SignJWT({ sid: familyId })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuer(ISSUER)
@@ -58,11 +58,14 @@ const insertRefreshToken = async (db: Db, deps: SessionDeps, userId: string, fam
 /** Starts a refresh token in `familyId` (a new family for a new sign-in) and signs an access token. */
 export async function issueSession(deps: SessionDeps, userId: string, familyId: string = randomUUID()): Promise<Tokens> {
   const refreshToken = await insertRefreshToken(deps.db, deps, userId, familyId);
-  return { accessToken: await signAccessToken(deps, userId), refreshToken };
+  return { accessToken: await signAccessToken(deps, userId, familyId), refreshToken };
 }
 
-const revokeFamily = (deps: SessionDeps, familyId: string) =>
-  deps.db.update(sessions).set({ revokedAt: deps.now() }).where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt)));
+/** Ends a sign-in; the phones it registered for pushes stop getting them. */
+const revokeFamily = async (deps: SessionDeps, familyId: string) => {
+  await deps.db.update(sessions).set({ revokedAt: deps.now() }).where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt)));
+  await deps.db.delete(deviceTokens).where(eq(deviceTokens.familyId, familyId));
+};
 
 const findByToken = async (deps: SessionDeps, refreshToken: string) =>
   (await deps.db.select().from(sessions).where(eq(sessions.tokenHash, sha256Hex(refreshToken))))[0];
@@ -97,7 +100,7 @@ export async function rotateSession(deps: SessionDeps, refreshToken: string): Pr
     if (reused && now.getTime() - current.usedAt!.getTime() >= REUSE_GRACE_MS) await revokeFamily(deps, row.familyId);
     throw new ApiError(401, "invalid_token");
   }
-  return { accessToken: await signAccessToken(deps, row.userId), refreshToken: next, userId: row.userId };
+  return { accessToken: await signAccessToken(deps, row.userId, row.familyId), refreshToken: next, userId: row.userId };
 }
 
 /** Ends the sign-in the refresh token belongs to. Unknown tokens are ignored. */

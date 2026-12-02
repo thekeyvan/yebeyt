@@ -222,6 +222,10 @@ export function gameRoutes(deps: Deps) {
     const players = (await playersOf(db, [gameId])).get(gameId)!;
     if (joined.started) {
       for (const p of players) deps.hub.publish(p.userId, { type: "game.started", game: summaryOf(joined.game, players) });
+      const maker = players.find((p) => p.userId !== me);
+      const { id, kind } = joined.game;
+      // The maker is waiting: in a مشاعره the first move is theirs, in the other games they are told to come in.
+      if (maker) deps.push.from(me, maker.userId, (who) => (kind === "mosh" ? notices.turn(who.name, id, kind) : notices.joined(who.name, id, kind)));
       if (joined.game.kind === "duel") await deps.duels.begin(gameId);
     }
     return { game: joined.game, players };
