@@ -1,12 +1,14 @@
 # Owner to-do
 
-Only what is still open. These need accounts or devices the agents don't have here (the corporate proxy on this laptop blocks Cloudflare, `gcloud` and the simulator's network). What's already done is listed at the end. Checked by the lead on 1 Dec.
+Only what is still open. These need accounts or devices the agents don't have here (the corporate proxy on this laptop blocks Cloudflare, `gcloud` and the simulator's network). What's already done is listed at the end. Checked by the lead on 2 Dec.
 
-## 0. Now (1 Dec): in this order
+## 0. Now (2 Dec): in this order
 
-1. **Test TestFlight build 2.0.0 (202612011344)** on your phone; it is in «K&S Team». It has everything of 28 Nov to 1 Dec. What to try is in §2, under «Build 202612011344».
+1. **Test TestFlight build 2.0.0 (202612020053)** on your phone (main `15036a3`, 2 Dec; it reaches «K&S Team» once Apple has processed it). It has everything of 28 Nov to 2 Dec: the design changes, usage stats and account linking. What to try is in §2, under «Build 202612011344» and «Build 202612020053».
 2. **App Store 2.0:** your part is in §4: the Ganjoor email, reading the listing text, the screen recording and the word to submit.
-3. **Visit numbers:** https://stats.yebeyt.com (Umami). yebeyt.com counts now. The iPhone app and app.yebeyt.com have their own websites there (`yebeyt iOS`, `yebeyt web app`), which start counting once the lead's app-stats slice is merged and a new build is out.
+3. **Visit numbers:** https://stats.yebeyt.com (Umami). Three websites count there: `yebeyt` (yebeyt.com), `yebeyt web app` (app.yebeyt.com) and `yebeyt iOS` (from build 202612011915 on).
+4. **App Privacy (App Store Connect):** on the **Product Interaction** row, add the purpose **Analytics** next to App Functionality and publish (details at the end of §5).
+5. **Your own Apple ID:** link it to your Google account (§1c).
 
 ## 1b. The web app (app.yebeyt.com)
 
@@ -64,6 +66,14 @@ These can't be tested in the simulator here (build from Xcode onto the phone):
   - **The game invite bug you found:** «بساز و دعوت کن» with nobody picked opens the friend list first. The waiting screen has invite and share. A `yebeyt.com/g/…` link opens the game in the app, and a `yebeyt.com/i/<username>` link opens that person's page. A friend can't be invited twice to one game.
   - **Links in chat:** tapping a challenge or game link inside a message opens it.
 
+- **Build 202612020053 and later** (account linking, 2 Dec; nothing of it has been tried on a real phone yet):
+  - من → تنظیمات → «حساب‌های وصل» lists the sign-in you used, with its email (a hidden Apple address shows as «مخفی (اپل)»).
+  - «وصل کن» on the other provider: a sign-in with no account of its own is linked; one that already has an account with a username shows a sheet naming that account and the way out.
+  - Sign out, then sign in with the other provider: you land in the same account.
+  - A fresh install: sign up with the other provider and, on the username step, «قبلاً با گوگل/اپل حساب ساختی؟» → «وصل کن»: you land in your existing account and onboarding is skipped.
+  - «جدا کن» (only with two linked) asks first, then leaves one way to sign in.
+  - «آمار استفاده» in من → تنظیمات → حریم خصوصی can be switched off.
+
 ## 3. Read when there's time
 
 - The lead's decisions in [yebeyt-2.md](yebeyt-2.md) («Decisions the lead made while the owner was away»).
@@ -83,7 +93,7 @@ The lead is logged in to App Store Connect in the agent browser and uploads Test
   - the script for the screen recording;
   - all of it filled into App Store Connect as a draft.
 - **Owner:**
-  1. Test build 202612011344 (§2).
+  1. Test build 202612020053 (§2).
   2. Send the Ganjoor email (below) and keep the reply.
   3. Read and correct the listing text.
   4. Record the screen recording on the phone from the lead's script.
@@ -91,7 +101,7 @@ The lead is logged in to App Store Connect in the agent browser and uploads Test
 - **Category:** the lead suggests Games (Word) first and Books second; it is set that way unless the owner says otherwise.
 
 State now:
-- TestFlight: build **2.0.0 (202612011344)** (main `f24fdfa`, 1 Dec) is processed and in «K&S Team».
+- TestFlight: build **2.0.0 (202612020053)** (main `15036a3`, 2 Dec) is the latest; earlier: 202612011915 (usage stats), 202612011344.
 - **Version 1.0.0 was rejected** (21 Nov, guideline 2.1 "Information Needed"). Apple asked, in the App Review Notes, for: a screen recording on a real device from launch through the main flow, including sign-in, **account deletion**, user content with **report and block**; the app's purpose and audience; how to reach the main features (and login details if needed); the external services used; regional differences; and proof of rights to third-party material. 2.0 replaces 1.0: the same in-flight version is renamed 2.0.0, the 2.0 build attached, and the Notes rewritten.
 - The listing text (promo text, description, keywords) still describes the 1.0 reader. 2.0 needs new text: games, friends, messages. **The lead's draft (both languages, plus the App Review notes) is in [app-store.md](app-store.md); please read and correct it.**
 - The screenshots are of 1.0. 2.0 needs new ones (the lead makes them in the simulator).
@@ -150,6 +160,10 @@ Notes:
 - The privacy policy on the new website already has this clause: «اگه بازخورد بفرستی، متن، عکس صفحه و (اگه بخوای) فیلم صفحه‌ات رو می‌گیریم. اگه باگ گزارش کنی، اطلاعات فنی گوشی (نسخه‌ی اپ، مدل و نسخه‌ی سیستم، صفحه‌ای که بودی، چند صفحه‌ی قبلش، کدهای خطاهای اخیر) هم همراهشه. اگه وارد حساب شده باشی، گزارش به نام کاربریت ثبت می‌شه؛ اگه نه، بی‌نام. چیزی که جای دیگه تایپ کردی، پیام‌هات، شماره‌ات، آی‌پی یا مکانت هیچ‌وقت همراهش نمی‌ره.»
 
 ## Done
+
+- 2 Dec:
+  - Account linking is live on the server, app.yebeyt.com and the iPhone build 202612020053: the apps ask Apple for the email, and «حساب‌های وصل» links, lists and unlinks sign-ins.
+  - Usage stats are live (main `34f912b`, 1 Dec): app.yebeyt.com and the iPhone app (from build 202612011915) count in Umami; the server passes the iPhone's counts on with no IP.
 
 - 1 Dec:
   - Owner: Umami password changed and yebeyt.com added (the lead set `NEXT_PUBLIC_UMAMI_WEBSITE_ID` on `web`; counting is on); the sitemap is submitted in Search Console, Bing imported it from Google; the poet introductions are reviewed on the sheet; the old Google Cloud project `beyt-515410` is shut down.
