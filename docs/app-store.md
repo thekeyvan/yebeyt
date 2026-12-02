@@ -1,5 +1,7 @@
 # App Store 2.0: listing, screenshots and review notes
 
+**State (2 Dec, lead):** all of this is in App Store Connect: version 2.0.0 with build 202612020053, the eleven localizations below, the screenshots (6.3" required set and 6.9"), the category, the age rating (messages, user content and social features: 13+ in most countries) and the full privacy label. What is left: the owner's screen recording, then Submit for Review on the owner's word.
+
 The lead's text for the 2.0 page in App Store Connect, rewritten on 2 Dec for what the app does now and for search (ASO). The owner reads it; the lead types it in when the 2.0 build is attached. Apple's limits: name and subtitle 30 characters, promotional text 170, keywords 100, description 4000.
 
 ## How the page reaches Persian speakers
@@ -13,7 +15,7 @@ The lead's text for the 2.0 page in App Store Connect, rewritten on 2 Dec for wh
 
 ## The page (the same in every localization)
 
-**Name** (28): یه بیت: فال حافظ و شعر فارسی
+**Name** (28, English (U.S.)): یه بیت: فال حافظ و شعر فارسی. App Store Connect refuses the same name in two localizations of one app («already being used»), so each has its own (all start with «یه بیت»; the table under «Localizations» lists them). That also gives each store more words to search.
 
 **Subtitle** (30): دیوان شعر، مشاعره و بازی کلمات
 
@@ -79,30 +81,33 @@ Yebeyt («یه بیت», "one couplet") is a Persian poetry app: take a Hafez fa
 
 **Support URL** https://yebeyt.com/support · **Marketing URL** https://yebeyt.com · **Privacy policy** https://yebeyt.com/en/privacy (already set).
 
-## Localizations to add
+## Localizations (in App Store Connect since 2 Dec)
 
-| Localization | Page | Keywords | Read by the stores of |
+| Localization | Name | Keywords | Read by the stores of |
 |---|---|---|---|
-| English (U.S.) (primary) | Persian | A | the US |
-| English (U.K.) | Persian | A | most other countries |
-| English (Canada) | Persian | A | Canada |
-| English (Australia) | Persian | A | Australia, New Zealand |
-| Spanish (Mexico) | Persian | B | the US (and Latin America) |
-| Arabic | Persian | C | the US, the Emirates, the Gulf |
-| French | Persian | B | the US, Canada (as French (Canada) is its own: add it with B too), France |
-| German | Persian | C | Germany, Austria, Switzerland |
-| Turkish | Persian | C | Türkiye |
-| Swedish | Persian | B | Sweden |
+| English (U.S.) (primary) | یه بیت: فال حافظ و شعر فارسی | A | the US |
+| English (U.K.) | یه بیت: فال حافظ، شعر و مشاعره | A | most other countries |
+| English (Canada) | یه بیت: فال حافظ و دیوان شعر | A | Canada |
+| English (Australia) | یه بیت: فال و دیوان حافظ | A | Australia, New Zealand |
+| Spanish (Mexico) | یه بیت: شعر فارسی و فال حافظ | B | the US (and Latin America) |
+| Arabic | یه بیت: مشاعره و دیوان شعر | C | the US, the Emirates, the Gulf |
+| French | یه بیت: حافظ، سعدی و مولانا | B | the US, France |
+| French (Canada) | یه بیت: فال حافظ و بازی شعر | B | Canada |
+| German | یه بیت: فال حافظ، دیوان و بازی | C | Germany, Austria, Switzerland |
+| Turkish | یه بیت: شعر و فال حافظ | C | Türkiye |
+| Swedish | یه بیت: دیوان حافظ و مشاعره | B | Sweden |
 
-A person whose phone is in Spanish or German sees the Persian page too; that is right, the app is only in Persian. Screenshots are uploaded once, in English (U.S.); the other localizations use them.
+Every localization has the same subtitle, description, promotional text and URLs as English (U.S.).
+
+A person whose phone is in Spanish or German sees the Persian page too; that is right, the app is only in Persian. Screenshots are uploaded once, in English (U.S.); App Store Connect uses them for every localization.
 
 ## Category
 
-**Games → Word** first, **Books** second (owner agreed 24 Nov). App Store Connect still has Books and Reference from 1.0; the lead changes it with the rest.
+**Games → Word, Trivia** first, **Books** second (set 2 Dec). Korea asks games for a GRAC rating number, which we don't have, so the app is not offered there until we get one.
 
-## Screenshots (iPhone 6.9", 1320×2868)
+## Screenshots (iPhone 6.3" 1206×2622 and 6.9" 1320×2868)
 
-The app is iPhone only, so Apple asks for the 6.9" set alone (it is scaled down for smaller phones). Up to 10; the first three show in search results, so they carry the three big searches: fal, Hafez's couplets, games. Each is a real screen of the app (simulator, debug routes, the status bar at 9:41) under a Persian line in the app's own sticker style.
+The app is iPhone only. In 2026 App Store Connect requires the 6.3" set («iPhone with Dynamic Island (medium display)») and scales it to the other sizes; the 6.9" set is uploaded too, for the large phones. `design/store/iphone-6.3/` is the 6.9" set scaled with `sips -z 2622 1206` (the same proportions). Up to 10; the first three show in search results, so they carry the three big searches: fal, Hafez's couplets, games. Each is a real screen of the app (simulator, debug routes, the status bar at 9:41) under a Persian line in the app's own sticker style.
 
 | # | Line | Small line | Screen |
 |---|---|---|---|
@@ -145,8 +150,8 @@ Made by `design/canvas/shoot_store.py` into `design/store/iphone-6.9/` (see `des
    - The meanings, summaries and recitations come from Ganjoor, which publishes them openly; Ganjoor is credited in the app and on yebeyt.com. We wrote to Ganjoor for written permission (2 Dec); its reply is attached when it comes.
    - The fonts are under open licences, listed in THIRD_PARTY_NOTICES.
 
-## Before submitting (lead)
+## Done in App Store Connect (2 Dec)
 
-- Age rating: answer the questionnaire again for messages between users, user-written content and contacts (unrestricted web access: no).
-- App Privacy: the label was last changed on 2 Dec (Analytics added to Product Interaction). Rows still to add are in owner-todo §5.
-- The name, subtitle, keywords, description and localizations above; the category; the screenshots; the review notes and the recording.
+- Age rating: messaging and chat, user-generated content and social media answered yes (unrestricted web access: no). Result: 13+ in 171 countries, 16+ in two, 15+ in Korea.
+- App Privacy (published 2 Dec): Name, Email Address (App Functionality, and Developer's Advertising or Marketing for the news opt-in), Emails or Text Messages, Gameplay Content, Customer Support, Other User Content, User ID, Product Interaction (App Functionality, Analytics), Other Diagnostic Data. All linked, none used for tracking.
+- The name, subtitle, keywords, description and localizations above; the category; the screenshots; the review notes (without the recording, which the owner adds); the build 202612020053 attached to version 2.0.0 (renamed from 1.0.0).

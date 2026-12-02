@@ -4,9 +4,23 @@ Only what is still open. These need accounts or devices the agents don't have he
 
 ## 0. Now (2 Dec): in this order
 
-1. **Test TestFlight build 2.0.0 (202612020053)** on your phone (main `15036a3`, 2 Dec; it reaches «K&S Team» once Apple has processed it). It has everything of 28 Nov to 2 Dec: the design changes, usage stats and account linking. What to try is in §2, under «Build 202612011344» and «Build 202612020053».
-2. **App Store 2.0:** your part is in §4: read the new store text and screenshots ([app-store.md](app-store.md), 2 Dec), the screen recording, forward Ganjoor's reply when it comes, and the word to submit.
+1. **Test TestFlight build 2.0.0 (202612020053)** on your phone (§2, under «Build 202612011344» and «Build 202612020053»). It is the build attached to the App Store version.
+2. **The screen recording for App Review** (the only App Store step left for you), then say «submit»:
+   1. Use a **second account** for it (a Google account you don't use, or another Apple ID), because the recording ends by deleting the account.
+   2. On the phone: delete yebeyt, install it again from TestFlight (so onboarding shows), turn on Do Not Disturb, open Control Center → Screen Recording.
+   3. Record in one take, slowly (3–5 minutes):
+      - launch; go through onboarding without signing in;
+      - خونه: today's couplet, «نگه دار»;
+      - کاوش: open a Hafez ghazal, open a couplet's meaning, play the recitation for a few seconds;
+      - کاوش → فال حافظ: hold the ring until the divan opens, show «حافظ چی می‌گه؟»;
+      - بازی: play a little of معمای امروز or جورچین بیت;
+      - من: sign in (with the second account), pick a username, choose «عمومی»;
+      - خونه → «پیدا کردن دوست» → search `yebeyt` → open its page → «دوستی بخواه» (accepted at once) → «پیام بده» → send a message and wait for its couplet reply;
+      - on yebeyt's page: ⋯ → «گزارش» (show the form, send it), then ⋯ → «بلاک» → confirm;
+      - من → تنظیمات → «پاک کردن حساب» → confirm; show that you're signed out.
+   4. AirDrop the video to this Mac and tell the lead where it is. The lead attaches it to the review notes and, when you say «submit», presses Submit for Review.
 3. **Your own Apple ID:** link it to your Google account (§1c).
+4. **Close the old App Store Connect tab** in Chrome if it asks «Leave site?»: choose Leave (it holds a stale, unsaved copy of the localizations; everything is already saved from another tab).
 
 ## 1b. The web app (app.yebeyt.com)
 
@@ -80,6 +94,8 @@ These can't be tested in the simulator here (build from Xcode onto the phone):
 ## 4. App Store Connect: what's there and what 2.0 needs (checked 24 Nov, updated 1 Dec)
 
 The lead is logged in to App Store Connect in the agent browser and uploads TestFlight builds from this Mac with Xcode (no API key needed). The lead asks before anything that can't be undone: submitting for review, releasing, deleting, agreements, tax or payments.
+
+**Done by the lead on 2 Dec in App Store Connect:** version renamed 2.0.0 with build 202612020053; name «یه بیت: فال حافظ و شعر فارسی» and subtitle; eleven localizations (see [app-store.md](app-store.md)); the 2.0 screenshots (6.3" and 6.9"); category Games (Word, Trivia) + Books; the age rating (13+); the full privacy label; the App Review notes. Only the recording and the submit are left.
 
 **The road to submitting 2.0 (updated 2 Dec):**
 - **Lead** (drafts only, nothing sent to Apple):
