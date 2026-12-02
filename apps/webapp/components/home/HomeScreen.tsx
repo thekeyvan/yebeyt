@@ -6,6 +6,7 @@ import { dateLine } from "../../lib/library/date";
 import { pickId, rejectedLine } from "../../lib/library/home";
 import { today } from "../../lib/library/today";
 import { FriendsFeedSection } from "../friends/FeedSection";
+import { HomeRequestsCard } from "../friends/HomeRequestsCard";
 import { Screen } from "../shell/Screen";
 import { toast } from "../ui/Toast";
 import { DeckCard } from "./DeckCard";
@@ -45,6 +46,7 @@ export function HomeScreen() {
           <h1 className="text-[32px] leading-[1.3] text-ink">بیتِ امروز</h1>
         </div>
         {pick && <DeckCard key={pickId(pick)} pick={pick} dealing={dealing} onReject={reject} />}
+        <HomeRequestsCard />
         <FriendsFeedSection />
       </div>
     </Screen>

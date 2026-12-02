@@ -13,7 +13,7 @@ enum DebugFriendsBackend {
     /// for the server; here the order they were made).
     final class Relations: @unchecked Sendable {
         private let lock = NSLock()
-        private var friends: Set<String> = ["sara.ghazal", "kian_k", "mahsa.m"]
+        private var friends: Set<String> = ["sara.ghazal", "kian_k", "mahsa.m", "yebeyt"]
         private var received = ["aryan", "bardia"]
         private var sent = ["paria"]
         private var following: Set<String> = []

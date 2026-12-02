@@ -148,7 +148,9 @@ final class PublicProfilesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["تازه‌ها"].exists)
         let follow = app.buttons["suggestionFollow-negar"]
         XCTAssertTrue(follow.waitForExistence(timeout: 10))
-        XCTAssertTrue(element(app, "feedSuggestedTag").waitForExistence(timeout: 10), "an item of someone not followed is tagged")
+        let tag = element(app, "feedSuggestedTag")
+        for _ in 0..<4 where !tag.exists { app.swipeUp() }  // the requests card above pushes the feed down
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "an item of someone not followed is tagged")
         keepScreenshot(app, "FeedSuggestions")
         follow.tap()
         waitForLabel("دنبالش می‌کنی", of: follow)

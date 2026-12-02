@@ -111,14 +111,10 @@ function Identity({ services }: { services: Services }) {
             <span data-testid="profile-username" dir="ltr">
               @{user.username}
             </span>
-            {mine.friendsCount !== undefined && (
-              <>
-                <span>·</span>
-                <Link href="/me/friends" data-testid="profile-friends">
-                  {persianDigits(mine.friendsCount)} دوست
-                </Link>
-              </>
-            )}
+            <span>·</span>
+            <Link href="/me/friends" data-testid="profile-friends" className="font-bold text-lapis">
+              {mine.friendsCount ? `${persianDigits(mine.friendsCount)} دوست` : "دوستا"}
+            </Link>
           </p>
         )}
         {poet && (

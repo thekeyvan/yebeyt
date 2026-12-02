@@ -209,6 +209,17 @@ final class FriendsUITests: XCTestCase {
     @MainActor func testTheHomeFeedAsksForItsNextPageOnlyWhenTheEndComesIntoView() {
         let app = launch(["-beytTab", "home"])
         XCTAssertTrue(element(app, "feedItem").firstMatch.waitForExistence(timeout: 10))
-        XCTAssertEqual(servedCount(app), "۰ دوست", "the second page of the feed was not asked for")
+        XCTAssertEqual(servedCount(app), "دوستا", "the second page of the feed was not asked for, and the link is there with no number")
+    }
+
+    @MainActor func testTheHomeShowsTheRequestsWaitingAndAcceptingOneTakesItAway() {
+        let app = launch(["-beytTab", "home"])
+        XCTAssertTrue(element(app, "homeRequests").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "homeRequest-aryan").exists && element(app, "homeRequest-bardia").exists)
+        XCTAssertFalse(element(app, "homeRequestsAll").exists, "two fit on the card")
+        app.buttons["homeAccept-aryan"].tap()
+        let gone = NSPredicate(format: "exists == false")
+        wait(for: [XCTNSPredicateExpectation(predicate: gone, object: element(app, "homeRequest-aryan"))], timeout: 10)
+        XCTAssertTrue(element(app, "homeRequest-bardia").exists)
     }
 }

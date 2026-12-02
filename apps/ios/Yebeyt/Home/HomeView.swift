@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The home tab: the date, «بیتِ امروز» and its card, and for a signed-in person «دوستات».
+/// The home tab: the date, «بیتِ امروز» and its card, and for a signed-in person the friend requests waiting and «تازه‌ها».
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(PoetryStore.self) private var poetry
@@ -42,6 +42,7 @@ struct HomeView: View {
                     }
                 }
                 .animation(dealing ? Motion.bouncy : nil, value: home.pick?.id)
+                HomeRequestsCard()
                 FriendsFeedSection()
             }
             .padding(.horizontal, 18)

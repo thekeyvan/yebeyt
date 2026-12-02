@@ -197,6 +197,21 @@ test.describe("requests and friends", () => {
 });
 
 test.describe("home «تازه‌ها»", () => {
+  test("the home asks for an answer to the requests waiting: «<name> می‌خواد دوستت باشه», and accepting takes it away", async ({ page }) => {
+    await openSignedIn(page, "/");
+    const card = page.getByTestId("home-requests");
+    await expect(card.getByTestId("home-request-aryan")).toContainText("آرین می‌خواد دوستت باشه");
+    await expect(card.getByTestId("home-request-bardia")).toContainText("بردیا می‌خواد دوستت باشه");
+    await expect(page.getByTestId("home-requests-all")).toHaveCount(0); // two fit on the card
+    await expectRightToLeftAndFits(page);
+    await card.getByTestId("home-accept-aryan").click();
+    await expect(card.getByTestId("home-request-aryan")).toHaveCount(0);
+    await expect(card.getByTestId("home-request-bardia")).toBeVisible();
+    await card.getByTestId("home-reject-bardia").click();
+    await asked(page, "درخواستش رو رد کنی؟").getByRole("button", { name: "رد کن" }).click();
+    await expect(card).toHaveCount(0); // nobody is left: no card
+  });
+
   test("shows what friends did, with a reaction on a couplet; a guest sees a card that asks for an account", async ({ page }) => {
     await openAccountApp(page, "/");
     await expect(page.getByTestId("deck-card")).toBeVisible();

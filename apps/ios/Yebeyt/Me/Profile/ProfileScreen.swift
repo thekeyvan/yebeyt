@@ -95,12 +95,13 @@ struct ProfileScreen: View {
                     HStack(spacing: 4) {
                         Text("@\(username)").environment(\.layoutDirection, .leftToRight)
                             .accessibilityIdentifier("profileUsername")
-                        if let friends = myStats.friendsCount {
-                            Text("·")
-                            Button { model.mePath.append(.friends) } label: { Text("\(PersianDigits.string(friends)) دوست") }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("profileFriends")
+                        Text("·")
+                        // Always there, so the friends list is found even with none: «دوستا» until there is a number.
+                        Button { model.mePath.append(.friends) } label: {
+                            Text(myStats.friendsCount.flatMap { $0 > 0 ? "\(PersianDigits.string($0)) دوست" : nil } ?? "دوستا").foregroundStyle(Tokens.Colors.lapis)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("profileFriends")
                     }
                     .font(.ui(13)).foregroundStyle(Tokens.Colors.muted)
                 }
