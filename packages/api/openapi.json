@@ -412,6 +412,27 @@
         ],
         "additionalProperties": false
       },
+      "DeviceBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{32,200}$"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "production"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "environment"
+        ],
+        "additionalProperties": false
+      },
       "Identities": {
         "type": "object",
         "properties": {
@@ -4394,6 +4415,105 @@
           },
           "400": {
             "description": "invalid_request: a list is missing, longer than 30 or holds something that is not a slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/devices": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Register this phone for pushes",
+        "description": "`token` is the APNs device token in hex; `environment` is `sandbox` for builds from Xcode and `production` for TestFlight and the App Store. The token then belongs to me: one a phone had for another account moves to this one. Idempotent. Pushes never carry the text of a message; without the server's APNs key nothing is sent.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Registered."
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/devices/{token}": {
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Stop pushes to this phone for me",
+        "description": "Call it before signing out. Idempotent; a token that is not mine is left alone.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{32,200}$"
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "Bad request.",
             "content": {
               "application/json": {
                 "schema": {

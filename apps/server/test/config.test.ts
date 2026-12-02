@@ -36,6 +36,13 @@ describe("loadConfig", () => {
     expect(c.appleRedirectUris).toEqual(["https://app.yebeyt.com/auth/apple", "https://example.test/auth/apple"]);
   });
 
+  it("reads the APNs key only when all three variables are set", async () => {
+    expect((await loadConfig(valid)).apns).toBeNull();
+    expect((await loadConfig({ ...valid, APNS_KEY: pem, APNS_KEY_ID: "K" })).apns).toBeNull();
+    const c = await loadConfig({ ...valid, APNS_KEY: pem.trim().replace(/\n/g, "\\n"), APNS_KEY_ID: "K", APNS_TEAM_ID: "T" });
+    expect(c.apns).toEqual({ key: pem.trim(), keyId: "K", teamId: "T" });
+  });
+
   it("defaults the port to 8080", async () => {
     const { PORT: _, ...rest } = valid;
     expect((await loadConfig(rest)).port).toBe(8080);

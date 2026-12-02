@@ -29,4 +29,17 @@ describe("hub", () => {
     hub.publish("a", { type: "read" });
     expect(got).toEqual([2, 3, 4, 5, 6]);
   });
+
+  it("knows which chat a socket shows", () => {
+    const hub = createHub();
+    const send = () => {};
+    hub.add("a", send);
+    expect(hub.hasChatOpen("a", "c1")).toBe(false);
+    hub.setOpenChat(send, "c1");
+    expect(hub.hasChatOpen("a", "c1")).toBe(true);
+    expect(hub.hasChatOpen("a", "c2")).toBe(false);
+    expect(hub.hasChatOpen("b", "c1")).toBe(false);
+    hub.setOpenChat(send, null);
+    expect(hub.hasChatOpen("a", "c1")).toBe(false);
+  });
 });

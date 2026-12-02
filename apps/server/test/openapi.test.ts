@@ -59,6 +59,8 @@ describe("OpenAPI document", () => {
       "/v1/me/avatar",
       "/v1/me/blocks",
       "/v1/me/challenges",
+      "/v1/me/devices",
+      "/v1/me/devices/{token}",
       "/v1/me/divan",
       "/v1/me/friend-requests",
       "/v1/me/friends",

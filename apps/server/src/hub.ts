@@ -11,6 +11,8 @@ export const MAX_SOCKETS_PER_USER = 5;
  */
 export function createHub() {
   const sockets = new Map<string, Map<(event: LiveEvent) => void, () => void>>();
+  /** The chat each socket has on screen, by the socket's `send`; a socket that shows none is not in it. */
+  const openChats = new WeakMap<(event: LiveEvent) => void, string>();
   return {
     /**
      * Registers an authenticated socket. `first` is true when the user was offline before; `remove` returns true when it was their last socket.
@@ -35,6 +37,16 @@ export function createHub() {
           return true;
         },
       };
+    },
+    /** Says which chat (a conversation id) this socket shows now, or none (`null`). */
+    setOpenChat(send: (event: LiveEvent) => void, conversationId: string | null) {
+      if (conversationId) openChats.set(send, conversationId);
+      else openChats.delete(send);
+    },
+    /** True while one of the user's sockets shows this chat: a push for a message in it would only repeat what they see. */
+    hasChatOpen(userId: string, conversationId: string): boolean {
+      for (const send of sockets.get(userId)?.keys() ?? []) if (openChats.get(send) === conversationId) return true;
+      return false;
     },
     /** True while the user has at least one authenticated socket. */
     isOnline: (userId: string): boolean => sockets.has(userId),

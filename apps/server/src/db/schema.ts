@@ -568,3 +568,17 @@ export const challengeResults = pgTable(
     index("challenge_results_user_idx").on(t.userId),
   ],
 );
+
+/** A phone that may get pushes for `userId`. One row per APNs token: signing in on a phone that another account used moves the token to the new one. */
+export const deviceTokens = pgTable(
+  "device_tokens",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    /** The APNs host the token belongs to: Xcode builds are `sandbox`, TestFlight and the App Store `production`. */
+    environment: text("environment", { enum: ["sandbox", "production"] }).notNull(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("device_tokens_user").on(t.userId)],
+);

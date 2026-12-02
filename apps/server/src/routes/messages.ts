@@ -7,6 +7,7 @@ import { ApiError, errorResponse } from "../errors.js";
 import { findConversation, MESSAGE_MAX, mayMessage, messageSchema, messageView, NOTE_MAX, publishMessage } from "../messaging.js";
 import { PAGE, parseTimeCursor, timeCursor, timeCursorSchema } from "../people.js";
 import { createRateLimiter } from "../rateLimit.js";
+import { notices } from "../push.js";
 import { newRouter } from "../router.js";
 import { isBlocked } from "../social.js";
 import { coupletKeySchema } from "../schemas.js";
@@ -148,6 +149,7 @@ export function messageRoutes(deps: Deps) {
         return c.json(messageView((await existing())!, me), 200);
       }
       publishMessage(deps, [me, conversation.otherId], row!);
+      deps.push.from(me, conversation.otherId, (who) => notices.message(who.name, who.username, body.kind), conversation.id);
       await deps.house.onMessage(conversation.id, me, conversation.otherId);
       return c.json(messageView(row!, me), 201);
     },

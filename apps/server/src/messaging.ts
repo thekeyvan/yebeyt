@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "./db/index.js";
-import { conversationReads, conversations, messages, privacySettings } from "./db/schema.js";
+import { conversationReads, conversations, friendRequests, messages, privacySettings } from "./db/schema.js";
 import type { Deps } from "./deps.js";
 import { areFriends } from "./people.js";
 import { PRIVACY_DEFAULTS } from "./routes/privacy.js";
@@ -125,6 +125,15 @@ export async function unreadCounts(db: Db, userId: string, ids?: string[]): Prom
     )
     .groupBy(messages.conversationId);
   return new Map(rows.map((r) => [r.id, r.n]));
+}
+
+/** What the tab badge counts: unread messages in all chats, and friend requests waiting for my answer. */
+export async function unreadTotals(db: Db, userId: string): Promise<{ total: number; friendRequests: number }> {
+  const [counts, [requests]] = await Promise.all([
+    unreadCounts(db, userId),
+    db.select({ n: sql<number>`count(*)::int` }).from(friendRequests).where(eq(friendRequests.toId, userId)),
+  ]);
+  return { total: [...counts.values()].reduce((a, b) => a + b, 0), friendRequests: requests!.n };
 }
 
 /** Tells both people of a conversation about a message, each with their own view. */

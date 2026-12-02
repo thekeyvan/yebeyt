@@ -6,6 +6,7 @@ import type { Fals } from "./fal.js";
 import type { GameData } from "./gameData.js";
 import type { House } from "./house.js";
 import type { Hub } from "./hub.js";
+import type { Push } from "./push.js";
 
 /** Everything the app needs from outside. Production wires the real ones; tests wire local ones. */
 export type Deps = {
@@ -23,6 +24,8 @@ export type Deps = {
   fals: Fals;
   /** The demo friend «یه بیت» (see src/house.ts). */
   house: House;
+  /** Pushes to phones (see src/push.ts). */
+  push: Push;
   appleKeys: JWTVerifyGetKey;
   googleKeys: JWTVerifyGetKey;
   /** One line per call. Must never get tokens, emails, IPs or request bodies. */

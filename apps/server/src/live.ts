@@ -4,6 +4,7 @@ import type { UpgradeWebSocket } from "hono/ws";
 import { decodeJwt } from "jose";
 import type { WebSocket } from "ws";
 import { z } from "zod";
+import type { LiveEvent } from "./hub.js";
 import { verifyAccessToken } from "./auth/sessions.js";
 import { users } from "./db/schema.js";
 import type { Deps } from "./deps.js";
@@ -21,6 +22,8 @@ export type LiveOptions = {
 const answerSchema = z.object({ type: z.literal("duel.answer"), gameId: z.uuid(), round: z.number().int().min(1).max(5), option: z.number().int().min(0).max(9) });
 /** A hold in the فال دونفره: `holding` is true while the finger is down. Messages for a game the user is not in are ignored, as everything else the protocol does not know. */
 const holdSchema = z.object({ type: z.literal("fal.hold"), gameId: z.uuid(), holding: z.boolean() });
+/** The chat the person has on screen (`conversationId`), or `null` when they left it: no push comes for a message there. */
+const chatSchema = z.object({ type: z.literal("chat.open"), conversationId: z.uuid().nullable() });
 /** At most this many messages a second from one socket; the rest are dropped. */
 const MESSAGES_PER_SECOND = 10;
 
@@ -39,7 +42,7 @@ function parseJson(data: unknown): unknown {
 
 /**
  * `GET /v1/live`, a WebSocket. The first message must be `{ "type": "auth", "token": <access token> }` within the timeout.
- * After `{ "type": "ready" }` the server sends events and takes duel answers and fal holds (see the README) and pings every `heartbeatMs`; frames over 4 KB close the socket. Plain Hono routes,
+ * After `{ "type": "ready" }` the server sends events and takes duel answers, fal holds and `chat.open` (see the README) and pings every `heartbeatMs`; frames over 4 KB close the socket. Plain Hono routes,
  * not in the OpenAPI document.
  */
 export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSocket>, options: LiveOptions = {}) {
@@ -54,6 +57,7 @@ export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSoc
       let authenticating = false;
       let connection: ReturnType<typeof deps.hub.add> | undefined;
       let userId: string | undefined;
+      let send: ((event: LiveEvent) => void) | undefined;
       const limiter = createRateLimiter(MESSAGES_PER_SECOND, 1000, () => new Date());
 
       return {
@@ -81,6 +85,8 @@ export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSoc
             const message = parseJson(event.data);
             const answer = answerSchema.safeParse(message);
             if (answer.success) return deps.duels.answer(userId, answer.data);
+            const chat = chatSchema.safeParse(message);
+            if (chat.success) return send && deps.hub.setOpenChat(send, chat.data.conversationId);
             const hold = holdSchema.safeParse(message);
             if (hold.success) await deps.fals.hold(userId, hold.data.gameId, hold.data.holding).catch(() => deps.log("fal hold failed"));
             return;
@@ -98,7 +104,8 @@ export function liveRoutes(deps: Deps, upgradeWebSocket: UpgradeWebSocket<WebSoc
             // The socket lives as long as the token: when it expires the client reconnects with a fresh one.
             const expiresIn = decodeJwt(message.token).exp! * 1000 - deps.now().getTime();
             timers.push(setTimeout(() => ws.close(CLOSE_UNAUTHORIZED, "token expired"), expiresIn));
-            connection = deps.hub.add(id, (e) => ws.send(JSON.stringify(e)), () => ws.close(CLOSE_REPLACED, "too many connections"));
+            send = (e) => ws.send(JSON.stringify(e));
+            connection = deps.hub.add(id, send, () => ws.close(CLOSE_REPLACED, "too many connections"));
             ws.send(JSON.stringify({ type: "ready" }));
             deps.duels.online(id).catch(() => deps.log("duel online failed"));
             if (connection.first) await announcePresence(deps, id, true);

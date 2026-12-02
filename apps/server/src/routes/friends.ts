@@ -8,6 +8,7 @@ import { areFriends, canPlay, canPlaySchema, findByUsername, friendshipSchema, P
 import { createRateLimiter } from "../rateLimit.js";
 import { newRouter } from "../router.js";
 import { usernameSchema } from "../schemas.js";
+import { notices } from "../push.js";
 import { lockPair, orderedPair } from "../social.js";
 import { removeStrangerFollows } from "../visibility.js";
 
@@ -99,8 +100,14 @@ export function friendRoutes(deps: Deps) {
         newRequests.spend(me, 1);
         return "sent" as const;
       });
-      if (outcome === "sent") deps.hub.publish(other.id, { type: "friend.request", from: await person(me) });
-      if (outcome === "accepted") deps.hub.publish(other.id, { type: "friend.accepted", from: await person(me) });
+      if (outcome === "sent") {
+        deps.hub.publish(other.id, { type: "friend.request", from: await person(me) });
+        deps.push.from(me, other.id, (who) => notices.friendRequest(who.name));
+      }
+      if (outcome === "accepted") {
+        deps.hub.publish(other.id, { type: "friend.accepted", from: await person(me) });
+        deps.push.from(me, other.id, (who) => notices.friendAccepted(who.name, who.username));
+      }
       if (outcome === "accepted_by_house") deps.hub.publish(me, { type: "friend.accepted", from: await person(other.id) });
       return c.json({ friendship: outcome === "sent" || outcome === "requested" ? ("requested" as const) : ("friends" as const) }, 200);
     },
@@ -150,7 +157,10 @@ export function friendRoutes(deps: Deps) {
         await makeFriends(tx, me, other.id);
         return true;
       });
-      if (accepted) deps.hub.publish(other.id, { type: "friend.accepted", from: await person(me) });
+      if (accepted) {
+        deps.hub.publish(other.id, { type: "friend.accepted", from: await person(me) });
+        deps.push.from(me, other.id, (who) => notices.friendAccepted(who.name, who.username));
+      }
       return c.json({ friendship: "friends" as const }, 200);
     },
   );

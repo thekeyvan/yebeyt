@@ -17,6 +17,7 @@ import { createFals } from "../src/fal.js";
 import { loadGameData } from "../src/gameData.js";
 import { createHub } from "../src/hub.js";
 import { createHouse } from "../src/house.js";
+import { createPush } from "../src/push.js";
 import type { UploadBudgets } from "../src/routes/feedback.js";
 
 export const BUNDLE_ID = "com.yebeyt.app";
@@ -41,6 +42,7 @@ export async function makeIssuer(kid: string) {
 
 export async function testConfig(): Promise<Config> {
   const { privateKey } = await generateKeyPair("ES256", { extractable: true });
+  const { privateKey: apnsKey } = await generateKeyPair("ES256", { extractable: true });
   return {
     databaseUrl: "postgres://unused",
     jwtSecret: "j".repeat(48),
@@ -50,6 +52,7 @@ export async function testConfig(): Promise<Config> {
     applePrivateKey: await exportPKCS8(privateKey),
     appleRedirectUris: [WEB_REDIRECT],
     googleClientIds: [GOOGLE_CLIENT],
+    apns: { key: await exportPKCS8(apnsKey), keyId: "APNSKEY123", teamId: "TEAM123456" },
     adminToken: "admin-token-for-tests",
     umamiUrl: "http://umami.test:8080",
     umamiIosWebsiteId: "6e4abef3-a889-48c2-b175-9fd0a420b3ef",
@@ -108,9 +111,17 @@ export async function makeHarness(uploadBudgets?: UploadBudgets) {
     duels: undefined as never,
     fals: undefined as never,
     house: undefined as never,
+    push: undefined as never,
   };
   deps.duels = createDuels(deps);
   deps.fals = createFals(deps);
+  // Pushes go to this list instead of Apple; a test may make the fake answer with another status.
+  const pushed: { token: string; environment: string; topic: string; jwt: string; payload: { aps: { alert: { title: string; body: string }; badge: number }; yb: Record<string, unknown> } }[] = [];
+  const apns = { status: 200, reason: undefined as string | undefined };
+  deps.push = createPush(deps, async (m) => {
+    pushed.push({ token: m.token, environment: m.environment, topic: m.topic, jwt: m.jwt, payload: JSON.parse(m.body) });
+    return { status: apns.status, reason: apns.reason };
+  });
   // «یه بیت» answers when the test lets it: `flushHouse` runs the replies that were scheduled (each with the delay it was given).
   const houseTimers: { run: () => Promise<void>; ms: number }[] = [];
   deps.house = createHouse(deps, { later: (run, ms) => houseTimers.push({ run, ms }) });
@@ -165,7 +176,7 @@ export async function makeHarness(uploadBudgets?: UploadBudgets) {
     if (sent.status !== 200 || accepted.status !== 200) throw new Error(`befriend failed: ${sent.status} ${accepted.status}`);
   };
 
-  return { app, db, deps, clock, logs, fetchMock, houseTimers, flushHouse, appleToken, googleToken, request, signIn, signUp, befriend };
+  return { app, db, deps, pushed, apns, clock, logs, fetchMock, houseTimers, flushHouse, appleToken, googleToken, request, signIn, signUp, befriend };
 }
 
 const HEADERS = {

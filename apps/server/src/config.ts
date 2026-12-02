@@ -27,6 +27,9 @@ const schema = z.object({
     .pipe(z.string().includes("PRIVATE KEY", "must be a PEM private key")),
   GOOGLE_CLIENT_IDS: list,
   ADMIN_TOKEN: z.string().min(16, "must be at least 16 characters"),
+  APNS_KEY: z.string().optional(),
+  APNS_KEY_ID: z.string().optional(),
+  APNS_TEAM_ID: z.string().optional(),
   UMAMI_URL: z.string().optional(),
   UMAMI_IOS_WEBSITE_ID: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
@@ -43,6 +46,8 @@ export type Config = {
   applePrivateKey: string;
   googleClientIds: string[];
   adminToken: string;
+  /** The key for pushes to phones (APNs); null unless all three of `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID` are set, and then nothing is sent. */
+  apns: { key: string; keyId: string; teamId: string } | null;
   /** Where our Umami listens (Railway's private network) and the ids of the apps' websites in it (see routes/stats.ts); empty when not set, and then nothing is counted. */
   umamiUrl: string;
   umamiIosWebsiteId: string;
@@ -62,6 +67,7 @@ export async function loadConfig(env: Record<string, string | undefined>): Promi
   } catch {
     throw new ConfigError("Invalid configuration:\n  APPLE_PRIVATE_KEY: must be a PKCS#8 PEM of an ES256 (P-256) key, the contents of the .p8 file");
   }
+  const apns = { key: (e.APNS_KEY ?? "").replace(/\\n/g, "\n").trim(), keyId: (e.APNS_KEY_ID ?? "").trim(), teamId: (e.APNS_TEAM_ID ?? "").trim() };
   return {
     databaseUrl: e.DATABASE_URL,
     jwtSecret: e.JWT_SECRET,
@@ -72,6 +78,7 @@ export async function loadConfig(env: Record<string, string | undefined>): Promi
     applePrivateKey: e.APPLE_PRIVATE_KEY,
     googleClientIds: e.GOOGLE_CLIENT_IDS,
     adminToken: e.ADMIN_TOKEN,
+    apns: apns.key && apns.keyId && apns.teamId ? apns : null,
     umamiUrl: (e.UMAMI_URL ?? "").trim().replace(/\/$/, ""),
     umamiIosWebsiteId: (e.UMAMI_IOS_WEBSITE_ID ?? "").trim(),
     port: e.PORT,

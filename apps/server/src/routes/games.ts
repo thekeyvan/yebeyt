@@ -12,6 +12,7 @@ import { getOrCreateConversation, publishMessage } from "../messaging.js";
 import { areFriends, canPlay, findByUsername } from "../people.js";
 import { firstLetter, lastLetter, normalizeText } from "../persian.js";
 import { createRateLimiter } from "../rateLimit.js";
+import { notices } from "../push.js";
 import { newRouter } from "../router.js";
 import { coupletKeySchema, usernameSchema } from "../schemas.js";
 import { isBlocked } from "../social.js";
@@ -102,6 +103,7 @@ export function gameRoutes(deps: Deps) {
       )
       .returning();
     publishMessage(deps, [me, other.id], message!);
+    deps.push.from(me, other.id, (who) => notices.invite(who.name, game.id, game.kind), conversationId);
     return "invited";
   };
 
@@ -412,6 +414,8 @@ export function gameRoutes(deps: Deps) {
         deps.hub.publish(p.userId, { type: "game.move", gameId: id, move, scores: view.players.map((q) => ({ username: q.username, score: q.score })) });
         deps.hub.publish(p.userId, { type: "game.turn", gameId: id, username: next.username, deadline: next.deadline });
       }
+      const opponent = fresh.players.find((p) => p.userId !== me);
+      if (opponent) deps.push.from(me, opponent.userId, (who) => notices.turn(who.name, id, fresh.game.kind));
       return c.json(view, 200);
     },
   );

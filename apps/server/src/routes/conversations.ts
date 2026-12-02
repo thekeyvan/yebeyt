@@ -4,7 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { conversations, friendRequests, messages, users } from "../db/schema.js";
 import type { Deps } from "../deps.js";
 import { ApiError, errorResponse } from "../errors.js";
-import { findConversationOf, getOrCreateConversation, mayMessage, messageView, showingOnline, unreadCounts } from "../messaging.js";
+import { findConversationOf, getOrCreateConversation, mayMessage, messageView, showingOnline, unreadCounts, unreadTotals } from "../messaging.js";
 import { canPlay, canPlaySchema, findByUsername, PAGE, parseTimeCursor, shortPersonSchema, timeCursor, timeCursorSchema } from "../people.js";
 import { newRouter } from "../router.js";
 import { isBlocked, notBlockedWith } from "../social.js";
@@ -160,12 +160,7 @@ export function conversationRoutes(deps: Deps) {
       },
     }),
     async (c) => {
-      const me = c.get("userId");
-      const [counts, [requests]] = await Promise.all([
-        unreadCounts(db, me),
-        db.select({ n: sql<number>`count(*)::int` }).from(friendRequests).where(eq(friendRequests.toId, me)),
-      ]);
-      return c.json({ total: [...counts.values()].reduce((a, b) => a + b, 0), friendRequests: requests!.n }, 200);
+      return c.json(await unreadTotals(db, c.get("userId")), 200);
     },
   );
 

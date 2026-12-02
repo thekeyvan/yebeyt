@@ -12,6 +12,7 @@ import { blockRoutes } from "./routes/blocks.js";
 import { challengeRoutes } from "./routes/challenges.js";
 import { contactRoutes } from "./routes/contacts.js";
 import { conversationRoutes } from "./routes/conversations.js";
+import { deviceRoutes } from "./routes/devices.js";
 import { divanRoutes } from "./routes/divan.js";
 import { feedRoutes } from "./routes/feed.js";
 import { feedbackRoutes, type UploadBudgets } from "./routes/feedback.js";
@@ -86,6 +87,7 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
   app.route("/", healthRoutes(deps));
   app.route("/", authRoutes(deps));
   app.route("/", meRoutes(deps));
+  app.route("/", deviceRoutes(deps));
   app.route("/", identityRoutes(deps));
   app.route("/", progressRoutes(deps));
   app.route("/", divanRoutes(deps));
