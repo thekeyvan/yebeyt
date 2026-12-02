@@ -17,6 +17,8 @@ final class Session {
     @ObservationIgnored private var refreshTask: Task<Void, Error>?
     /// Runs first in `signOut`, while the tokens still work (the phone stops getting pushes for the account). The flag is `tellServer`.
     @ObservationIgnored var willSignOut: (@MainActor (Bool) async -> Void)?
+    /// Told when the server refused the refresh token and the sign-in was dropped with nobody to tell (the phone may still hold push tokens).
+    @ObservationIgnored var signInLost: (@MainActor () -> Void)?
 
     init(api: API, store: KeychainStore = KeychainStore()) {
         self.api = api
@@ -77,6 +79,7 @@ final class Session {
         case .value(let token): sent = token
         case .unavailable: throw APIError.network  // the Keychain is locked: try later, stay signed in
         case .none:
+            signInLost?()
             clear()
             throw APIError.server(status: 401, code: .unauthorized, allowedAt: nil)
         }
@@ -96,6 +99,7 @@ final class Session {
                 case .unavailable:
                     throw APIError.network
                 default:
+                    signInLost?()
                     clear()
                     throw error
                 }

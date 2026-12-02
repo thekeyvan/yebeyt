@@ -12,6 +12,8 @@ final class PushCenter {
     var tokenReceived: (@MainActor (Data) -> Void)?
     /// The chat with this person is on screen: a push for it shows no banner.
     var isChatOpen: @MainActor (String) -> Bool = { _ in false }
+    /// The game with this id is on screen: a push for it shows no banner.
+    var isGameOpen: @MainActor (String) -> Bool = { _ in false }
     /// A tap that came before the app was ready (a cold launch): opened when `open` is set.
     private var waiting: PushRoute?
 
@@ -27,8 +29,11 @@ final class PushCenter {
 
     /// Whether a notification that arrives while the app is in front shows a banner.
     func shows(_ route: PushRoute?) -> Bool {
-        guard case .chat(let username)? = route else { return true }
-        return !isChatOpen(username)
+        switch route {
+        case .chat(let username)?: return !isChatOpen(username)
+        case .game(let id, _, nil)?: return !isGameOpen(id)
+        default: return true
+        }
     }
 }
 

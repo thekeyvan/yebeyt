@@ -235,7 +235,7 @@ struct YebeytApp: App {
                     if phase == .active { Task { await accounts.pictures.refreshList() } }
                     if phase == .active { Task { await pushRegistration.refresh() } }
                 }
-                .task(id: accounts.session.user?.id) { await pushRegistration.refresh() }
+                .task(id: "\(accounts.session.user?.id ?? "")|\(accounts.session.user?.username ?? "")") { await pushRegistration.refresh() }
                 #if DEBUG
                 .task {
                     if let feedbackOpen { await feedback.debugOpen(feedbackOpen) }

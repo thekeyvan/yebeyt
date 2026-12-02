@@ -213,12 +213,11 @@ struct PushAskTests {
 
 @MainActor
 struct PushRegistrationTests {
-    private func rig(_ status: PushStatus = .allowed) -> (PushRegistration, Session, StubServer, Recorded<Bool>) {
-        let stub = StubServer { _ in .json(204, "") }
+    private func rig(handler: @escaping @Sendable (StubServer.Request) -> StubServer.Response = { _ in .json(204, "") }, defaults: UserDefaults = freshDefaults()) -> (PushRegistration, Session, StubServer, Recorded<Bool>) {
+        let stub = StubServer(handler)
         let session = signedInSession(stub.api)
-        let permission = PushPermission(authorizer: FakeAuthorizer(status), policy: PushAskPolicy(defaults: freshDefaults()), isEnabled: true)
         let asked = Recorded<Bool>()
-        let registration = PushRegistration(session: session, permission: permission, asksSystem: { asked.add(true) })
+        let registration = PushRegistration(session: session, defaults: defaults, asksSystem: { asked.add(true) })
         return (registration, session, stub, asked)
     }
 
@@ -236,11 +235,26 @@ struct PushRegistrationTests {
         #expect(PushRegistration.environment == "sandbox")  // a debug build
     }
 
-    @Test func nothingIsAskedOrSentWithoutPermission() async {
-        let (registration, _, stub, asked) = rig(.notAsked)
+    @Test func aNewTokenIsSentAgainForTheSameUser() async {
+        let (registration, _, stub, _) = rig()
+        await registration.received(Data([0x01]))
+        await registration.received(Data([0x02]))
+        #expect(stub.requests(to: "/v1/me/devices").compactMap { $0.json["token"] as? String } == ["01", "02"])
+    }
+
+    @Test func theSystemIsAskedForATokenWhateverTheAnswerAboutNotificationsWas() async {
+        let (registration, _, _, asked) = rig()
+        await registration.refresh()
+        #expect(asked.all == [true])
+    }
+
+    @Test func aGuestAsksForNothing() async {
+        let stub = StubServer { _ in .json(204, "") }
+        let asked = Recorded<Bool>()
+        let registration = PushRegistration(session: Session(api: stub.api, store: KeychainStore(service: "com.yebeyt.tests.\(UUID().uuidString)")), defaults: freshDefaults(), asksSystem: { asked.add(true) })
         await registration.refresh()
         #expect(asked.all.isEmpty)
-        #expect(stub.requests(to: "/v1/me/devices").isEmpty)
+        #expect(stub.requests.isEmpty)
     }
 
     @Test func signingOutTakesTheTokenBackBeforeTheSessionGoes() async {
@@ -258,5 +272,62 @@ struct PushRegistrationTests {
         await registration.received(Data([0x0A, 0x0B]))
         await session.signOut(tellServer: false)
         #expect(stub.requests.map(\.method) == ["PUT"])
+    }
+
+    @Test func anUnregisterThatFailedIsTriedAgainAtTheNextLaunch() async {
+        let defaults = freshDefaults()
+        let offline = Recorded<Bool>()
+        offline.add(true)
+        let (registration, _, _, _) = rig(handler: { $0.method == "DELETE" && offline.all.count == 1 ? .offline : .json(204, "") }, defaults: defaults)
+        await registration.received(Data([0x0A, 0x0B]))
+        await registration.unregister(tellServer: true)
+        #expect(defaults.string(forKey: PushRegistration.pendingKey) == "0a0b")
+        offline.add(false)
+        // A new launch: another object over the same defaults.
+        let (next, _, stub, _) = rig(defaults: defaults)
+        await next.refresh()
+        #expect(stub.requests.map(\.method) == ["DELETE", "PUT"])  // then the token is sent for whoever is signed in now
+        #expect(stub.requests.first?.path == "/v1/me/devices/0a0b")
+        #expect(defaults.string(forKey: PushRegistration.pendingKey) == nil)
+    }
+
+    @Test func aLostSignInIsMarkedForTheNextLaunchToo() async {
+        let defaults = freshDefaults()
+        let (registration, session, _, _) = rig(defaults: defaults)
+        session.signInLost = { registration.signInLost() }
+        await registration.received(Data([0xCC]))
+        registration.signInLost()
+        #expect(defaults.string(forKey: PushRegistration.pendingKey) == "cc")
+    }
+
+    @Test func aRefusedRefreshTokenTellsTheRegistration() async {
+        let stub = StubServer { _ in .json(401, #"{"error":"invalid_token"}"#) }
+        let keychain = KeychainStore(service: "com.yebeyt.tests.\(UUID().uuidString)")
+        _ = keychain.write("old-refresh-token")
+        let session = Session(api: stub.api, store: keychain)
+        let lost = Recorded<Bool>()
+        session.signInLost = { lost.add(true) }
+        await session.restore()
+        #expect(lost.all == [true])
+        #expect(!session.isSignedIn)
+    }
+}
+
+@MainActor
+struct PushGameBannerTests {
+    @Test func aBannerForTheGameOnScreenIsHeldBack() {
+        let model = AppModel()
+        model.play(.mosh("g1"))
+        #expect(PushWiring.isOpen("g1", in: model))
+        #expect(!PushWiring.isOpen("g2", in: model))
+        model.play(.fal(.pair(FalPairStart(gameID: "f1"))))
+        #expect(PushWiring.isOpen("f1", in: model))
+        model.play(.daily)
+        #expect(!PushWiring.isOpen("g1", in: model))
+        let center = PushCenter()
+        center.isGameOpen = { $0 == "g1" }
+        #expect(!center.shows(.game(id: "g1", kind: "mosh")))
+        #expect(center.shows(.game(id: "g2", kind: "mosh")))
+        #expect(center.shows(.game(id: "g1", kind: "mosh", inviter: "sara")))  // an invitation is for the chat, not the game
     }
 }
