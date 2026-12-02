@@ -5,10 +5,8 @@ Only what is still open. These need accounts or devices the agents don't have he
 ## 0. Now (2 Dec): in this order
 
 1. **Test TestFlight build 2.0.0 (202612020053)** on your phone (main `15036a3`, 2 Dec; it reaches «K&S Team» once Apple has processed it). It has everything of 28 Nov to 2 Dec: the design changes, usage stats and account linking. What to try is in §2, under «Build 202612011344» and «Build 202612020053».
-2. **App Store 2.0:** your part is in §4: the Ganjoor email, reading the listing text, the screen recording and the word to submit.
-3. **Visit numbers:** https://stats.yebeyt.com (Umami). Three websites count there: `yebeyt` (yebeyt.com), `yebeyt web app` (app.yebeyt.com) and `yebeyt iOS` (from build 202612011915 on).
-4. **App Privacy (App Store Connect):** on the **Product Interaction** row, add the purpose **Analytics** next to App Functionality and publish (details at the end of §5).
-5. **Your own Apple ID:** link it to your Google account (§1c).
+2. **App Store 2.0:** your part is in §4: read the new store text and screenshots ([app-store.md](app-store.md), 2 Dec), the screen recording, forward Ganjoor's reply when it comes, and the word to submit.
+3. **Your own Apple ID:** link it to your Google account (§1c).
 
 ## 1b. The web app (app.yebeyt.com)
 
@@ -83,10 +81,10 @@ These can't be tested in the simulator here (build from Xcode onto the phone):
 
 The lead is logged in to App Store Connect in the agent browser and uploads TestFlight builds from this Mac with Xcode (no API key needed). The lead asks before anything that can't be undone: submitting for review, releasing, deleting, agreements, tax or payments.
 
-**The road to submitting 2.0 (1 Dec):**
+**The road to submitting 2.0 (updated 2 Dec):**
 - **Lead** (drafts only, nothing sent to Apple):
-  - the listing text in both languages, brought up to date with the fal, public pages, contacts and the website;
-  - screenshots at 6.9" and 6.5";
+  - ~~the listing text~~: rewritten on 2 Dec in [app-store.md](app-store.md). The App Store has no Persian localization, so the Persian page goes into English (U.S.), English (U.K.), Canada, Australia and six more localizations, with three keyword sets;
+  - screenshots at 6.9" (the app is iPhone only, so that one set is enough): ten real screens with Persian lines, being made on branch `feat/store-shots` (`design/canvas/shoot_store.py`);
   - the full App Privacy table, now with Contacts, plus the matching `PrivacyInfo.xcprivacy`;
   - the age-rating answers;
   - the App Review notes;
@@ -94,8 +92,8 @@ The lead is logged in to App Store Connect in the agent browser and uploads Test
   - all of it filled into App Store Connect as a draft.
 - **Owner:**
   1. Test build 202612020053 (§2).
-  2. Send the Ganjoor email (below) and keep the reply.
-  3. Read and correct the listing text.
+  2. ~~Send the Ganjoor email~~ (sent 2 Dec). Forward the reply to the lead when it comes.
+  3. Read and correct the store text and the screenshots.
   4. Record the screen recording on the phone from the lead's script.
   5. Say «submit». Then the lead presses Submit for Review.
 - **Category:** the lead suggests Games (Word) first and Books second; it is set that way unless the owner says otherwise.
@@ -103,18 +101,18 @@ The lead is logged in to App Store Connect in the agent browser and uploads Test
 State now:
 - TestFlight: build **2.0.0 (202612020053)** (main `15036a3`, 2 Dec) is the latest; earlier: 202612011915 (usage stats), 202612011344.
 - **Version 1.0.0 was rejected** (21 Nov, guideline 2.1 "Information Needed"). Apple asked, in the App Review Notes, for: a screen recording on a real device from launch through the main flow, including sign-in, **account deletion**, user content with **report and block**; the app's purpose and audience; how to reach the main features (and login details if needed); the external services used; regional differences; and proof of rights to third-party material. 2.0 replaces 1.0: the same in-flight version is renamed 2.0.0, the 2.0 build attached, and the Notes rewritten.
-- The listing text (promo text, description, keywords) still describes the 1.0 reader. 2.0 needs new text: games, friends, messages. **The lead's draft (both languages, plus the App Review notes) is in [app-store.md](app-store.md); please read and correct it.**
-- The screenshots are of 1.0. 2.0 needs new ones (the lead makes them in the simulator).
+- The listing in App Store Connect (name «yebeyt · یه بیت», subtitle «شعر فارسی، به زبون امروز», promo text, description, keywords) is still 1.0's. **The 2.0 text (Persian, for search: «فال حافظ», «دیوان حافظ», «مشاعره») and the App Review notes are in [app-store.md](app-store.md); please read and correct it.** The lead types it in with the build.
+- The screenshots are of 1.0. The 2.0 set is being made (see above).
 - The icon shown is 1.0's crescent. It goes away with the first 2.0 build (the 2.0 icon is the two sticker cards).
 - Category: Books / Reference now. The lead suggests **Games (Word, Trivia) + Books** for 2.0; set it when the 2.0 listing is written, if the owner agrees.
 - Age rating (13+) was answered for a reader. 2.0 adds messages between people and user-written content, so the questionnaire must be answered again.
-- App Privacy is published for 1.0 (name, email, user id, other user content, product interaction). 2.0 adds feedback diagnostics, screenshots and recordings, game scores and messages; the lead writes the full table before the first submission.
+- App Privacy is published (name, email, user id, other user content, product interaction; on 2 Dec the lead added **Analytics** to Product Interaction). Still to add before submitting (lead, §5): Other Diagnostic Data for feedback, the marketing purpose on Email Address for the news opt-in, and whether messages and game scores need their own rows.
 - Fine as is: free, available in 174 countries (not China mainland, so its compliance banners don't apply), privacy URL `/en/privacy`, support URL `/en/support`, marketing URL `/en`, App Review contact, release set to automatic after approval.
 - TestFlight: internal group «K&S Team» exists. Test Information (beta description, feedback email, privacy URL, review contact) is empty; needed only for external testers.
 
 For you:
 - **The screen recording for App Review:** on your phone, once 2.0 is on TestFlight: launch, browse, a game, sign in with Apple, a friend request, a message, report and block, delete the account. The lead writes the script when the build is ready.
-- **Permission from Ganjoor (for Apple's point 6):** ganjoor-data has no licence file. The poems are public domain, but the meanings and summaries are Ganjoor's own work. Ganjoor's about page says it publishes its data so others can do similar work, which shows intent but isn't a permission. Please send this from hello@yebeyt.com through https://ganjoor.net/contact (or to Hamid Reza Mohammadi directly) and keep the reply; the lead attaches it to the App Review notes:
+- **Permission from Ganjoor (for Apple's point 6):** sent by the owner on 2 Dec. Forward the reply to the lead; it goes with the App Review notes. The letter:
 
   > **Subject:** Permission to use Ganjoor's poems, meanings and recitations in Yebeyt
   >
@@ -131,7 +129,7 @@ For you:
   > hello@yebeyt.com
 - A second account for the reviewer: the lead builds the «یه بیت» demo friend (owner OK, 24 Nov).
 
-## 5. App Store Connect: the privacy label (don't fill it in yet)
+## 5. App Store Connect: the privacy label (published; the lead finishes it before submitting)
 
 This table covers only feedback (and the usage stats in the Product Interaction row). Accounts, the divan sync, friends, messages and game scores also send data, and those rows are still missing. The lead will finish the full table before the first upload; fill in the label then, all at once.
 
@@ -148,7 +146,7 @@ The app has a privacy manifest (`apps/ios/Yebeyt/PrivacyInfo.xcprivacy`): no tra
 | Identifiers → User ID | The username and the account's id, shown on the person's page and on invite and challenge links, and used for follows, friends and scores | Yes | No | App Functionality |
 | User Content → Other User Content (the same row) | What a public page shows to other people: the likes and reposts, the solved daily puzzles and the badges, and who the person follows (the follows are never shown to others) | Yes | No | App Functionality |
 
-To change in App Store Connect for the usage stats: on the existing **Product Interaction** row, add the purpose **Analytics** next to App Functionality; leave Linked as Yes and Tracking as No. No new data type. `PrivacyInfo.xcprivacy` already has the same change (the entry was not duplicated).
+For the usage stats, the existing **Product Interaction** row has the purpose **Analytics** next to App Functionality (done 2 Dec; Linked Yes, Tracking No). No new data type. `PrivacyInfo.xcprivacy` already has the same change (the entry was not duplicated).
 
 Notes:
 - **Public profiles (slice 5, 30 Nov):** a person's page can be seen by every signed-in person unless they chose «خصوصی» (the choice is made in onboarding, with «عمومی» preselected; accounts that existed before stay private). So **Name, User ID and Other User Content are visible to other users** (answer «Yes, linked to the user», purpose App Functionality; none is used for tracking). The «Other User Content» row above covers feedback and, now, the activity a public page shows. The taste picked in onboarding (poets and moods) is stored only to suggest people and is never shown to others; it needs no extra row beyond what is already ticked (Other User Content, linked, App Functionality). The manifest still does not list these account entries (see the last note).
@@ -162,6 +160,9 @@ Notes:
 ## Done
 
 - 2 Dec:
+  - App Privacy: **Analytics** added to the Product Interaction row and published (lead, in App Store Connect).
+  - Owner: the Ganjoor email is sent; stats.yebeyt.com checked, the three websites count.
+  - The App Store text is rewritten for 2.0 and for search ([app-store.md](app-store.md)).
   - Account linking is live on the server, app.yebeyt.com and the iPhone build 202612020053: the apps ask Apple for the email, and «حساب‌های وصل» links, lists and unlinks sign-ins.
   - Usage stats are live (main `34f912b`, 1 Dec): app.yebeyt.com and the iPhone app (from build 202612011915) count in Umami; the server passes the iPhone's counts on with no IP.
 
