@@ -84,16 +84,16 @@ export function PersonCard({
             {friendCopy.friends}
           </span>
         )}
-        {showsFollow && (
-          <Button variant={profile.following || friendship === "incoming" ? "ghost" : "primary"} className="flex-1" disabled={isFollowBusy} data-testid="person-follow" onClick={onFollow}>
-            {followTitle(profile.following)}
-          </Button>
-        )}
         {buttonsOf(friendship).map((action) => (
-          <Button key={action} variant={isMain(action) && !(showsFollow && action === "send") ? "primary" : "ghost"} className="flex-1" disabled={isBusy} data-testid={`person-${action}`} onClick={() => onFriend(action)}>
+          <Button key={action} variant={isMain(action) ? "primary" : "ghost"} className="flex-1" disabled={isBusy} data-testid={`person-${action}`} onClick={() => onFriend(action)}>
             {titleOf(action)}
           </Button>
         ))}
+        {showsFollow && (
+          <Button variant="ghost" className="flex-1" disabled={isFollowBusy} data-testid="person-follow" onClick={onFollow}>
+            {followTitle(profile.following)}
+          </Button>
+        )}
         {profile?.canMessage && (
           <Button variant="ghost" className="flex-1" data-testid="person-message" onClick={onMessage}>
             پیام بده

@@ -97,7 +97,8 @@ test.describe("a public person's page", () => {
     await expect(page.getByTestId("person-private-chip")).toHaveCount(0);
     await expect(page.getByTestId("person-follow")).toHaveText("دنبال کن");
     await expect(page.getByTestId("person-send")).toHaveText("دوستی بخواه");
-    await expect(page.getByTestId("person-follow")).toHaveClass(/bg-lapis/); // the main one
+    await expect(page.getByTestId("person-send")).toHaveClass(/bg-lapis/); // the main one
+    await expect(page.getByTestId("person-follow")).not.toHaveClass(/bg-lapis/);
     await expect(page.getByTestId("person-lock")).toHaveCount(0);
 
     // The likes and reposts, newest first, with what she did and when; a couplet opens the reader.

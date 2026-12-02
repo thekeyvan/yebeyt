@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Another person's page (boards `PersonPublic` and `PersonPrivate`): a card with face, name, @username, «<n> دوست», the
-/// league and favourite poets, «دنبال کن» and the button of the friendship («دوستی بخواه», «درخواست فرستادی», «قبول» with «رد»,
-/// or the chip «دوستین») and «پیام بده», then the tabs پسندیده‌ها · معماها · نشان‌ها; for a private page only the lock card.
+/// league and favourite poets, the button of the friendship («دوستی بخواه», «درخواست فرستادی», «قبول» with «رد», or the chip
+/// «دوستین») as the main one, «دنبال کن» as the quiet one, and «پیام بده», then the tabs پسندیده‌ها · معماها · نشان‌ها; for a private page only the lock card.
 /// A ⋯ menu has «حذف از دوستا» (for a friend), «بلاک» and «گزارش».
 struct PersonScreen: View {
     @Environment(Session.self) private var session
@@ -172,21 +172,21 @@ private struct PersonScreenBody: View {
                     .background(Capsule().fill(Tokens.Colors.trackLight))
                     .accessibilityIdentifier("personFriendChip")
             }
-            if showsFollow {
-                Button { Task { await model.setFollowing(!profile.following) } } label: {
-                    Text(FollowCopy.title(following: profile.following)).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.sticker(profile.following || profile.friendship == .incoming ? .secondary : .primary))
-                .disabled(model.isFollowBusy)
-                .accessibilityIdentifier("personFollow")
-            }
             ForEach(profile.friendship.buttons, id: \.self) { action in
                 Button {
                     if action.asksFirst { pendingFriendAction = PendingFriendAction(action: action, username: model.username) } else { Task { await model.perform(action) } }
                 } label: { Text(FriendCopy.title(action)).frame(maxWidth: .infinity) }
-                    .buttonStyle(.sticker(action.isMain && !(showsFollow && action == .send) ? .primary : .secondary))
+                    .buttonStyle(.sticker(action.isMain ? .primary : .secondary))
                     .disabled(model.isBusy)
                     .accessibilityIdentifier("person-\(action)")
+            }
+            if showsFollow {
+                Button { Task { await model.setFollowing(!profile.following) } } label: {
+                    Text(FollowCopy.title(following: profile.following)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.sticker(.secondary))
+                .disabled(model.isFollowBusy)
+                .accessibilityIdentifier("personFollow")
             }
             if model.canMessage {
                 Button { Task { model.toast = await messages.openChat(username: model.username) } } label: { Text("پیام بده").frame(maxWidth: .infinity) }
