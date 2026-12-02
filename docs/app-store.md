@@ -107,17 +107,17 @@ The app is iPhone only, so Apple asks for the 6.9" set alone (it is scaled down 
 | # | Line | Small line | Screen |
 |---|---|---|---|
 | 1 | فال حافظ بگیر | نیت کن، نگه دار، دیوان باز می‌شه | the fal's result (ghazal 255) |
-| 2 | هر روز یه بیت تازه | نگهش دار تو دیوانت یا برو بعدی | خونه with today's couplet |
+| 2 | هر روز یه بیت تازه | نگهش دار تو دیوانت یا برو بعدی | خونه with today's couplet and the friends' feed |
 | 3 | با شعر بازی کن | ۹ بازی، از جورچین بیت تا حدس شاعر | جورچین, two couplets done, a sticker in hand |
 | 4 | با دوستات مشاعره کن | نوبتی، با حرف آخر بیت | مشاعره with Sara, my turn |
-| 5 | بخون، معنی کن، گوش کن | خوانش همراه متن جلو می‌ره | Hafez in the reader, meaning open |
+| 5 | بخون و گوش کن | کل غزل، با خوانش همراه متن | the whole ghazal (Hafez 3) with the player bar |
 | 6 | ۴۸ شاعر، ۹۹ کتاب | حافظ، سعدی، مولانا، خیام، فردوسی… | the library |
 | 7 | معمای امروز | کلمه‌ی گم‌شده‌ی بیت رو پیدا کن | today's puzzle, one try made |
 | 8 | فال دونفره | با یه دوست با هم فال بگیرین | the two rings, both holding |
 | 9 | بیت بفرست | پیام بده و دیوان مشترک بساز | the chat with Sara (couplet card) |
 | 10 | دیوان خودت | بیت‌هایی که دوست داری، یه جا | the divan with sample couplets |
 
-Made by `design/canvas/shoot_store.py` into `design/store/` (see that script).
+Made by `design/canvas/shoot_store.py` into `design/store/iphone-6.9/` (see `design/store/README.md`).
 
 ## App Review notes (answers to the 1.0 rejection, guideline 2.1)
 

@@ -27,7 +27,7 @@ SHOTS = [
     (2, "02-home", "هر روز یه بیت تازه", "نگهش دار تو دیوانت یا برو بعدی", "amber", "ink", ["-beytTab", "home", "-beytSignedIn", "1"]),
     (3, "03-jigsaw", "با شعر بازی کن", "۹ بازی، از جورچین بیت تا حدس شاعر", "fire", "white", ["-beytRoute", "jigsaw", "-beytPlay", "2"]),
     (4, "04-mosh", "با دوستات مشاعره کن", "نوبتی، با حرف آخر بیت", "green", "ink", ["-beytRoute", "mosh", "-beytSignedIn", "1"]),
-    (5, "05-reader", "بخون، معنی کن، گوش کن", "خوانش همراه متن جلو می‌ره", "magenta", "white",
+    (5, "05-reader", "بخون و گوش کن", "کل غزل، با خوانش همراه متن", "magenta", "white",
      ["-beytRoute", "poem:/hafez/ghazal/sh3", "-beytCouplet", "0", "-beytMode", "scroll"]),
     (6, "06-library", "۴۸ شاعر، ۹۹ کتاب", "حافظ، سعدی، مولانا، خیام، فردوسی…", "lapis", "white", ["-beytRoute", "library"]),
     (7, "07-daily", "معمای امروز", "کلمه‌ی گم‌شده‌ی بیت رو پیدا کن", "amber", "ink", ["-beytRoute", "daily", "-beytPlay", "1"]),

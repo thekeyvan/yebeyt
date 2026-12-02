@@ -84,7 +84,7 @@ The lead is logged in to App Store Connect in the agent browser and uploads Test
 **The road to submitting 2.0 (updated 2 Dec):**
 - **Lead** (drafts only, nothing sent to Apple):
   - ~~the listing text~~: rewritten on 2 Dec in [app-store.md](app-store.md). The App Store has no Persian localization, so the Persian page goes into English (U.S.), English (U.K.), Canada, Australia and six more localizations, with three keyword sets;
-  - screenshots at 6.9" (the app is iPhone only, so that one set is enough): ten real screens with Persian lines, being made on branch `feat/store-shots` (`design/canvas/shoot_store.py`);
+  - screenshots at 6.9" (the app is iPhone only, so that one set is enough): ten real screens with Persian lines, made on 2 Dec in `design/store/iphone-6.9/` (`design/canvas/shoot_store.py`);
   - the full App Privacy table, now with Contacts, plus the matching `PrivacyInfo.xcprivacy`;
   - the age-rating answers;
   - the App Review notes;
@@ -102,7 +102,7 @@ State now:
 - TestFlight: build **2.0.0 (202612020053)** (main `15036a3`, 2 Dec) is the latest; earlier: 202612011915 (usage stats), 202612011344.
 - **Version 1.0.0 was rejected** (21 Nov, guideline 2.1 "Information Needed"). Apple asked, in the App Review Notes, for: a screen recording on a real device from launch through the main flow, including sign-in, **account deletion**, user content with **report and block**; the app's purpose and audience; how to reach the main features (and login details if needed); the external services used; regional differences; and proof of rights to third-party material. 2.0 replaces 1.0: the same in-flight version is renamed 2.0.0, the 2.0 build attached, and the Notes rewritten.
 - The listing in App Store Connect (name «yebeyt · یه بیت», subtitle «شعر فارسی، به زبون امروز», promo text, description, keywords) is still 1.0's. **The 2.0 text (Persian, for search: «فال حافظ», «دیوان حافظ», «مشاعره») and the App Review notes are in [app-store.md](app-store.md); please read and correct it.** The lead types it in with the build.
-- The screenshots are of 1.0. The 2.0 set is being made (see above).
+- The screenshots in App Store Connect are of 1.0. The 2.0 set is in `design/store/iphone-6.9/`; the lead uploads it with the text.
 - The icon shown is 1.0's crescent. It goes away with the first 2.0 build (the 2.0 icon is the two sticker cards).
 - Category: Books / Reference now. The lead suggests **Games (Word, Trivia) + Books** for 2.0; set it when the 2.0 listing is written, if the owner agrees.
 - Age rating (13+) was answered for a reader. 2.0 adds messages between people and user-written content, so the questionnaire must be answered again.
