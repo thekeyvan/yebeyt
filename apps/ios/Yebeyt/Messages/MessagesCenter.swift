@@ -42,6 +42,7 @@ final class MessagesCenter {
         self.sockets = sockets
         inbox = InboxModel(session: session)
         requests = FriendRequestsModel(session: session)
+        requests.onAccepted = { [weak self] in self?.friendsRevision += 1 }
         requests.onCountChange = { [weak self] count in
             self?.onRequests?(count)
             self?.publishBadge()

@@ -24,6 +24,8 @@ final class FriendRequestsModel {
     var isVisible = false
     /// Told when the incoming count changes (the tab bar's badge).
     @ObservationIgnored var onCountChange: (@MainActor (Int) -> Void)?
+    /// Told when a request I got was accepted here, so my friends read themselves again.
+    @ObservationIgnored var onAccepted: (@MainActor () -> Void)?
 
     @ObservationIgnored private let session: Session
 
@@ -78,6 +80,7 @@ final class FriendRequestsModel {
         do {
             let api = session.api
             _ = try await session.authorized { try await api.friendAction(action, username: username, token: $0) }
+            if action == .accept { onAccepted?() }
             return nil
         } catch {
             if let row { restore(row, at: index, incoming: wasIncoming) }

@@ -458,6 +458,26 @@ struct FriendRequestsCenterTests {
         #expect(center.requests.incomingCount == 1)
     }
 
+    @Test func acceptingFromTheRequestsListRefreshesMyFriendsButRejectingDoesNot() async {
+        let (center, _) = center { request in
+            switch (request.method, request.path) {
+            case ("GET", "/v1/me/friend-requests"):
+                let items = request.query.contains("direction=incoming")
+                    ? #"[{"username":"aryan","displayName":"آرین","avatar":null,"createdAt":"2026-12-02T08:00:00.000Z"},{"username":"bardia","displayName":"بردیا","avatar":null,"createdAt":"2026-12-02T08:01:00.000Z"}]"# : "[]"
+                return .json(200, #"{"items":\#(items),"nextCursor":null}"#)
+            case ("POST", _): return .json(200, #"{"friendship":"friends"}"#)
+            default: return .json(204, "")
+            }
+        }
+        await center.requests.load()
+        #expect(center.requests.incoming.count == 2)
+        let revision = center.friendsRevision
+        #expect(await center.requests.perform(.reject, on: "aryan") == nil)
+        #expect(center.friendsRevision == revision)
+        #expect(await center.requests.perform(.accept, on: "bardia") == nil)
+        #expect(center.friendsRevision == revision + 1)
+    }
+
     @Test func rejectingOnAPersonsPageLowersTheBadgeButFriendsStayAsTheyWere() async {
         let (center, _) = centerWithRequests()
         await center.refreshUnread()

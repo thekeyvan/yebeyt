@@ -26,6 +26,8 @@ type Source = {
 export class FriendRequestsModel extends Store<State> {
   /** The requests screen is showing: a reconnect of the live socket reads it again. */
   isVisible = false;
+  /** Called when a request I got was accepted here, so my friends read themselves again. */
+  onAccepted?: () => void;
 
   constructor(private readonly api: Source) {
     super({ incoming: [], outgoing: [], phase: loading, incomingCount: 0, pending: new Set() });
@@ -75,6 +77,7 @@ export class FriendRequestsModel extends Store<State> {
     this.remove(username, wasIncoming);
     try {
       await this.api.friendAction(action, username);
+      if (action === "accept") this.onAccepted?.();
       return undefined;
     } catch (error) {
       this.restore(row, index, wasIncoming);

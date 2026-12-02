@@ -22,6 +22,7 @@ export class FriendsCenter extends Store<State> {
   ) {
     super({ unreadMessages: 0, friendsRevision: 0 });
     this.requests = new FriendRequestsModel(api);
+    this.requests.onAccepted = () => this.friendsChanged();
     this.blocked = new BlockedPeople(session);
   }
 
