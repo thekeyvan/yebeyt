@@ -234,7 +234,7 @@ describe("the center", () => {
     expect(await c.openChat("sara")).toEqual(opened); // known: nothing asked
     expect(requests).toHaveLength(1);
     respond(() => refuse(403, "messages_closed"));
-    expect(await c.openChat("kian")).toEqual({ error: "دیگه نمی‌تونی به این گفتگو پیام بدی" });
+    expect(await c.openChat("kian")).toEqual({ error: "فقط به دوستات می‌تونی پیام بدی؛ اول دوستی بخواه" });
   });
 
   it("signing out forgets everything", async () => {

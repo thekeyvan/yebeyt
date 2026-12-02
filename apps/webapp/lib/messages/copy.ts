@@ -12,6 +12,8 @@ export const messageCopy = {
   couplet: "یه بیت",
   closed: "دیگه نمی‌تونی به این گفتگو پیام بدی",
   slowDown: "یه کم آروم‌تر",
+  /** Opening a chat with someone who does not take messages from me (403 `messages_closed`). */
+  friendsOnly: "فقط به دوستات می‌تونی پیام بدی؛ اول دوستی بخواه",
   friendsOnlyDivan: "فقط با دوستات می‌شه دیوان مشترک داشت",
   deletedMessage: "این پیام پاک شد",
   reported: "گزارشت رسید",

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Services } from "../../lib/account/services";
 import { PeoplePickSheet } from "../friends/PeoplePickSheet";
 
-/** «پیام تازه»: the people search in a mode for choosing someone; a tap opens the chat with them (Friends/PeoplePickSheet.swift `NewChatSheet`). */
+/** «پیام تازه»: my friends found by the people search; a tap opens the chat with them (Friends/PeoplePickSheet.swift `NewChatSheet`). */
 export function NewChatSheet({ services, open, onClose }: { services: Services; open: boolean; onClose: () => void }) {
   const router = useRouter();
   return (
@@ -13,6 +13,7 @@ export function NewChatSheet({ services, open, onClose }: { services: Services; 
       open={open}
       onClose={onClose}
       title="پیام تازه"
+      friendsOnly
       testPrefix="new-chat"
       choose={async ({ username }) => {
         const opened = await services.messages.openChat(username);

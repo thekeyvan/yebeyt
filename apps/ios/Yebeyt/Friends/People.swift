@@ -26,10 +26,13 @@ final class PeopleSearchModel {
 
     /// An invite picker leaves out who can't play («یه بیت»).
     private let playableOnly: Bool
+    /// A new chat picker leaves out who is not my friend: the server closes a chat to them (`messages_closed`).
+    private let friendsOnly: Bool
 
-    init(session: Session, debounce: Duration = .milliseconds(300), center: MessagesCenter? = nil, playableOnly: Bool = false) {
+    init(session: Session, debounce: Duration = .milliseconds(300), center: MessagesCenter? = nil, playableOnly: Bool = false, friendsOnly: Bool = false) {
         self.session = session
         self.playableOnly = playableOnly
+        self.friendsOnly = friendsOnly
         self.debounce = debounce
         self.center = center
     }
@@ -59,7 +62,7 @@ final class PeopleSearchModel {
                 let api = session.api
                 let found = try await session.authorized { try await api.searchUsers(query, token: $0) }
                 guard !Task.isCancelled else { return }
-                people = playableOnly ? found.filter(\.canPlay) : found
+                people = found.filter { (!playableOnly || $0.canPlay) && (!friendsOnly || $0.friendship == .friends) }
                 phase = .loaded
             } catch is CancellationError {
                 return

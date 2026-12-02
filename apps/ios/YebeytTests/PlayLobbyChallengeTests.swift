@@ -447,11 +447,11 @@ struct CanPlayTests {
         #expect(people[0].short.canPlay == false)
     }
 
-    private func search(playableOnly: Bool) async -> PeopleSearchModel {
+    private func search(playableOnly: Bool, friendsOnly: Bool = false) async -> PeopleSearchModel {
         let body = found
         let env = SignedInStub { _ in .json(200, body) }
         defer { env.cleanUp() }
-        let model = PeopleSearchModel(session: env.session, debounce: .milliseconds(1), playableOnly: playableOnly)
+        let model = PeopleSearchModel(session: env.session, debounce: .milliseconds(1), playableOnly: playableOnly, friendsOnly: friendsOnly)
         model.queryChanged("ye")
         await model.settle()
         return model
@@ -460,6 +460,10 @@ struct CanPlayTests {
     @Test func theInvitePickerLeavesThemOutAndOtherSearchesDoNot() async {
         #expect(await search(playableOnly: true).people.map(\.username) == ["yeganeh"])
         #expect(await search(playableOnly: false).people.map(\.username) == ["yebeyt", "yeganeh"])
+    }
+
+    @Test func theNewChatPickerOffersOnlyFriends() async {
+        #expect(await search(playableOnly: false, friendsOnly: true).people.map(\.username) == ["yebeyt"])
     }
 }
 

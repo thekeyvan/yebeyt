@@ -85,6 +85,7 @@ final class MessagesUITests: XCTestCase {
         field.typeText("sar")
         let person = element(app, "newChat-sara.ghazal")
         XCTAssertTrue(person.waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "newChat-aryan").exists, "someone who is not a friend is not offered")
         person.tap()
         XCTAssertTrue(app.textFields["composer"].waitForExistence(timeout: 10))
     }

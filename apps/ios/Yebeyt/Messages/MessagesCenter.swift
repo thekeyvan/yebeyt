@@ -180,6 +180,7 @@ final class MessagesCenter {
             show?(conversation.id)
             return nil
         } catch let error as APIError {
+            if error.code == .messagesClosed { return MessageCopy.friendsOnly }
             return MessageCopy.toast(for: error)
         } catch {
             return nil

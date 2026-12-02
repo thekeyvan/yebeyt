@@ -183,6 +183,8 @@ enum MessagesStub {
         case ("GET", "/v1/conversations"): return (200, conversations)
         case ("POST", "/v1/conversations"):
             let username = json["username"] as? String ?? "sara.ghazal"
+            // Like the server with «بهم پیام بده: دوستام»: a chat opens for a friend only.
+            if DebugFriendsBackend.shared.state(of: username) != .friends { return (403, #"{"error":"messages_closed"}"#) }
             return (200, #"{"id":"c-\#(username)","other":\#(person(username).json)}"#)
         case ("GET", "/v1/shared-divans"): return (200, #"{"items":[\#(divan("sara.ghazal")),\#(divan("kian_k"))],"nextCursor":null}"#)
         case ("POST", "/v1/shared-divans"): return (200, divan(json["username"] as? String ?? "sara.ghazal"))

@@ -283,7 +283,7 @@ struct InboxAndCenterTests {
         #expect(center.chat(id: "c7")?.other.username == "sara")
         #expect(stub.requests[0].json["username"] as? String == "sara")
         stub.respond { _ in .json(403, #"{"error":"messages_closed"}"#) }
-        #expect(await center.openChat(username: "kian") == "دیگه نمی‌تونی به این گفتگو پیام بدی")
+        #expect(await center.openChat(username: "kian") == "فقط به دوستات می‌تونی پیام بدی؛ اول دوستی بخواه")
         #expect(shown == ["c7"])
     }
 

@@ -1,10 +1,10 @@
-import type { Api } from "../account/api";
+import { ApiError, type Api } from "../account/api";
 import { friendAccepted } from "../friends/friendship";
 import type { FriendsCenter } from "../friends/center";
 import { Store } from "../reader/store";
 import { trackEvent } from "../stats";
 import { ChatModel } from "./chat";
-import { messageToast } from "./copy";
+import { messageCopy, messageToast } from "./copy";
 import { InboxModel } from "./inbox";
 import { LiveConnection, type LiveSocketFactory, type LiveToken } from "./liveConnection";
 import type { LiveEvent } from "./liveEvents";
@@ -153,6 +153,7 @@ export class MessagesCenter extends Store<State> {
     try {
       return { chat: this.chat(await this.options.api.openConversation(username)) };
     } catch (error) {
+      if (error instanceof ApiError && error.code === "messages_closed") return { error: messageCopy.friendsOnly };
       return { error: messageToast(error) };
     }
   }
