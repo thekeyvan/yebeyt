@@ -8,11 +8,10 @@ struct ContactPerson: Codable, Equatable, Identifiable, Sendable {
     var avatar: AvatarParts?
     var friendship: Friendship
     var visibility: ProfileVisibility
-    var following: Bool
     var hashes: [String]
     var canPlay = true
 
-    private enum CodingKeys: String, CodingKey { case username, displayName, avatar, friendship, visibility, following, hashes, canPlay }
+    private enum CodingKeys: String, CodingKey { case username, displayName, avatar, friendship, visibility, hashes, canPlay }
 
     var id: String { username }
     var name: String { displayName ?? username }
