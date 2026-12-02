@@ -52,7 +52,7 @@ Not on the web: haptics (a pop-up only), shake, the App Clip, push (web push may
 
 ## Slices
 
-Each slice is on its own branch (`feat/web-<name>`), built by **builder**, reviewed by **reviewer**, merged and deployed to app.yebeyt.com before the next starts.
+Each slice is on its own branch (`feat/web-<name>`), reviewed, merged and deployed to app.yebeyt.com before the next starts.
 
 - **W0 Foundations** (merged 26 Nov, 304eaea): `apps/webapp`, the Tailwind theme from the tokens, fonts, the sticker components, the shell (tab bar and side rail, five empty tabs, headers, sheet, confirm, toast, motion), Playwright, Dockerfile, the Railway service and domain.
 - **W1 Reading** (merged 26 Nov): poetry data loading, the reader in both modes, text sheet, meaning, hold menu, marks, recitation.

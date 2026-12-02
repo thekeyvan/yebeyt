@@ -22,7 +22,7 @@ Folders are added only when their first slice lands.
 | `packages/api/` | `openapi.json`: the OpenAPI contract, written from the server's routes by `api:generate` (never edit by hand); clients for each platform are generated from it |
 | `assets/fonts/` | Every font file and its licence (`licenses/`). Apps take the fonts they use from here |
 | `design/canvas/` | The design: one HTML file per screen in `project/`, the scripts that make them, and their `README.md`. `design/store/` holds the App Store screenshots (1320×2868) that `design/canvas/shoot_store.py` makes from the simulator with the debug launch arguments (see its `README.md`) |
-| `tools/` | Scripts: tokens (`make_tokens.py`), agent roles, the placeholder app icon (`make_icon.swift`), and `ganjoor/build.py`, the poetry pipeline: it reads github.com/ganjoor/ganjoor-data at one pinned commit and `ganjoor/curation.json`, and writes `apps/ios/Yebeyt/Resources/Data/` (`poets.json`, the bundled `book-<id>.json` files, `library.json`, one `index-<catId>.json` per library book `games.json`, the game deck of well-known couplets with meanings, and, for the server, `apps/server/src/data/fal-ghazals.json` (the paths of those 495 ghazals, which the فال دونفره opens one of; `--check` covers it too), and `fal.json`, the reading of each of Hafez's 495 ghazals for the fal (`curation.json` → `fal`: path → text, empty now; else Ganjoor's meaning of the first couplet; `fal.py`); download cache in `tools/ganjoor/.cache`, gitignored). `ganjoor/intros.json` is not generated: it is our own two-paragraph introduction of each poet (hand-written, reviewed by the owner), shown on yebeyt.com's poet pages before Ganjoor's bio. |
+| `tools/` | Scripts: tokens (`make_tokens.py`), the placeholder app icon (`make_icon.swift`), and `ganjoor/build.py`, the poetry pipeline: it reads github.com/ganjoor/ganjoor-data at one pinned commit and `ganjoor/curation.json`, and writes `apps/ios/Yebeyt/Resources/Data/` (`poets.json`, the bundled `book-<id>.json` files, `library.json`, one `index-<catId>.json` per library book `games.json`, the game deck of well-known couplets with meanings, and, for the server, `apps/server/src/data/fal-ghazals.json` (the paths of those 495 ghazals, which the فال دونفره opens one of; `--check` covers it too), and `fal.json`, the reading of each of Hafez's 495 ghazals for the fal (`curation.json` → `fal`: path → text, empty now; else Ganjoor's meaning of the first couplet; `fal.py`); download cache in `tools/ganjoor/.cache`, gitignored). `ganjoor/intros.json` is not generated: it is our own two-paragraph introduction of each poet (hand-written, reviewed by the owner), shown on yebeyt.com's poet pages before Ganjoor's bio. |
 
 JavaScript and TypeScript packages share one pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`) with Turborepo (`turbo.json`).
 
@@ -74,34 +74,3 @@ Git:
 - Commit with the GitHub no-reply address. On a new machine, once: `git config user.email 5063636+thekeyvan@users.noreply.github.com`.
 - Never commit straight to `main`. One branch per slice (`feat/<slice>`, `fix/<what>`), short imperative commit subjects like the existing history.
 - Merge into `main` (fast-forward), push and delete the branch **only when the user says so**.
-
-## How we work: three tiers
-
-Every tool runs the same three roles, each pinned to a model tier. The person's main conversation is the **lead**.
-
-| Tier | Role | Does |
-|---|---|---|
-| High | **lead** (main conversation) | Plans, writes briefs, design and product decisions, research, debugging analysis, docs, talks to the user. Does not write product code |
-| High | **reviewer** | Every code review. The only one who may call a review clean. Never edits |
-| Mid | **builder** | All code: tests first, then the change, then the fix rounds after a review |
-| Small | **mechanic** | Build and CI logs, simple union merge conflicts, status and doc edits, waiting on checks |
-
-The loop for each slice:
-
-1. **lead** picks the next slice (see the order in `docs/yebeyt-2.md`, and confirm it with the user), creates the branch, and writes the builder a brief: the screens (by board file in `design/canvas/project/`), the files to touch, the behaviour, acceptance criteria, and how to build and test.
-2. **builder** builds it test-first on that branch, runs the checks, commits, and reports.
-3. **reviewer** reviews the branch against the brief and these rules, and lists findings as `must-fix`, `should-fix` or `judgement`.
-4. **builder** fixes exactly those findings. At most two fix rounds, then one review-only round. Only the reviewer says `clean on <sha>`.
-5. **lead** tells the user what landed, shows proof (test output, simulator screenshots), and merges and pushes only on the user's word.
-
-Small non-code edits (docs, notes, config text) can stay with the lead.
-
-Where each tool keeps the roles. All of these files are written by `tools/make_agent_roles.py` from one text: change a role there and run `python3 tools/make_agent_roles.py`, never edit the copies by hand.
-
-| Tool | Role files | Lead |
-|---|---|---|
-| Claude Code | `.claude/agents/{builder,reviewer,mechanic}.md` (models by alias: `opus`, `sonnet`, `haiku`) | the main conversation, on `opus` (`.claude/settings.json`) |
-| Codex | `.codex/agents/{builder,reviewer,mechanic}.toml` | the main session, model set in `.codex/config.toml` (the project must be trusted for Codex to read `.codex/`) |
-| GitHub Copilot | `.github/agents/{lead,builder,reviewer,mechanic}.agent.md` | pick the **lead** agent in the chat's agent picker; it calls the other three as subagents |
-
-Codex and Copilot have no model aliases, so their files name versioned models. When a newer model ships, update the model lines in those files.
