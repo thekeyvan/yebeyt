@@ -54,15 +54,15 @@ export function createHttp2Transport(options: { hosts?: Record<ApnsEnvironment, 
     return session;
   };
   /** A connection that failed or timed out is not trusted again: it is destroyed and the next call makes a new one. */
-  const discard = (origin: string) => {
-    const session = sessions.get(origin);
-    sessions.delete(origin);
-    session?.destroy();
+  const discard = (origin: string, session: http2.ClientHttp2Session) => {
+    if (sessions.get(origin) === session) sessions.delete(origin); // a newer connection may be there already
+    session.destroy();
   };
   return ({ token, environment, topic, jwt, body }) =>
     new Promise<ApnsResult>((resolve, reject) => {
       const origin = hosts[environment];
-      const req = sessionFor(origin).request({
+      const session = sessionFor(origin);
+      const req = session.request({
         ":method": "POST",
         ":path": `/3/device/${token}`,
         authorization: `bearer ${jwt}`,
@@ -72,7 +72,7 @@ export function createHttp2Transport(options: { hosts?: Record<ApnsEnvironment, 
         "content-type": "application/json",
       });
       req.setTimeout(timeoutMs, () => {
-        discard(origin);
+        discard(origin, session);
         reject(new Error("apns: timeout"));
       });
       let status = 0;
@@ -81,12 +81,12 @@ export function createHttp2Transport(options: { hosts?: Record<ApnsEnvironment, 
       req.on("response", (headers) => (status = Number(headers[":status"])));
       req.on("data", (chunk: string) => (text += chunk));
       req.on("error", (e) => {
-        discard(origin);
+        discard(origin, session);
         reject(e);
       });
       req.on("close", () => {
         if (!status) {
-          discard(origin);
+          discard(origin, session);
           return reject(new Error("apns: no answer"));
         }
         let reason: string | undefined;

@@ -32,4 +32,5 @@ export type Deps = {
   log: (line: string) => void;
 };
 
-export type AppEnv = { Variables: { userId: string } };
+/** `sid` is the sign-in (session family) the access token belongs to, when it has one. */
+export type AppEnv = { Variables: { userId: string; sid?: string } };

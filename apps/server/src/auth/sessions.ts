@@ -28,8 +28,8 @@ async function signAccessToken(deps: SessionDeps, userId: string, familyId: stri
     .sign(secretKey(deps));
 }
 
-/** Returns the user id in a valid access token. */
-export async function verifyAccessToken(deps: SessionDeps, token: string): Promise<string> {
+/** Returns the user id and the sign-in (`sid`, the session family; absent in tokens made before it was added) of a valid access token. */
+export async function verifyAccessClaims(deps: SessionDeps, token: string): Promise<{ userId: string; sid?: string }> {
   try {
     const { payload } = await jwtVerify(token, secretKey(deps), {
       issuer: ISSUER,
@@ -38,10 +38,15 @@ export async function verifyAccessToken(deps: SessionDeps, token: string): Promi
       requiredClaims: ["sub", "exp"],
     });
     if (!payload.sub) throw new Error("no subject");
-    return payload.sub;
+    return { userId: payload.sub, sid: typeof payload.sid === "string" ? payload.sid : undefined };
   } catch {
     throw new ApiError(401, "unauthorized");
   }
+}
+
+/** Returns the user id in a valid access token. */
+export async function verifyAccessToken(deps: SessionDeps, token: string): Promise<string> {
+  return (await verifyAccessClaims(deps, token)).userId;
 }
 
 const insertRefreshToken = async (db: Db, deps: SessionDeps, userId: string, familyId: string): Promise<string> => {

@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { APNS_TOPIC, createHttp2Transport, createJwtSource, type ApnsEnvironment, type ApnsResult, type ApnsTransport } from "./apns.js";
-import { deviceTokens, users } from "./db/schema.js";
+import { deviceTokens, sessions, users } from "./db/schema.js";
 import type { Deps } from "./deps.js";
 import { unreadTotals } from "./messaging.js";
 
@@ -55,7 +55,17 @@ export function createPush(deps: Deps, transport: ApnsTransport = createHttp2Tra
   };
 
   async function deliver(userId: string, notice: PushNotice) {
-    const tokens = await deps.db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId));
+    const all = await deps.db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId));
+    // A phone whose sign-in is over (logged out, revoked, expired, or merged away) gets nothing and is forgotten.
+    const families = all.flatMap((t) => (t.familyId ? [t.familyId] : []));
+    const live = new Set(
+      families.length === 0
+        ? []
+        : (await deps.db.select({ f: sessions.familyId }).from(sessions).where(and(inArray(sessions.familyId, families), isNull(sessions.revokedAt), gt(sessions.expiresAt, deps.now())))).map((r) => r.f),
+    );
+    const stale = all.filter((t) => t.familyId && !live.has(t.familyId)).map((t) => t.token);
+    if (stale.length) await deps.db.delete(deviceTokens).where(inArray(deviceTokens.token, stale));
+    const tokens = all.filter((t) => !t.familyId || live.has(t.familyId));
     if (tokens.length === 0) return;
     const totals = await unreadTotals(deps.db, userId);
     const body = payloadOf(notice, totals.total + totals.friendRequests);

@@ -2,7 +2,8 @@ import { createPublicKey, createVerify } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import http2 from "node:http2";
 import { createHttp2Transport, createJwtSource } from "../src/apns.js";
-import { deviceTokens } from "../src/db/schema.js";
+import { eq } from "drizzle-orm";
+import { deviceTokens, sessions } from "../src/db/schema.js";
 import { createPush, notices, payloadOf } from "../src/push.js";
 import { makeHarness, testConfig, type Harness } from "./helpers.js";
 
@@ -331,5 +332,42 @@ describe("the HTTP/2 transport", () => {
     } finally {
       s.stop();
     }
+  });
+});
+
+describe("phones of a finished sign-in", () => {
+  const ask = async (ali: User) => {
+    await h.request("/v1/friend-requests/sara", { method: "DELETE", token: ali.token });
+    await h.request("/v1/friend-requests/sara", { method: "POST", token: ali.token });
+    await h.deps.push.settled();
+  };
+
+  it("gets nothing and is forgotten once its session is revoked, expired or gone", async () => {
+    for (const end of ["revoked", "expired", "deleted"] as const) {
+      const ali = await h.signUp(`a${end}`);
+      const sara = await h.signUp(`s${end}`);
+      await register(sara);
+      const [row] = await h.db.select().from(deviceTokens).where(eq(deviceTokens.userId, sara.id));
+      const family = row!.familyId!;
+      if (end === "revoked") await h.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.familyId, family));
+      if (end === "expired") await h.db.update(sessions).set({ expiresAt: new Date("2020-01-01") }).where(eq(sessions.familyId, family));
+      if (end === "deleted") await h.db.delete(sessions).where(eq(sessions.familyId, family));
+      h.pushed.length = 0;
+      await h.request(`/v1/friend-requests/s${end}`, { method: "POST", token: ali.token });
+      await h.deps.push.settled();
+      expect(h.pushed, end).toEqual([]);
+      expect((await tokensOf()).filter((t) => t.userId === sara.id), end).toEqual([]);
+      await h.db.delete(deviceTokens);
+    }
+  });
+
+  it("keeps a phone that has no sign-in recorded", async () => {
+    const { ali, sara } = await twoPeople();
+    await h.db.update(deviceTokens).set({ familyId: null });
+    h.pushed.length = 0;
+    await ask(ali);
+    expect(h.pushed).toHaveLength(1);
+    expect(await tokensOf()).toHaveLength(1);
+    expect(sara.id).toBeTruthy();
   });
 });

@@ -1,6 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { and, desc, eq, notInArray } from "drizzle-orm";
-import { decodeJwt } from "jose";
 import { deviceTokens } from "../db/schema.js";
 import type { Deps } from "../deps.js";
 import { errorResponse } from "../errors.js";
@@ -33,8 +32,8 @@ export function deviceRoutes(deps: Deps) {
     async (c) => {
       const { token, environment } = c.req.valid("json");
       const userId = c.get("userId");
-      const sid = decodeJwt(c.req.header("authorization")!.slice("Bearer ".length)).sid; // the middleware has checked the token
-      const familyId = typeof sid === "string" && z.uuid().safeParse(sid).success ? sid : null;
+      const sid = c.get("sid");
+      const familyId = sid && z.uuid().safeParse(sid).success ? sid : null;
       const values = { userId, token, environment, familyId, updatedAt: deps.now() };
       await db.insert(deviceTokens).values(values).onConflictDoUpdate({ target: deviceTokens.token, set: { userId, environment, familyId, updatedAt: values.updatedAt } });
       // Only the newest ten phones of a person keep getting pushes.

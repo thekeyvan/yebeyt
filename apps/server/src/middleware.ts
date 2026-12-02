@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
-import { verifyAccessToken } from "./auth/sessions.js";
+import { verifyAccessClaims } from "./auth/sessions.js";
 import { constantTimeEqual } from "./crypto.js";
 import { users } from "./db/schema.js";
 import type { AppEnv, Deps } from "./deps.js";
@@ -16,10 +16,11 @@ export const requireUser = (deps: Deps) =>
   createMiddleware<AppEnv>(async (c, next) => {
     const token = bearer(c.req.header("authorization"));
     if (!token) throw new ApiError(401, "unauthorized");
-    const userId = await verifyAccessToken(deps, token);
+    const { userId, sid } = await verifyAccessClaims(deps, token);
     const [user] = await deps.db.select({ id: users.id }).from(users).where(eq(users.id, userId));
     if (!user) throw new ApiError(401, "unauthorized");
     c.set("userId", userId);
+    c.set("sid", sid);
     await next();
   });
 
