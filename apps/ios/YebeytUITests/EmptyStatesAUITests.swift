@@ -26,7 +26,9 @@ final class EmptyStatesAUITests: XCTestCase {
         let app = launch("EmptyHomeFriends")
         XCTAssertTrue(app.descendants(matching: .any)["feedFollowsNobody"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["suggestionFollow-negar"].waitForExistence(timeout: 10), "the people to follow")
-        XCTAssertTrue(app.descendants(matching: .any)["feedSuggestedTag"].exists)
+        let tag = app.descendants(matching: .any)["feedSuggestedTag"]
+        for _ in 0..<4 where !tag.exists { app.swipeUp() }  // the requests card above pushes the feed down
+        XCTAssertTrue(tag.waitForExistence(timeout: 10))
         keepScreenshot(app, "EmptyHomeFriends")
     }
 
