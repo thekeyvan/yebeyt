@@ -22,8 +22,6 @@ type Props = {
   choose: (person: FoundPerson) => Promise<string | undefined>;
   /** Leaves out who can't play («یه بیت»): for an invitation to a game. */
   invite?: boolean;
-  /** Leaves out who is not my friend: a chat is closed to them (`messages_closed`). */
-  friendsOnly?: boolean;
   /** The prefix of the rows' test ids: `<prefix>-<username>`. */
   testPrefix?: string;
 };
@@ -32,11 +30,11 @@ type Props = {
  * The people search of «پیدا کردن دوست» in a mode for choosing someone, as a sheet: «پیام تازه» opens the chat with them, the game lobby and the challenge card add them
  * to the people to invite (Friends/PeoplePickSheet.swift).
  */
-export function PeoplePickSheet({ services, open, onClose, title, choose, invite = false, friendsOnly = false, testPrefix = "pick" }: Props) {
+export function PeoplePickSheet({ services, open, onClose, title, choose, invite = false, testPrefix = "pick" }: Props) {
   const model = useMemo(() => new PeopleSearchModel(services.api, services.friends), [services]);
   const { people, phase } = useStore(model)!;
   const [text, setText] = useState("");
-  const visible = services.friends.blocked.visible(people, (one) => one.username).filter((person) => (!invite || person.canPlay !== false) && (!friendsOnly || person.friendship === "friends"));
+  const visible = services.friends.blocked.visible(people, (one) => one.username).filter((person) => !invite || person.canPlay !== false);
 
   async function pick(person: FoundPerson) {
     const line = await choose(person);

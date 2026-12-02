@@ -263,6 +263,23 @@ struct ContactsModelTests {
         #expect(env.stub.requests(to: "/v1/follows/negar").isEmpty, "a contact is asked, not followed")
     }
 
+    @Test func askingAllStopsAtTheHourlyLimit() async {
+        let hash = ContactHash.hash("negar@example.com")
+        let env = SignedInStub { request in
+            switch request.path {
+            case "/v1/people/contacts": .json(200, #"{"items":[\#(person("negar", hash: hash)),\#(person("arman", hash: hash)),\#(person("pedram", hash: hash))]}"#)
+            case "/v1/friend-requests/negar": .json(200, #"{"friendship":"requested"}"#)
+            default: .json(429, #"{"error":"rate_limited"}"#)
+            }
+        }
+        defer { env.cleanUp() }
+        let model = ContactsModel(session: env.session, store: StaticContacts(.granted, contacts: [negar]))
+        await model.open()
+        #expect(await model.requestAll() == ContactsModel.requestLimit)
+        #expect(model.people.map(\.friendship) == [.requested, .none, .none], "the one before the limit went through, the one that met it is back")
+        #expect(env.stub.requests(to: "/v1/friend-requests/pedram").isEmpty, "nothing is sent after the limit")
+    }
+
     @Test func aFriendRequestToAPrivatePageMovesTheRow() async {
         let hash = ContactHash.hash("negar@example.com")
         let env = SignedInStub { request in

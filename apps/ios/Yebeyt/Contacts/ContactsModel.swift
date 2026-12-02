@@ -160,19 +160,35 @@ final class ContactsModel {
         }
     }
 
-    /// «به همه درخواست بده»: a friend request to each person not asked yet, one after the other. Returns the first line that failed.
+    /// The line when «به همه درخواست بده» meets the hourly limit on new requests.
+    static let requestLimit = "فعلاً بیشتر از این نمی‌شه درخواست داد؛ بعداً دوباره بزن"
+
+    /// «به همه درخواست بده»: a friend request to each person not asked yet, one after the other. It stops at the hourly
+    /// limit (429) and when the phone is offline, with a line; any other failure is kept and the rest go on. Returns the line to show.
     func requestAll() async -> String? {
         var failure: String?
         for person in requestable {
-            let line = await perform(.send, on: person.username)
-            failure = failure ?? line
+            switch await send(.send, to: person.username) {
+            case .success: continue
+            case .failure(let error):
+                if error.isOffline { return FriendCopy.toast(for: error) }
+                if case .server(let status, let code, _) = error, status == 429 || code == .rateLimited { return Self.requestLimit }
+                failure = failure ?? FriendCopy.toast(for: error)
+            }
         }
         return failure
     }
 
     /// Does `action` to the friendship with `username`, as the search does. Returns the line to show when it failed.
     func perform(_ action: FriendAction, on username: String) async -> String? {
-        guard !pending.contains(username), let index = people.firstIndex(where: { $0.username == username }), people[index].friendship == action.requires else { return nil }
+        if case .failure(let error) = await send(action, to: username) { return FriendCopy.toast(for: error) }
+        return nil
+    }
+
+    /// The row changes at once and goes back when the server refuses; a call that is not possible (no such row, or the
+    /// friendship is not in the state the action needs) counts as done.
+    private func send(_ action: FriendAction, to username: String) async -> Result<Void, APIError> {
+        guard !pending.contains(username), let index = people.firstIndex(where: { $0.username == username }), people[index].friendship == action.requires else { return .success(()) }
         pending.insert(username)
         people[index].friendship = action.result
         defer { pending.remove(username) }
@@ -181,10 +197,10 @@ final class ContactsModel {
             let state = try await session.authorized { try await api.friendAction(action, username: username, token: $0) }
             if let now = people.firstIndex(where: { $0.username == username }) { people[now].friendship = state }
             center?.friendshipChanged(username, action: action, state: state)
-            return nil
+            return .success(())
         } catch {
             if let now = people.firstIndex(where: { $0.username == username }) { people[now].friendship = action.requires }
-            return FriendCopy.toast(for: error as? APIError ?? .badResponse)
+            return .failure(error as? APIError ?? .badResponse)
         }
     }
 }
