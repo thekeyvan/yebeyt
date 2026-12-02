@@ -68,6 +68,7 @@ final class ChatModel {
     /// The chat is on screen with the app in front: new messages are marked read.
     var isVisible = false {
         didSet {
+            if isVisible != oldValue { onVisibleChange?(isVisible) }
             guard isVisible else { return }
             // A reconnect skipped this chat while it was covered (a poem open over it): it catches up now.
             if needsReload { run { await $0.load() } }
@@ -76,6 +77,8 @@ final class ChatModel {
     }
     /// A reconnect found the chat covered and did not read it; it is read when it is looked at again.
     var needsReload = false
+    /// Told when the chat comes on screen or goes away, so the server sends no push for a message that is read here.
+    @ObservationIgnored var onVisibleChange: (@MainActor (Bool) -> Void)?
     /// Called after a read mark reached the server, so the unread total can be asked again.
     @ObservationIgnored var onRead: (@MainActor () -> Void)?
 
@@ -198,6 +201,7 @@ final class ChatModel {
             let message = try await session.authorized { try await self.session.api.sendMessage(outgoing, conversation: self.id, token: $0) }
             pending.removeAll { $0.clientId == clientId }
             StatsCenter.shared.event(.messageSent)
+            PushPermission.shared.askInContext(.firstMessage)
             sendIDs[message.id] = clientId
             insert(message)
         } catch let error as APIError {

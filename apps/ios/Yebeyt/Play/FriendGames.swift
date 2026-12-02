@@ -111,6 +111,7 @@ final class FriendGames {
         let made = try await session.authorized { try await self.session.api.createGame(kind: kind, turnSeconds: turnSeconds, invite: invite, token: $0) }
         store(made.game)
         invitedByGame[made.game.id] = Set(made.invited)
+        PushPermission.shared.askInContext(.game)
         return made
     }
 
@@ -128,6 +129,7 @@ final class FriendGames {
             let ticket = nextTick()
             let game = try await session.authorized { try await self.session.api.joinGame(code: code, token: $0) }
             store(game, asked: ticket)
+            PushPermission.shared.askInContext(.game)
             return .success(game)
         } catch let error as APIError {
             switch error {
@@ -146,6 +148,7 @@ final class FriendGames {
             let ticket = nextTick()
             let game = try await session.authorized { try await self.session.api.joinGame(id: id, token: $0) }
             store(game, asked: ticket)
+            PushPermission.shared.askInContext(.game)
             return nil
         } catch let error as APIError {
             return PlayCopy.gameError(error)
@@ -193,6 +196,7 @@ final class FriendGames {
     func createFal(with friend: String?) async throws -> FriendGame {
         let made = try await session.authorized { try await self.session.api.createFalGame(with: friend, token: $0) }
         store(made.game)
+        PushPermission.shared.askInContext(.game)
         return made.game
     }
 

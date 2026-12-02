@@ -102,6 +102,7 @@ struct RootView: View {
             StatsCenter.shared.view(screen)
         }
         .accountPrompt()
+        .pushAskSheet()
         .leaveGameQuestion(model)
         .sheet(item: $model.share) { ShareSheet(text: $0.text).presentationDetents([.medium, .large]) }
         .sharedDivanSheet(item: $model.sharedTarget) { model.showToast($0) }

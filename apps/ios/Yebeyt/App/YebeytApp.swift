@@ -4,6 +4,7 @@ import UIKit
 
 @main
 struct YebeytApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: AppModel
     @State private var poetry: PoetryStore
@@ -27,6 +28,7 @@ struct YebeytApp: App {
     @State private var feedback: FeedbackCenter
     @State private var messages: MessagesCenter
     @State private var friendGames: FriendGames
+    @State private var pushRegistration: PushRegistration
     @State private var resolver: CoupletResolver
     @State private var falHistory: FalHistory
     private let falReadings: FalReadings
@@ -152,7 +154,10 @@ struct YebeytApp: App {
         #else
         let center = MessagesCenter(session: accounts.session)
         #endif
-        center.onUnread = { appModel.unreadCount = $0 }
+        center.onUnread = {
+            appModel.unreadCount = $0
+            PushPermission.shared.setBadge($0)
+        }
         center.show = { appModel.showChat($0) }
         center.onRequests = { appModel.friendRequestCount = $0 }
         center.onToast = { appModel.showToast($0) }
@@ -163,8 +168,12 @@ struct YebeytApp: App {
         center.onLive = { games.handle($0) }
         center.onLiveReady = { Task { await games.reconnected() } }
         _friendGames = State(initialValue: games)
+        let registration = PushRegistration(session: accounts.session)
+        _pushRegistration = State(initialValue: registration)
+        PushWiring.connect(registration: registration, session: accounts.session, app: appModel, messages: center)
         #if DEBUG
         PlayLaunchOptions.fromProcess.prepare(app: appModel)
+        PushLaunchOptions.fromProcess.prepare()
         #endif
     }
 
@@ -224,7 +233,9 @@ struct YebeytApp: App {
                 // The poets' pictures: the list is asked for at launch and each time the app comes back to the front.
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active { Task { await accounts.pictures.refreshList() } }
+                    if phase == .active { Task { await pushRegistration.refresh() } }
                 }
+                .task(id: accounts.session.user?.id) { await pushRegistration.refresh() }
                 #if DEBUG
                 .task {
                     if let feedbackOpen { await feedback.debugOpen(feedbackOpen) }

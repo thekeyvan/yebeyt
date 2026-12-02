@@ -50,6 +50,10 @@ struct SettingsScreen: View {
                     divider
                     row("حریم خصوصی", id: "settingsPrivacy") { model.mePath.append(.privacy) }
                     divider
+                    if session.isSignedIn {
+                        PushSettingsRow()
+                        divider
+                    }
                     Toggle(isOn: $shakeForFeedback) {
                         Text("تکون دادن برای بازخورد").font(.ui(14, weight: .medium)).foregroundStyle(Tokens.Colors.ink)
                     }

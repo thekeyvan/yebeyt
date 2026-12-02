@@ -15,6 +15,8 @@ final class Session {
     /// The newest refresh token when it could not be stored; it, not the Keychain's older one, is the valid one.
     @ObservationIgnored private var unstoredRefreshToken: String?
     @ObservationIgnored private var refreshTask: Task<Void, Error>?
+    /// Runs first in `signOut`, while the tokens still work (the phone stops getting pushes for the account). The flag is `tellServer`.
+    @ObservationIgnored var willSignOut: (@MainActor (Bool) async -> Void)?
 
     init(api: API, store: KeychainStore = KeychainStore()) {
         self.api = api
@@ -106,6 +108,7 @@ final class Session {
     /// «خروج»: forgets the sign-in here at once, then tells the server (which may fail; the token expires anyway).
     /// After the account is deleted there is nobody to tell (`tellServer: false`).
     func signOut(tellServer: Bool = true) async {
+        await willSignOut?(tellServer)
         let token = unstoredRefreshToken ?? store.read()
         clear()
         if tellServer, let token { try? await api.logout(refreshToken: token) }

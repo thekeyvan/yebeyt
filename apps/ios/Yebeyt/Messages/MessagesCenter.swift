@@ -32,6 +32,8 @@ final class MessagesCenter {
     @ObservationIgnored private var chats: [String: ChatModel] = [:]
     @ObservationIgnored private var divans: [String: SharedDivanModel] = [:]
     @ObservationIgnored private var live: LiveConnection?
+    /// The chat on screen, told to the server again after every connect.
+    @ObservationIgnored private var openChatID: String?
     @ObservationIgnored private let sockets: any LiveSocketFactory
 
     /// Where a send is counted; tests give their own.
@@ -83,6 +85,7 @@ final class MessagesCenter {
     /// comes back reads its own list when it appears).
     func reconnected() async {
         onLiveReady?()
+        if let openChatID { _ = await live?.send(LiveEvent.chatOpenFrame(conversationId: openChatID)) }
         await refreshUnread()
         if inbox.isVisible { await inbox.load() }
         if requests.isVisible { await requests.load() }
@@ -131,6 +134,7 @@ final class MessagesCenter {
             requests.answered(username)
             Task { await refreshUnread() }
         }
+        if action == .send, state == .requested { PushPermission.shared.askInContext(.friendRequest) }
         if action == .cancel || state == .friends { requests.removeSent(to: username) }
         if state == .friends || action == .unfriend { friendsRevision += 1 }
     }
@@ -158,8 +162,20 @@ final class MessagesCenter {
             self?.inbox.markRead(conversation: id)
             Task { await self?.refreshUnread() }
         }
+        chat.onVisibleChange = { [weak self, id = conversation.id] visible in self?.chatOnScreen(visible ? id : nil) }
         chats[conversation.id] = chat
         return chat
+    }
+
+    /// The chat on screen (a conversation id) or none: the server is told, so a message in it brings no push.
+    private func chatOnScreen(_ id: String?) {
+        openChatID = id
+        Task { _ = await live?.send(LiveEvent.chatOpenFrame(conversationId: id)) }
+    }
+
+    /// True while the chat with this person is on screen: a push for it shows no banner.
+    func isChatOpen(username: String) -> Bool {
+        chats.values.contains { $0.isVisible && $0.other.username == username }
     }
 
     /// A chat already known by its id (opened from the inbox or by `openChat`).

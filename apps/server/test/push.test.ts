@@ -111,7 +111,7 @@ describe("pushes", () => {
     h.pushed.length = 0;
     const created = (await (await h.request("/v1/games", { method: "POST", token: ali.token, json: { kind: "mosh", turnSeconds: 120, invite: ["sara"] } })).json()) as { game: { id: string } };
     await h.deps.push.settled();
-    expect(h.pushed[0]!.payload).toMatchObject({ aps: { alert: { body: "علی دعوتت کرد به مشاعره" } }, yb: { kind: "game", gameId: created.game.id, gameKind: "mosh" } });
+    expect(h.pushed[0]!.payload).toMatchObject({ aps: { alert: { body: "علی دعوتت کرد به مشاعره" } }, yb: { kind: "game", gameId: created.game.id, gameKind: "mosh", username: "ali" } });
 
     const fal = (await (await h.request("/v1/games", { method: "POST", token: ali.token, json: { kind: "fal", with: "sara" } })).json()) as { game: { id: string } };
     await h.deps.push.settled();

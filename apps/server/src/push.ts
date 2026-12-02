@@ -5,7 +5,7 @@ import type { Deps } from "./deps.js";
 import { unreadTotals } from "./messaging.js";
 
 /** Where a tap on the notification goes (the `yb` object of the payload; the phone's `PushRoute`). */
-export type PushRoute = { kind: "requests" } | { kind: "chat"; username: string } | { kind: "game"; gameId: string; gameKind: string };
+export type PushRoute = { kind: "requests" } | { kind: "chat"; username: string } | { kind: "game"; gameId: string; gameKind: string; username?: string };
 /** What a push says. It never carries the text of a message. */
 export type PushNotice = { title: string; body: string; route: PushRoute };
 
@@ -18,7 +18,8 @@ export const notices = {
   friendRequest: (name: string): PushNotice => ({ title: APP, body: `${name} می‌خواد دوستت باشه`, route: { kind: "requests" } }),
   friendAccepted: (name: string, username: string): PushNotice => ({ title: APP, body: `${name} دوستیتو قبول کرد`, route: { kind: "chat", username } }),
   turn: (opponent: string, gameId: string, gameKind: string): PushNotice => ({ title: "نوبت توئه", body: `${GAME_NAMES[gameKind] ?? "بازی"} با ${opponent}`, route: { kind: "game", gameId, gameKind } }),
-  invite: (name: string, gameId: string, gameKind: string): PushNotice => ({ title: APP, body: `${name} دعوتت کرد به ${GAME_NAMES[gameKind] ?? "بازی"}`, route: { kind: "game", gameId, gameKind } }),
+  /** `username` is the inviter's: the game is not mine until I join, so the phone opens their chat, where the card has «بزن بریم». */
+  invite: (name: string, username: string, gameId: string, gameKind: string): PushNotice => ({ title: APP, body: `${name} دعوتت کرد به ${GAME_NAMES[gameKind] ?? "بازی"}`, route: { kind: "game", gameId, gameKind, username } }),
 };
 
 /** The JSON body for APNs: the alert, the badge and the small `yb` object the phone routes by. */

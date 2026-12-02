@@ -27,6 +27,12 @@ targets:
       base:
         # On the target: XcodeGen's application default ("1,2") would override a project-level value.
         TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        # The APNs host the build's pushes come from: Xcode builds use the development one, TestFlight and the App Store the production one.
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
     dependencies:
       - package: GoogleSignIn
         product: GoogleSignIn
@@ -34,6 +40,8 @@ targets:
       path: Yebeyt/Yebeyt.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        # Push notifications (Push/); the capability must be on for the App ID in the developer portal.
+        aps-environment: $(APS_ENVIRONMENT)
         # Universal Links: yebeyt.com/c/<code>, /g/<code> and /i/<username> open the app (apple-app-site-association of the site lists them).
         com.apple.developer.associated-domains: [applinks:yebeyt.com]
     sources:

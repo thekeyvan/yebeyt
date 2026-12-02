@@ -103,7 +103,7 @@ export function gameRoutes(deps: Deps) {
       )
       .returning();
     publishMessage(deps, [me, other.id], message!);
-    deps.push.from(me, other.id, (who) => notices.invite(who.name, game.id, game.kind), conversationId);
+    deps.push.from(me, other.id, (who) => notices.invite(who.name, who.username, game.id, game.kind), conversationId);
     return "invited";
   };
 
