@@ -213,18 +213,18 @@ struct PushAskTests {
 
 @MainActor
 struct PushRegistrationTests {
-    private func rig(handler: @escaping @Sendable (StubServer.Request) -> StubServer.Response = { _ in .json(204, "") }, defaults: UserDefaults = freshDefaults()) -> (PushRegistration, Session, StubServer, Recorded<Bool>) {
+    private func rig(handler: @escaping @Sendable (StubServer.Request) -> StubServer.Response = { _ in .json(204, "") }) -> (PushRegistration, Session, StubServer, Recorded<String>) {
         let stub = StubServer(handler)
         let session = signedInSession(stub.api)
-        let asked = Recorded<Bool>()
-        let registration = PushRegistration(session: session, defaults: defaults, asksSystem: { asked.add(true) })
-        return (registration, session, stub, asked)
+        let calls = Recorded<String>()
+        let registration = PushRegistration(session: session, asksSystem: { calls.add("register") }, stopsSystem: { calls.add("unregister") })
+        return (registration, session, stub, calls)
     }
 
     @Test func theTokenIsHexAndIsSentOnceWithTheBuildsEnvironment() async {
-        let (registration, _, stub, asked) = rig()
+        let (registration, _, stub, calls) = rig()
         await registration.refresh()
-        #expect(asked.all == [true])
+        #expect(calls.all == ["register"])
         await registration.received(Data([0xAB, 0x01, 0xFF]))
         await registration.received(Data([0xAB, 0x01, 0xFF]))
         let puts = stub.requests(to: "/v1/me/devices")
@@ -242,62 +242,53 @@ struct PushRegistrationTests {
         #expect(stub.requests(to: "/v1/me/devices").compactMap { $0.json["token"] as? String } == ["01", "02"])
     }
 
-    @Test func theSystemIsAskedForATokenWhateverTheAnswerAboutNotificationsWas() async {
-        let (registration, _, _, asked) = rig()
-        await registration.refresh()
-        #expect(asked.all == [true])
-    }
-
     @Test func aGuestAsksForNothing() async {
         let stub = StubServer { _ in .json(204, "") }
-        let asked = Recorded<Bool>()
-        let registration = PushRegistration(session: Session(api: stub.api, store: KeychainStore(service: "com.yebeyt.tests.\(UUID().uuidString)")), defaults: freshDefaults(), asksSystem: { asked.add(true) })
+        let calls = Recorded<String>()
+        let registration = PushRegistration(session: Session(api: stub.api, store: KeychainStore(service: "com.yebeyt.tests.\(UUID().uuidString)")), asksSystem: { calls.add("register") }, stopsSystem: { calls.add("unregister") })
         await registration.refresh()
-        #expect(asked.all.isEmpty)
+        #expect(calls.all.isEmpty)
         #expect(stub.requests.isEmpty)
     }
 
     @Test func signingOutTakesTheTokenBackBeforeTheSessionGoes() async {
-        let (registration, session, stub, _) = rig()
+        let (registration, session, stub, calls) = rig()
         session.willSignOut = { tellServer in await registration.unregister(tellServer: tellServer) }
         await registration.received(Data([0x0A, 0x0B]))
         await session.signOut()
         #expect(stub.requests.map(\.method) == ["PUT", "DELETE"])
         #expect(stub.requests[1].path == "/v1/me/devices/0a0b")
+        #expect(calls.all.isEmpty)  // the server was told, the system keeps the token
     }
 
     @Test func aDeletedAccountHasNobodyToTell() async {
-        let (registration, session, stub, _) = rig()
+        let (registration, session, stub, calls) = rig()
         session.willSignOut = { tellServer in await registration.unregister(tellServer: tellServer) }
         await registration.received(Data([0x0A, 0x0B]))
         await session.signOut(tellServer: false)
         #expect(stub.requests.map(\.method) == ["PUT"])
+        #expect(calls.all.isEmpty)
     }
 
-    @Test func anUnregisterThatFailedIsTriedAgainAtTheNextLaunch() async {
-        let defaults = freshDefaults()
-        let offline = Recorded<Bool>()
-        offline.add(true)
-        let (registration, _, _, _) = rig(handler: { $0.method == "DELETE" && offline.all.count == 1 ? .offline : .json(204, "") }, defaults: defaults)
+    @Test func whenTheServerCannotBeToldTheSystemTakesTheTokenBackAndTheNextSignInRegistersAgain() async {
+        let (registration, _, stub, calls) = rig(handler: { $0.method == "DELETE" ? .offline : .json(204, "") })
         await registration.received(Data([0x0A, 0x0B]))
         await registration.unregister(tellServer: true)
-        #expect(defaults.string(forKey: PushRegistration.pendingKey) == "0a0b")
-        offline.add(false)
-        // A new launch: another object over the same defaults.
-        let (next, _, stub, _) = rig(defaults: defaults)
-        await next.refresh()
-        #expect(stub.requests.map(\.method) == ["DELETE", "PUT"])  // then the token is sent for whoever is signed in now
-        #expect(stub.requests.first?.path == "/v1/me/devices/0a0b")
-        #expect(defaults.string(forKey: PushRegistration.pendingKey) == nil)
+        #expect(calls.all == ["unregister"])
+        // The next sign-in: the system is asked again and its new token is sent (the old one is not sent again).
+        await registration.refresh()
+        #expect(calls.all == ["unregister", "register"])
+        #expect(stub.requests(to: "/v1/me/devices").filter { $0.method == "PUT" }.count == 1)
+        await registration.received(Data([0x0C]))
+        #expect(stub.requests(to: "/v1/me/devices").filter { $0.method == "PUT" }.compactMap { $0.json["token"] as? String } == ["0a0b", "0c"])
     }
 
-    @Test func aLostSignInIsMarkedForTheNextLaunchToo() async {
-        let defaults = freshDefaults()
-        let (registration, session, _, _) = rig(defaults: defaults)
+    @Test func aLostSignInGivesTheTokenBackToo() async {
+        let (registration, session, _, calls) = rig()
         session.signInLost = { registration.signInLost() }
         await registration.received(Data([0xCC]))
         registration.signInLost()
-        #expect(defaults.string(forKey: PushRegistration.pendingKey) == "cc")
+        #expect(calls.all == ["unregister"])
     }
 
     @Test func aRefusedRefreshTokenTellsTheRegistration() async {

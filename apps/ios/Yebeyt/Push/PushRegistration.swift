@@ -28,38 +28,34 @@ final class PushRegistration {
         token.map { String(format: "%02x", $0) }.joined()
     }
 
-    static let tokenKey = "push.token"
-    static let pendingKey = "push.unregister"
-
     private struct Sent: Equatable {
         var token: String
         var user: String
     }
 
     private let session: Session
-    private let defaults: UserDefaults
     private let asksSystem: @MainActor () -> Void
-    /// The last token the system gave, kept so a sign-out that could not reach the server can be finished at the next launch.
-    private var token: String? {
-        didSet { defaults.set(token, forKey: Self.tokenKey) }
-    }
+    private let stopsSystem: @MainActor () -> Void
+    /// The last token the system gave.
+    private var token: String?
     /// The (token, user) pair the server has, so it is sent once.
     private var sent: Sent?
 
-    init(session: Session, defaults: UserDefaults = .standard, asksSystem: @escaping @MainActor () -> Void = { UIApplication.shared.registerForRemoteNotifications() }) {
+    init(
+        session: Session,
+        asksSystem: @escaping @MainActor () -> Void = { UIApplication.shared.registerForRemoteNotifications() },
+        stopsSystem: @escaping @MainActor () -> Void = { UIApplication.shared.unregisterForRemoteNotifications() }
+    ) {
         self.session = session
-        self.defaults = defaults
         self.asksSystem = asksSystem
-        token = defaults.string(forKey: Self.tokenKey)
+        self.stopsSystem = stopsSystem
     }
 
     /// Someone is signed in: asks the system for the token (which comes back as `received`; it works whatever the person
-    /// answered about notifications, which decides only whether the phone shows them), finishes an unregister that did not
-    /// go through, and sends the token.
+    /// answered about notifications, which decides only whether the phone shows them) and sends it.
     func refresh() async {
         guard session.isSignedIn, session.user?.username != nil else { return }
         asksSystem()
-        await finishPendingUnregister()
         await send()
     }
 
@@ -81,32 +77,27 @@ final class PushRegistration {
     }
 
     /// Before the session goes: this phone stops getting pushes for the account. `tellServer` is false when the account is
-    /// already deleted (its tokens went with it). A call that fails is kept and tried again at the next launch.
+    /// already deleted (its tokens went with it). When the server cannot be told, the phone gives its token back to the
+    /// system instead: Apple then answers 410 for it and the server deletes it. The next sign-in registers again.
     func unregister(tellServer: Bool) async {
         defer { sent = nil }
         guard tellServer, let token else { return }
-        if !(await delete(token)) { defaults.set(token, forKey: Self.pendingKey) }
-    }
-
-    /// The refresh token was refused and the sign-in is gone with no way to tell the server: the next launch (signed in
-    /// again) takes the token back.
-    func signInLost() {
-        sent = nil
-        if let token { defaults.set(token, forKey: Self.pendingKey) }
-    }
-
-    private func finishPendingUnregister() async {
-        guard let pending = defaults.string(forKey: Self.pendingKey) else { return }
-        if await delete(pending) { defaults.removeObject(forKey: Self.pendingKey) }
-    }
-
-    private func delete(_ token: String) async -> Bool {
         let api = session.api
         do {
             try await session.authorized { try await api.unregisterDevice(token: token, authToken: $0) }
-            return true
         } catch {
-            return false
+            giveTokenBack()
         }
+    }
+
+    /// The refresh token was refused and the sign-in is gone with no way to tell the server.
+    func signInLost() {
+        sent = nil
+        giveTokenBack()
+    }
+
+    private func giveTokenBack() {
+        token = nil
+        stopsSystem()
     }
 }
