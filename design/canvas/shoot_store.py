@@ -9,7 +9,7 @@ Builds the Debug app once for a private simulator ("yb-store", an iPhone 17 Pro 
 screen with the debug launch arguments of SHOTS, takes the raw screenshot (design/store/raw/NN-name.png), and draws the frame with headless Chrome:
 the Persian line and the small line of docs/app-store.md (section Screenshots) over the screen, in the app's sticker look from
 packages/tokens/tokens.json. The result is flattened to RGB (no alpha). Needs Xcode, xcodegen and Chrome."""
-import json, os, re, struct, subprocess, sys, tempfile, time
+import json, os, re, shutil, struct, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -133,7 +133,7 @@ def check_picture(path, bg):
     wh = (int(info[info.index("pixelWidth:") + 1]), int(info[info.index("pixelHeight:") + 1]))
     if wh != (W, H):
         return f"size {wh[0]}x{wh[1]}"
-    if "hasAlpha: yes" in run("sips", "-g", "hasAlpha", path).stdout:
+    if info[info.index("hasAlpha:") + 1] == "yes":
         return "has alpha"
     want = tuple(int(bg[i:i + 2], 16) for i in (1, 3, 5))
     points = [(x, y) for y in (0, H - 1, H - 10, H - 100) for x in (2, W - 3)]
@@ -143,7 +143,10 @@ def check_picture(path, bg):
 
 def frame(shot, raw, tmp):
     name, bg = shot[1], T[shot[4]]
-    page, png, dest = os.path.join(tmp, f"{name}.html"), os.path.join(tmp, f"{name}.png"), os.path.join(OUT, f"{name}.png")
+    page, png, cut = os.path.join(tmp, f"{name}.html"), os.path.join(tmp, f"{name}.png"), os.path.join(tmp, f"{name}-cut.png")
+    dest = os.path.join(OUT, f"{name}.png")
+    if not os.path.exists(raw):
+        sys.exit(f"{name}: no raw screenshot at {os.path.relpath(raw, ROOT)} (raw/ is not committed: run without --frame-only)")
     open(page, "w", encoding="utf-8").write(frame_html(shot, raw))
     why = "no try"
     for _ in range(3):  # headless Chrome sometimes exits with an error and no picture
@@ -155,16 +158,17 @@ def frame(shot, raw, tmp):
         if not os.path.exists(png):
             why = "Chrome made no picture"
             continue
-        run("sips", "--cropToHeightWidth", str(H), str(W), png, "--out", dest)
-        if "hasAlpha: yes" in run("sips", "-g", "hasAlpha", dest).stdout:  # RGBA to RGB without losing quality: through a 24-bit BMP
-            run("sips", "-s", "format", "bmp", dest, "--out", dest + ".bmp")
-            run("sips", "-s", "format", "png", dest + ".bmp", "--out", dest)
-            os.remove(dest + ".bmp")
-        why = check_picture(dest, bg)
+        run("sips", "--cropToHeightWidth", str(H), str(W), png, "--out", cut)
+        if "hasAlpha: yes" in run("sips", "-g", "hasAlpha", cut).stdout:  # RGBA to RGB without losing quality: through a 24-bit BMP
+            run("sips", "-s", "format", "bmp", cut, "--out", cut + ".bmp")
+            run("sips", "-s", "format", "png", cut + ".bmp", "--out", cut)
+            os.remove(cut + ".bmp")
+        why = check_picture(cut, bg)
         if not why:
             break
-    if why:
+    if why:  # the picture in design/store stays as it was
         sys.exit(f"{name}: {why}")
+    shutil.move(cut, dest)
     print(f"  -> {os.path.relpath(dest, ROOT)} {os.path.getsize(dest) / 1e6:.1f} MB, {W}x{H}, RGB, edges are the background")
 
 
