@@ -30,3 +30,7 @@ __pycache__/
 # Local environment files
 .env
 .env.*
+
+# Store screenshots: the build of the app for the simulator
+design/store/.dd/
+design/store/raw/
