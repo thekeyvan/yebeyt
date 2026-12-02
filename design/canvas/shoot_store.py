@@ -24,11 +24,11 @@ T = json.load(open(os.path.join(ROOT, "packages", "tokens", "tokens.json")))["co
 # number, file, line, small line, background, text colour on it, launch arguments (after -beytFresh 1)
 SHOTS = [
     (1, "01-fal", "فال حافظ بگیر", "نیت کن، نگه دار، دیوان باز می‌شه", "lapis", "white", ["-beytRoute", "fal-result", "-beytFalPoem", "255"]),
-    (2, "02-home", "هر روز یه بیت تازه", "نگهش دار تو دیوانت یا برو بعدی", "amber", "ink", ["-beytTab", "home", "-beytToday", "2026-12-03"]),
+    (2, "02-home", "هر روز یه بیت تازه", "نگهش دار تو دیوانت یا برو بعدی", "amber", "ink", ["-beytTab", "home", "-beytSignedIn", "1"]),
     (3, "03-jigsaw", "با شعر بازی کن", "۹ بازی، از جورچین بیت تا حدس شاعر", "fire", "white", ["-beytRoute", "jigsaw", "-beytPlay", "2"]),
     (4, "04-mosh", "با دوستات مشاعره کن", "نوبتی، با حرف آخر بیت", "green", "ink", ["-beytRoute", "mosh", "-beytSignedIn", "1"]),
     (5, "05-reader", "بخون، معنی کن، گوش کن", "خوانش همراه متن جلو می‌ره", "magenta", "white",
-     ["-beytRoute", "poem:/hafez/ghazal/sh3", "-beytCouplet", "0", "-beytMeaning", "1"]),
+     ["-beytRoute", "poem:/hafez/ghazal/sh3", "-beytCouplet", "0", "-beytMode", "scroll"]),
     (6, "06-library", "۴۸ شاعر، ۹۹ کتاب", "حافظ، سعدی، مولانا، خیام، فردوسی…", "lapis", "white", ["-beytRoute", "library"]),
     (7, "07-daily", "معمای امروز", "کلمه‌ی گم‌شده‌ی بیت رو پیدا کن", "amber", "ink", ["-beytRoute", "daily", "-beytPlay", "1"]),
     (8, "08-fal-pair", "فال دونفره", "با یه دوست با هم فال بگیرین", "fire", "white",
