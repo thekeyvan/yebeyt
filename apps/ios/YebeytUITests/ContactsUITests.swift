@@ -62,8 +62,8 @@ final class ContactsUITests: XCTestCase {
         let heading = element(app, "contactsFound").label  // the number sits between invisible direction marks
         XCTAssertTrue(heading.contains("۳") && heading.contains("نفر از مخاطبات اینجان"), "three people found")
         XCTAssertTrue(element(app, "contact-negar").exists && element(app, "contact-arman").exists && element(app, "contact-pedram").exists)
-        XCTAssertTrue(app.buttons["contactFollow-negar"].exists, "a public page: «دنبال کن»")
-        XCTAssertTrue(app.buttons["friend-pedram"].exists, "a private page: «دوستی بخواه»")
+        XCTAssertTrue(app.buttons["friend-negar"].exists && app.buttons["friend-pedram"].exists, "everyone found gets «دوستی بخواه»")
+        XCTAssertFalse(app.buttons["contactFollow-negar"].exists, "no follow in the contacts")
         XCTAssertTrue(app.staticTexts["@pedram · صفحه‌ی خصوصی"].exists)
         XCTAssertTrue(element(app, "contactsInvitees").exists)
         XCTAssertTrue(app.buttons["invite-omid@icloud.com"].exists && app.buttons["invite-mahan.t@gmail.com"].exists)
@@ -72,24 +72,19 @@ final class ContactsUITests: XCTestCase {
         keepScreenshot(app, "ContactsFound")
     }
 
-    @MainActor func testFollowingOneAndFollowingAll() {
+    @MainActor func testAskingOneAndAskingAll() {
         let app = launch("found")
         openContacts(app)
         allow(app)
-        let negar = app.buttons["contactFollow-negar"]
+        let negar = app.buttons["friend-negar"]
         XCTAssertTrue(negar.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["contactsFollowAll"].exists, "two public pages to follow")
+        XCTAssertTrue(app.buttons["contactsRequestAll"].exists, "three people to ask")
         negar.tap()
-        waitForLabel("دنبالش می‌کنی", of: negar)
-        XCTAssertFalse(app.buttons["contactsFollowAll"].exists, "one is left, so there is no «همه»")
-        negar.tap()
-        waitForLabel("دنبال کن", of: negar)
-        app.buttons["contactsFollowAll"].tap()
-        waitForLabel("دنبالش می‌کنی", of: negar)
-        waitForLabel("دنبالش می‌کنی", of: app.buttons["contactFollow-arman"])
-        XCTAssertFalse(app.buttons["contactsFollowAll"].exists, "nobody public is left")
-        app.buttons["friend-pedram"].tap()
+        waitForLabel("درخواست فرستادی", of: negar)
+        app.buttons["contactsRequestAll"].tap()
+        waitForLabel("درخواست فرستادی", of: app.buttons["friend-arman"])
         waitForLabel("درخواست فرستادی", of: app.buttons["friend-pedram"])
+        XCTAssertFalse(app.buttons["contactsRequestAll"].exists, "nobody is left to ask")
     }
 
     @MainActor func testNoneFoundShowsTheInviteWay() {
@@ -163,7 +158,7 @@ final class ContactsUITests: XCTestCase {
         card.tap()
         allow(app)
         XCTAssertTrue(element(app, "contactsFound").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["contactFollow-negar"].exists, "the rows follow without opening a page")
+        XCTAssertTrue(app.buttons["friend-negar"].exists, "the rows ask without opening a page")
         app.buttons["back"].tap()
         XCTAssertTrue(app.buttons["onbHome"].waitForExistence(timeout: 10), "back to the step")
     }

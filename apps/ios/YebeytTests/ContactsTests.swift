@@ -246,23 +246,21 @@ struct ContactsModelTests {
         #expect(ContactsModel.invitees([DeviceContact(name: "", emails: ["x@y.com"])], matched: [], checked: all).map(\.name) == ["x@y.com"])
     }
 
-    @Test func followingShowsAtOnceAndGoesBackWhenTheServerRefuses() async {
+    @Test func askingAllSendsARequestToEveryoneNotAskedYet() async {
         let hash = ContactHash.hash("negar@example.com")
         let env = SignedInStub { request in
             switch request.path {
             case "/v1/people/contacts": .json(200, #"{"items":[\#(person("negar", hash: hash)),\#(person("pedram", hash: hash, visibility: "private"))]}"#)
-            case "/v1/follows/pedram": .json(409, #"{"error":"private"}"#)
-            default: .json(204, "")
+            default: .json(200, #"{"friendship":"requested"}"#)
             }
         }
         defer { env.cleanUp() }
         let model = ContactsModel(session: env.session, store: StaticContacts(.granted, contacts: [negar]))
         await model.open()
-        #expect(model.followable.map(\.username) == ["negar"], "a private page is not followed with a tap")
-        #expect(await model.followAll() == nil)
-        #expect(model.people.first { $0.username == "negar" }?.following == true && model.followable.isEmpty)
-        #expect(await model.setFollowing(true, username: "pedram") == FollowCopy.privatePage)
-        #expect(model.people.first { $0.username == "pedram" }?.following == false)
+        #expect(model.requestable.map(\.username) == ["negar", "pedram"])
+        #expect(await model.requestAll() == nil)
+        #expect(model.people.map(\.friendship) == [.requested, .requested] && model.requestable.isEmpty)
+        #expect(env.stub.requests(to: "/v1/follows/negar").isEmpty, "a contact is asked, not followed")
     }
 
     @Test func aFriendRequestToAPrivatePageMovesTheRow() async {

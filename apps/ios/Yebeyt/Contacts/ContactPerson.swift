@@ -17,8 +17,6 @@ struct ContactPerson: Codable, Equatable, Identifiable, Sendable {
     var id: String { username }
     var name: String { displayName ?? username }
     var short: PersonShort { PersonShort(username: username, displayName: displayName, avatar: avatar, canPlay: canPlay) }
-    /// Followed with one tap: a public page of someone I don't follow and am not a friend of.
-    var canBeFollowed: Bool { visibility == .public && !following && friendship != .friends }
 }
 
 struct ContactMatches: Codable, Sendable {

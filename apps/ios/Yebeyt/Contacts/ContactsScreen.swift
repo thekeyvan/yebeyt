@@ -117,19 +117,17 @@ private struct ContactsScreenBody: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("contactsFound")
                 Spacer(minLength: 0)
-                if model.followable.count > 1 {
-                    Button { Task { toast = await model.followAll() } } label: {
-                        Text("همه رو دنبال کن").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).frame(minHeight: 44)
+                if model.requestable.count > 1 {
+                    Button { Task { toast = await model.requestAll() } } label: {
+                        Text("به همه درخواست بده").font(.ui(13, weight: .bold)).foregroundStyle(Tokens.Colors.lapis).frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("contactsFollowAll")
+                    .accessibilityIdentifier("contactsRequestAll")
                 }
             }
             .padding(.horizontal, 16).padding(.top, 6)
             ForEach(model.people) { person in
-                ContactRow(person: person, busy: model.pending.contains(person.username), opens: opens) { follow in
-                    Task { toast = await model.setFollowing(follow, username: person.username) }
-                } friend: { action in
+                ContactRow(person: person, busy: model.pending.contains(person.username), opens: opens) { action in
                     if action.asksFirst { pendingAction = PendingFriendAction(action: action, username: person.username) } else { Task { toast = await model.perform(action, on: person.username) } }
                 }
             }

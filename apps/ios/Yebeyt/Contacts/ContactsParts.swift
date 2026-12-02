@@ -77,12 +77,11 @@ struct ContactsNone: View {
     }
 }
 
-/// A found person: face, name, @username (with «صفحه‌ی خصوصی» for a private page) and the button of where we stand.
+/// A found person: face, name, @username (with «صفحه‌ی خصوصی» for a private page) and the friendship's button.
 struct ContactRow: View {
     let person: ContactPerson
     var busy = false
     var opens = true
-    let follow: (Bool) -> Void
     let friend: (FriendAction) -> Void
 
     var body: some View {
@@ -113,14 +112,9 @@ struct ContactRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// «دنبال کن» for a public page nobody has asked or befriended yet; otherwise the friendship's own buttons (a private page: «دوستی بخواه»).
-    @ViewBuilder private var control: some View {
-        if person.friendship == .none, person.visibility == .public {
-            FriendButton(title: FollowCopy.title(following: person.following), quiet: person.following, busy: busy) { follow(!person.following) }
-                .accessibilityIdentifier("contactFollow-\(person.username)")
-        } else {
-            FriendControl(username: person.username, friendship: person.friendship, busy: busy, act: friend)
-        }
+    /// The friendship's own buttons: «دوستی بخواه», «درخواست فرستادی», «قبول» with «رد», or the chip «دوستین».
+    private var control: some View {
+        FriendControl(username: person.username, friendship: person.friendship, busy: busy, act: friend)
     }
 }
 

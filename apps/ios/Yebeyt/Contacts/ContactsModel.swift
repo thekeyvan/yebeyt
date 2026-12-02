@@ -54,8 +54,8 @@ final class ContactsModel {
         self.center = center
     }
 
-    /// The people who can be followed with one tap.
-    var followable: [ContactPerson] { people.filter(\.canBeFollowed) }
+    /// The people nobody has asked or befriended yet: «به همه درخواست بده» sends them a request.
+    var requestable: [ContactPerson] { people.filter { $0.friendship == .none } }
 
     /// The screen opens (again, when it comes back from a person's page): the contacts are read and sent at most once.
     func open() async {
@@ -160,28 +160,11 @@ final class ContactsModel {
         }
     }
 
-    /// Follows or stops following; shown at once and put back when the server refuses. Returns the line to show when it failed.
-    func setFollowing(_ on: Bool, username: String) async -> String? {
-        guard !pending.contains(username), let index = people.firstIndex(where: { $0.username == username }), people[index].following != on else { return nil }
-        pending.insert(username)
-        people[index].following = on
-        defer { pending.remove(username) }
-        let api = session.api
-        do {
-            try await session.authorized { try await api.setFollowing(on, username: username, token: $0) }
-            return nil
-        } catch {
-            let error = error as? APIError ?? .badResponse
-            if let now = people.firstIndex(where: { $0.username == username }) { people[now].following = !on }
-            return FollowCopy.toast(for: error)
-        }
-    }
-
-    /// «همه رو دنبال کن»: the public pages not followed yet, one after the other. Returns the first line that failed.
-    func followAll() async -> String? {
+    /// «به همه درخواست بده»: a friend request to each person not asked yet, one after the other. Returns the first line that failed.
+    func requestAll() async -> String? {
         var failure: String?
-        for person in followable {
-            let line = await setFollowing(true, username: person.username)
+        for person in requestable {
+            let line = await perform(.send, on: person.username)
             failure = failure ?? line
         }
         return failure
