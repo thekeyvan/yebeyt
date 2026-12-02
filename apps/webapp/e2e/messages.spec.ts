@@ -43,9 +43,10 @@ test.describe("the inbox", () => {
     await search.fill("");
     await page.getByTestId("inbox-compose").click();
     const sheet = page.getByRole("dialog", { name: "پیام تازه" });
-    await sheet.getByRole("searchbox").fill("ar");
-    await expect(sheet.getByText("چیزی پیدا نشد")).toBeVisible(); // آرین is not my friend: no chat to open
-    await expect(sheet.getByTestId("new-chat-aryan")).toHaveCount(0);
+    await expect(sheet.getByTestId("new-chat-sara.ghazal")).toBeVisible(); // my friends show before anything is typed
+    await expect(sheet.getByTestId("new-chat-aryan")).toHaveCount(0); // آرین is not my friend: no chat to open
+    await sheet.getByRole("searchbox").fill("zzz");
+    await expect(sheet.getByTestId("nothing-found")).toBeVisible();
     await sheet.getByRole("searchbox").fill("ma");
     await sheet.getByTestId("new-chat-mahsa.m").click();
     await expect(page).toHaveURL(/\/messages\/mahsa\.m$/);

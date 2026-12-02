@@ -1,5 +1,6 @@
 import type { Api } from "../account/api";
 import { failedPhase } from "./failure";
+import { normalized } from "./search";
 import { Store } from "../reader/store";
 import type { BlockedPeople } from "./blockedPeople";
 import { loaded, loading, type FoundPerson, type Phase, type PersonShort } from "./models";
@@ -24,6 +25,16 @@ export class FriendsListModel extends Store<State> {
 
   async load(): Promise<void> {
     if (this.snapshot().people.length === 0) await this.fetch(undefined);
+  }
+
+  /** Every page, for a picker that filters the list as the person types. */
+  async loadAll(blocked: Pick<BlockedPeople, "visible">): Promise<void> {
+    await this.load();
+    while (this.hasMore) {
+      const before = this.snapshot().people.length;
+      await this.loadMore(blocked);
+      if (this.snapshot().people.length === before) break;
+    }
   }
 
   /** The next page; when everything on it is hidden (blocked), the one after it is asked for too. */
@@ -65,4 +76,11 @@ export class FriendsListModel extends Store<State> {
       if (cursor === undefined) this.set({ ...this.snapshot(), phase: failedPhase(error) });
     }
   }
+}
+
+/** My friends whose name or @username has `text` in it (case does not matter); everyone for no text. */
+export function matchingFriends(people: readonly FoundPerson[], text: string): readonly FoundPerson[] {
+  const query = normalized(text);
+  if (!query) return people;
+  return people.filter((person) => person.username.toLowerCase().includes(query) || (person.displayName ?? "").toLowerCase().includes(query));
 }

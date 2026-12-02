@@ -26,13 +26,10 @@ final class PeopleSearchModel {
 
     /// An invite picker leaves out who can't play («یه بیت»).
     private let playableOnly: Bool
-    /// A new chat picker leaves out who is not my friend: the server closes a chat to them (`messages_closed`).
-    private let friendsOnly: Bool
 
-    init(session: Session, debounce: Duration = .milliseconds(300), center: MessagesCenter? = nil, playableOnly: Bool = false, friendsOnly: Bool = false) {
+    init(session: Session, debounce: Duration = .milliseconds(300), center: MessagesCenter? = nil, playableOnly: Bool = false) {
         self.session = session
         self.playableOnly = playableOnly
-        self.friendsOnly = friendsOnly
         self.debounce = debounce
         self.center = center
     }
@@ -62,7 +59,7 @@ final class PeopleSearchModel {
                 let api = session.api
                 let found = try await session.authorized { try await api.searchUsers(query, token: $0) }
                 guard !Task.isCancelled else { return }
-                people = found.filter { (!playableOnly || $0.canPlay) && (!friendsOnly || $0.friendship == .friends) }
+                people = playableOnly ? found.filter(\.canPlay) : found
                 phase = .loaded
             } catch is CancellationError {
                 return
@@ -121,6 +118,23 @@ final class FriendsListModel {
     }
 
     var hasMore: Bool { nextCursor != nil }
+
+    /// Every page, for a picker that filters the list as the person types.
+    func loadAll(hiding blocked: BlockedPeople) async {
+        await load()
+        while hasMore {
+            let before = people.count
+            await loadMore(hiding: blocked)
+            if people.count == before { break }
+        }
+    }
+
+    /// My friends whose name or @username has `text` in it (case does not matter); everyone for no text.
+    static func matching(_ people: [FoundPerson], _ text: String) -> [FoundPerson] {
+        let query = PeopleSearchModel.normalized(text)
+        guard !query.isEmpty else { return people }
+        return people.filter { $0.username.lowercased().contains(query) || ($0.displayName ?? "").lowercased().contains(query) }
+    }
 
     func load() async {
         guard people.isEmpty else { return }

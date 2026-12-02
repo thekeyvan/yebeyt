@@ -7,11 +7,10 @@ struct PeoplePickSheet: View {
     @Environment(Session.self) private var session
     let title: String
     var invite = false
-    var friendsOnly = false
     let choose: @MainActor (FoundPerson) async -> String?
 
     var body: some View {
-        Inner(session: session, title: title, invite: invite, friendsOnly: friendsOnly, choose: choose)
+        Inner(session: session, title: title, invite: invite, choose: choose)
     }
 
     private struct Inner: View {
@@ -23,8 +22,8 @@ struct PeoplePickSheet: View {
         @State private var toast: String?
         @FocusState private var focused: Bool
 
-        init(session: Session, title: String, invite: Bool, friendsOnly: Bool, choose: @escaping @MainActor (FoundPerson) async -> String?) {
-            _model = State(initialValue: PeopleSearchModel(session: session, playableOnly: invite, friendsOnly: friendsOnly))
+        init(session: Session, title: String, invite: Bool, choose: @escaping @MainActor (FoundPerson) async -> String?) {
+            _model = State(initialValue: PeopleSearchModel(session: session, playableOnly: invite))
             self.title = title
             self.choose = choose
         }
@@ -53,14 +52,5 @@ struct PeoplePickSheet: View {
                 if let line = await choose(person) { toast = line } else { dismiss() }
             }
         }
-    }
-}
-
-/// «پیام تازه»: my friends only; a tap opens the chat with the person.
-struct NewChatSheet: View {
-    @Environment(MessagesCenter.self) private var center
-
-    var body: some View {
-        PeoplePickSheet(title: "پیام تازه", friendsOnly: true) { await center.openChat(username: $0.username) }
     }
 }

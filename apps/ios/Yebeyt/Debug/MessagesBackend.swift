@@ -73,6 +73,9 @@ enum MessagesStub {
         return #"{"id":"c-\#(username)","other":\#(person(username).json),"last":{"kind":"\#(kind)","text":\#(body),"key":\#(key),"note":null,"deleted":false,"at":"\#(at)","fromMe":\#(mine),"event":\#(event)},"unread":\#(unread)}"#
     }
 
+    /// The people whose chats are in the list: they wrote already, so a chat with them opens even when they are not friends.
+    private static let knownChats: Set<String> = ["sara.ghazal", "aryan", "kian_k", "mahsa.m", "bardia", "yebeyt"]
+
     private static var conversations: String {
         let rows = [
             row("sara.ghazal", kind: "game", text: nil, unread: 1, at: at(0, 9, 45)),
@@ -183,8 +186,8 @@ enum MessagesStub {
         case ("GET", "/v1/conversations"): return (200, conversations)
         case ("POST", "/v1/conversations"):
             let username = json["username"] as? String ?? "sara.ghazal"
-            // Like the server with «بهم پیام بده: دوستام»: a chat opens for a friend only.
-            if DebugFriendsBackend.shared.state(of: username) != .friends { return (403, #"{"error":"messages_closed"}"#) }
+            // Like the server with «بهم پیام بده: دوستام»: a chat opens for a friend, or for someone whose chat is already there.
+            if DebugFriendsBackend.shared.state(of: username) != .friends, !Self.knownChats.contains(username) { return (403, #"{"error":"messages_closed"}"#) }
             return (200, #"{"id":"c-\#(username)","other":\#(person(username).json)}"#)
         case ("GET", "/v1/shared-divans"): return (200, #"{"items":[\#(divan("sara.ghazal")),\#(divan("kian_k"))],"nextCursor":null}"#)
         case ("POST", "/v1/shared-divans"): return (200, divan(json["username"] as? String ?? "sara.ghazal"))

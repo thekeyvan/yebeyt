@@ -447,11 +447,11 @@ struct CanPlayTests {
         #expect(people[0].short.canPlay == false)
     }
 
-    private func search(playableOnly: Bool, friendsOnly: Bool = false) async -> PeopleSearchModel {
+    private func search(playableOnly: Bool) async -> PeopleSearchModel {
         let body = found
         let env = SignedInStub { _ in .json(200, body) }
         defer { env.cleanUp() }
-        let model = PeopleSearchModel(session: env.session, debounce: .milliseconds(1), playableOnly: playableOnly, friendsOnly: friendsOnly)
+        let model = PeopleSearchModel(session: env.session, debounce: .milliseconds(1), playableOnly: playableOnly)
         model.queryChanged("ye")
         await model.settle()
         return model
@@ -462,8 +462,13 @@ struct CanPlayTests {
         #expect(await search(playableOnly: false).people.map(\.username) == ["yebeyt", "yeganeh"])
     }
 
-    @Test func theNewChatPickerOffersOnlyFriends() async {
-        #expect(await search(playableOnly: false, friendsOnly: true).people.map(\.username) == ["yebeyt"])
+    @Test func theNewChatPickerFiltersMyFriendsAsTheTypeAndKeepsThemAll() {
+        let friends = ["sara.ghazal", "kian_k", "friend77"].map { FoundPerson(username: $0, displayName: $0 == "kian_k" ? "کیان" : nil, avatar: nil, friendship: .friends) }
+        #expect(FriendsListModel.matching(friends, "").count == 3, "all of them before typing, however many there are")
+        #expect(FriendsListModel.matching(friends, " @SAR").map(\.username) == ["sara.ghazal"])
+        #expect(FriendsListModel.matching(friends, "کیا").map(\.username) == ["kian_k"])
+        #expect(FriendsListModel.matching(friends, "77").map(\.username) == ["friend77"])
+        #expect(FriendsListModel.matching(friends, "zzz").isEmpty)
     }
 }
 
