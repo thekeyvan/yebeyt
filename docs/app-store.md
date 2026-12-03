@@ -137,6 +137,7 @@ Made by `design/canvas/shoot_store.py` into `design/store/iphone-6.9/` (see `des
      - *A public profile:* the house account «یه بیت» (`yebeyt`) has a public page. In «پیدا کردن دوست» search `yebeyt` and open its page: it opens for anyone signed in, with the tabs «پسندیده‌ها», «معماها» and «نشان‌ها» and, before asking to be friends, «دنبال کن» (follow), which puts what it shows in «تازه‌ها» on the خونه tab.
      - *A private profile:* a new account chooses «عمومی» (public, preselected) or «خصوصی» (private) in onboarding, right after the username. Sign in with a second account, choose «خصوصی», and open its page from the first account: there is only a lock and «دوستی بخواه» (ask to be friends); it cannot be followed, and its likes and puzzles are not shown until it accepts.
      - The page can be changed at any time in من → تنظیمات → «حریم خصوصی» → «صفحه‌ی من». No follower counts are shown anywhere. Messages and game invitations stay with friends whatever the page is.
+   - **Notifications:** never asked at launch. After the first friend request, message or game with a friend, the app explains first («وقتی دوستت جواب داد خبرت کنیم؟») and only then shows the system's question. Notifications are sent for a friend request, an accepted request, a new message (the sender's name only, never the text), a game invitation and «your turn» in a game; tapping one opens the requests, the chat or the game. They can be turned off in من → تنظیمات → «اعلان‌ها». Signing out or deleting the account stops them.
    - **Report and block:** open a person's page → ⋯ → «گزارش» (report) or «بلاک» (block). A message: long press → «گزارش».
    - **Delete the account:** من → تنظیمات (settings) → «پاک کردن حساب» (delete account) → confirm. It deletes the account and everything stored for it on the server.
 4. **External services:**
@@ -149,6 +150,7 @@ Made by `design/canvas/shoot_store.py` into `design/store/iphone-6.9/` (see `des
    - The poems are classical works in the public domain.
    - The meanings, summaries and recitations come from Ganjoor, which publishes them openly; Ganjoor is credited in the app and on yebeyt.com. Ganjoor gave written permission on 2 Dec 2026 (a reply from ganjoor@ganjoor.net to our request, attached) to use its poems, meanings and summaries freely, on condition that each recitation names its reciter. Every recitation in the app shows «با صدای <reciter>» (the reader, گوش کن and the fal).
    - The fonts are under open licences, listed in THIRD_PARTY_NOTICES.
+7. **Attachments:** the screen recording, and a screenshot of Ganjoor's reply.
 
 ## Done in App Store Connect (2 Dec)
 

@@ -4,21 +4,21 @@ Only what is still open. These need accounts or devices the agents don't have he
 
 ## 0. Now (2 Dec): in this order
 
-1. **Test TestFlight build 2.0.0 (202612020053)** on your phone (§2, under «Build 202612011344» and «Build 202612020053»). It is the build attached to the App Store version.
+1. **Use the TestFlight build made on 3 Dec after the reciter credit** (the newest 2.0.0 build in TestFlight; the lead attaches it to the App Store version). It has the friend-request fixes, push notifications and «با صدای …» on every recitation.
 2. **The screen recording for App Review** (the only App Store step left for you), then say «submit»:
    1. Use a **second account** for it (a Google account you don't use, or another Apple ID), because the recording ends by deleting the account.
    2. On the phone: delete yebeyt, install it again from TestFlight (so onboarding shows), turn on Do Not Disturb, open Control Center → Screen Recording.
    3. Record in one take, slowly (3–5 minutes):
       - launch; go through onboarding without signing in;
       - خونه: today's couplet, «نگه دار»;
-      - کاوش: open a Hafez ghazal, open a couplet's meaning, play the recitation for a few seconds;
+      - کاوش: open a Hafez ghazal, open a couplet's meaning, play the recitation for a few seconds (show «با صدای …» under the title);
       - کاوش → فال حافظ: hold the ring until the divan opens, show «حافظ چی می‌گه؟»;
       - بازی: play a little of معمای امروز or جورچین بیت;
       - من: sign in (with the second account), pick a username, choose «عمومی»;
-      - خونه → «پیدا کردن دوست» → search `yebeyt` → open its page → «دوستی بخواه» (accepted at once) → «پیام بده» → send a message and wait for its couplet reply;
+      - خونه → «پیدا کردن دوست» → search `yebeyt` → open its page → «دوستی بخواه» (accepted at once) → «پیام بده» → send a message and wait for its couplet reply (when «وقتی دوستت جواب داد خبرت کنیم؟» appears, tap «آره» and allow notifications);
       - on yebeyt's page: ⋯ → «گزارش» (show the form, send it), then ⋯ → «بلاک» → confirm;
       - من → تنظیمات → «پاک کردن حساب» → confirm; show that you're signed out.
-   4. AirDrop the video to this Mac and tell the lead where it is. The lead attaches it to the review notes and, when you say «submit», presses Submit for Review.
+   4. Upload it yourself in App Store Connect with the screenshot of Ganjoor's reply (the steps are in the lead's message of 3 Dec), then say «submit».
 3. **Your own Apple ID:** link it to your Google account (§1c).
 4. **Close the old App Store Connect tab** in Chrome if it asks «Leave site?»: choose Leave (it holds a stale, unsaved copy of the localizations; everything is already saved from another tab).
 
