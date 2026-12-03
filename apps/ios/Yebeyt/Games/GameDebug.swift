@@ -55,7 +55,7 @@ extension MatchSession {
 extension ListenLoader {
     /// Canned answers for simulator runs: every poem has a recitation whose timing gives each hemistich four seconds.
     @MainActor static func stub(store: PoetryStore) -> ListenLoader {
-        let recitation = #"[{"id":1,"audioArtist":"-","mp3Url":"https://example.invalid/a.mp3","xmlUrl":"https://example.invalid/a.xml","inSyncWithText":true,"audioOrder":1}]"#
+        let recitation = #"[{"id":1,"audioArtist":"فریدون فرح‌اندوز","audioArtistUrl":"https://ganjoor.net/artist/ff","mp3Url":"https://example.invalid/a.mp3","xmlUrl":"https://example.invalid/a.xml","inSyncWithText":true,"audioOrder":1}]"#
         let verses = (0..<100).map { "<SyncInfo><VerseOrder>\($0)</VerseOrder><AudioMiliseconds>\($0 * 4000)</AudioMiliseconds></SyncInfo>" }.joined()
         let timing = "<A><PoemAudio><SyncArray>\(verses)</SyncArray></PoemAudio></A>"
         return ListenLoader(

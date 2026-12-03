@@ -23,8 +23,9 @@ The files were converted from WOFF2 to TTF without other changes.
   [Ganjoor](https://ganjoor.net), through its public repositories
   ([github.com/ganjoor](https://github.com/ganjoor), mainly
   [ganjoor-data](https://github.com/ganjoor/ganjoor-data)).
-  The classical poems themselves are in the public domain. Ganjoor has not published a license
-  for the meanings and summaries, so they are **not** covered by this repository's MIT license.
+  The classical poems themselves are in the public domain. Ganjoor gave written permission on 2 Dec 2026 to use its
+  poems, meanings and summaries freely, on condition that each recitation names its reciter, which the apps do
+  («با صدای …»). They are still **not** covered by this repository's MIT license.
 - `tools/ganjoor/build.py` reads [github.com/ganjoor/ganjoor-data](https://github.com/ganjoor/ganjoor-data)
   at one pinned commit and writes the data bundled in the app (`apps/ios/Yebeyt/Resources/Data`):
   the poets and a few complete books so they work offline. The app fetches other poems from the

@@ -6,6 +6,8 @@ struct ListenCard: View {
     let playing: Bool
     /// How far the clip has played, 0–1: the waveform's bars turn white up to it.
     let progress: Double
+    /// Who recites the clip.
+    let artist: String
     let replaysLeft: Int
     let playOrPause: () -> Void
     let replay: () -> Void
@@ -45,6 +47,7 @@ struct ListenCard: View {
                 .opacity(replaysLeft == 0 ? 0.5 : 1)
                 .accessibilityIdentifier("listenReplay")
             }
+            ReciterLine(artist: artist).foregroundStyle(Color(hex: 0xB9B4C6))
         }
         .padding(EdgeInsets(top: 22, leading: 18, bottom: 18, trailing: 18))
         .frame(maxWidth: .infinity)

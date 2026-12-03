@@ -304,6 +304,9 @@ struct LaunchOptions {
     /// `fal-pair` mine is that full and the other's is full).
     var falHoldPreview: Double? { falHold.map { Double($0) / 100 } ?? (route == .falOpening ? 0.7 : nil) }
 
+    /// `-beytStub 1`.
+    var stubsRecitations: Bool { stub }
+
     var falPath: String { "/hafez/ghazal/sh\(falPoem ?? 255)" }
 
     /// What the game plays by itself before it is shown.

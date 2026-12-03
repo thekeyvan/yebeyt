@@ -14,6 +14,8 @@ struct ListenClip: Equatable, Sendable {
     let end: Double
     /// Seconds before `end` the volume starts falling (`ListenClipRange.fade`, or `measuredFade` for a measured clip).
     var fade = ListenClipRange.fade
+    /// Who recites it (Ganjoor's `audioArtist`): shown as «با صدای …».
+    var artist = ""
 }
 
 /// One question of حدس شاعر, مصراع دوم, از کدوم کتاب؟ or گوش کن: a couplet, the options (shuffled) and which is right.

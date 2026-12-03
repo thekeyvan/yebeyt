@@ -69,7 +69,7 @@ final class ReaderModel {
     /// The couplet the actions act on: the one on the page, or the one at the top of the list.
     var actionIndex: Int { mode == .couplet ? index : topIndex }
 
-    func load(using store: PoetryStore) async {
+    func load(using store: PoetryStore, stubbed: Bool = false) async {
         phase = .loading
         do {
             let poem = try await store.poem(path: route.path)
@@ -83,9 +83,17 @@ final class ReaderModel {
             topIndex = index
             meaningOpen = route.meaning && couplets.indices.contains(index) && couplets[index].meaning != nil
             holdIndex = route.hold.flatMap { couplets.indices.contains($0) ? $0 : nil }
+            var fetchRecitations: @Sendable () async throws -> [Recitation] = { [poemId = poem.id] in try await store.recitations(poemId: poemId) }
+            var makeEngine = makeEngine
+            #if DEBUG
+            if stubbed {
+                fetchRecitations = { ReaderStub.recitations }
+                makeEngine = ReaderStub.makeEngine
+            }
+            #endif
             let player = RecitationPlayer(
                 couplets: poem.couplets, title: content.title, artist: content.poet,
-                fetchRecitations: { [poemId = poem.id] in try await store.recitations(poemId: poemId) },
+                fetchRecitations: fetchRecitations,
                 fetchTiming: fetchTiming, makeEngine: makeEngine,
                 onFailure: { [weak self] in self?.showToast("خوانش باز نشد") }
             )
@@ -93,6 +101,9 @@ final class ReaderModel {
             phase = .loaded
             await player.prefetch()
             if route.listen, let start = route.highlight, player.isAvailable { player.toggle(startingAt: start) }
+            #if DEBUG
+            if stubbed, player.isAvailable, player.state == .idle { player.toggle() }
+            #endif
         } catch {
             phase = PoetryError.isMissing(error) ? .missing : .failed
         }

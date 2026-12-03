@@ -65,7 +65,13 @@ struct ReaderView: View {
         .sheet(item: $model.share) { ShareSheet(text: $0.text).presentationDetents([.medium, .large]) }
         .sharedDivanSheet(item: $sharedTarget) { model.showToast($0) }
         .environment(\.layoutDirection, .rightToLeft)
-        .task(id: attempts) { await model.load(using: store) }
+        .task(id: attempts) {
+            #if DEBUG
+            await model.load(using: store, stubbed: app.stubsRecitations)
+            #else
+            await model.load(using: store)
+            #endif
+        }
         .onChange(of: model.phase) { _, _ in recordProgress() }
         .onChange(of: model.index) { _, _ in recordProgress() }
         .onChange(of: model.topIndex) { _, _ in recordProgress() }

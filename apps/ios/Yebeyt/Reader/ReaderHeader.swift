@@ -54,6 +54,10 @@ struct ReaderHeader: View {
                 .accessibilityIdentifier("readerSubtitle")
                 .onTapGesture { openPoet?() }
                 .accessibilityAddTraits(openPoet == nil ? [] : .isButton)
+            // The reciter is named while the recitation plays or is paused. The line is always there, so the page below never moves.
+            ReciterLine(artist: model.player?.state == .idle ? "" : model.player?.voice?.audioArtist ?? "")
+                .foregroundStyle(theme.secondary)
+                .frame(height: 14)
         }
         .frame(maxWidth: .infinity)
     }

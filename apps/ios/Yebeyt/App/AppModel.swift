@@ -88,6 +88,8 @@ final class AppModel {
     var autoplay = GameAutoplay.none
     /// `-beytDailyMissing 1`: today's puzzle can't be picked.
     var dailyMissing = false
+    /// `-beytStub 1`: the reader has one canned, silent recitation that starts at once.
+    var stubsRecitations = false
     /// `-beytJigsawFails 1`: the جورچین round can't be made.
     var jigsawFails = false
     /// `-beytFalPoem <n>`: the fal always draws this ghazal.

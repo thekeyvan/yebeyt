@@ -196,9 +196,10 @@ struct QuizScreen: View {
         case .listen:
             if answered {
                 QuizCoupletCard(couplet: question.couplet)
+                ReciterLine(artist: question.clip?.artist ?? "").foregroundStyle(Tokens.Colors.muted)
             } else {
                 ListenCard(
-                    playing: audio.isPlaying, progress: audio.progress, replaysLeft: round.replaysLeft,
+                    playing: audio.isPlaying, progress: audio.progress, artist: question.clip?.artist ?? "", replaysLeft: round.replaysLeft,
                     playOrPause: { playOrPause(session) }, replay: { replay(session) }
                 )
             }

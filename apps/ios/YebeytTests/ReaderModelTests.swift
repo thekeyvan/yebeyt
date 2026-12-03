@@ -197,6 +197,13 @@ struct ReaderModelTests {
         #expect(model.index == 2)
     }
 
+    @Test func theRecitationNamesItsReciter() async throws {
+        let engines = FakeEngines()
+        let model = try await loaded(ReaderRoute(path: "/hafez/ghazal/sh3"), engines: engines)
+        #expect(model.player?.voice?.audioArtist == "فریدون فرح‌اندوز")
+        #expect(model.player?.voice?.audioArtistUrl == URL(string: "https://ganjoor.net/artist/ff"))
+    }
+
     @Test func pagingWhilePausedSeeksAndStaysPaused() async throws {
         let engines = FakeEngines()
         let model = try await loaded(ReaderRoute(path: "/hafez/ghazal/sh3"), engines: engines)

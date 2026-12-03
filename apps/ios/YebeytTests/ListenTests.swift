@@ -70,6 +70,7 @@ struct ListenLoaderTests {
         let clip = try #require(await loader().clip(for: hafez(1, index: 1)))
         #expect(clip.audio == URL(string: "https://i.ganjoor.net/a/2132-ff.mp3")!)
         #expect(clip.start == 15.486)
+        #expect(clip.artist == "فریدون فرح‌اندوز", "the reciter is named")
         #expect(abs(clip.end - (21.036 - ListenClipRange.margin)) < 0.0001, "it stops before the next hemistich's mark, not at it")
     }
 
@@ -115,7 +116,7 @@ struct ListenLoaderTests {
             timing: { _ in throw URLError(.notConnectedToInternet) }
         )
         let clip = try #require(await loader.clip(for: couplet), "the timing file is not needed")
-        #expect(clip == ListenClip(audio: URL(string: "https://i.ganjoor.net/a/2132-ff.mp3")!, start: 15.2, end: 19.9, fade: ListenClipRange.measuredFade))
+        #expect(clip == ListenClip(audio: URL(string: "https://i.ganjoor.net/a/2132-ff.mp3")!, start: 15.2, end: 19.9, fade: ListenClipRange.measuredFade, artist: "فریدون فرح‌اندوز"))
     }
 
     @Test func aPrecomputedRangeOfAnotherRecitationFallsBackToTheMarginRule() async throws {

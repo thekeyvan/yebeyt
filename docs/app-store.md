@@ -147,7 +147,7 @@ Made by `design/canvas/shoot_store.py` into `design/store/iphone-6.9/` (see `des
 5. **Regional differences:** none. The app is the same in every country where it is offered.
 6. **Rights to third-party material:**
    - The poems are classical works in the public domain.
-   - The meanings, summaries and recitations come from Ganjoor, which publishes them openly; Ganjoor is credited in the app and on yebeyt.com. We wrote to Ganjoor for written permission (2 Dec); its reply is attached when it comes.
+   - The meanings, summaries and recitations come from Ganjoor, which publishes them openly; Ganjoor is credited in the app and on yebeyt.com. Ganjoor gave written permission on 2 Dec 2026 (a reply from ganjoor@ganjoor.net to our request, attached) to use its poems, meanings and summaries freely, on condition that each recitation names its reciter. Every recitation in the app shows «با صدای <reciter>» (the reader, گوش کن and the fal).
    - The fonts are under open licences, listed in THIRD_PARTY_NOTICES.
 
 ## Done in App Store Connect (2 Dec)

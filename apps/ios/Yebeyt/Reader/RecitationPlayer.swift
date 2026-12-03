@@ -13,6 +13,8 @@ final class RecitationPlayer {
     /// False once Ganjoor is known to have no recitation of the poem: the play buttons are hidden.
     private(set) var isAvailable = true
     private(set) var activeCouplet: Int?
+    /// The recitation that plays (or will): the poem's first. Its reciter is named wherever it is heard («با صدای …»).
+    private(set) var voice: Recitation?
     /// A game clip: where the audio is, in seconds from the start of the recitation.
     private(set) var position = 0.0
 
@@ -53,7 +55,7 @@ final class RecitationPlayer {
         clip: ListenClip, title: String, makeEngine: @escaping MakeRecitationEngine = AVRecitationEngine.make,
         onFailure: @escaping @MainActor () -> Void
     ) {
-        self.init(couplets: [], title: title, artist: "", fetchRecitations: { [] }, makeEngine: makeEngine, onFailure: onFailure)
+        self.init(couplets: [], title: title, artist: clip.artist, fetchRecitations: { [] }, makeEngine: makeEngine, onFailure: onFailure)
         self.clip = clip
     }
 
@@ -78,6 +80,7 @@ final class RecitationPlayer {
     func prefetch() async {
         guard recitations == nil, let list = try? await fetchRecitations() else { return }
         recitations = list
+        voice = list.first
         isAvailable = !list.isEmpty
     }
 
@@ -172,6 +175,7 @@ final class RecitationPlayer {
                 guard current == generation else { return }
                 recitations = list
             }
+            voice = list.first
             guard let recitation = list.first else {
                 isAvailable = false
                 state = .idle
@@ -313,11 +317,18 @@ final class RecitationPlayer {
         }
     }
 
+    /// «<reciter> · <poet>»: the reciter is named in the system's player too.
+    private var nowPlayingArtist: String {
+        let reciter = voice?.audioArtist ?? ""
+        if reciter.isEmpty { return artist }
+        return artist.isEmpty || clip != nil ? reciter : "\(reciter) · \(artist)"
+    }
+
     private func publishNowPlaying() {
         guard let engine else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: title,
-            MPMediaItemPropertyArtist: artist,
+            MPMediaItemPropertyArtist: nowPlayingArtist,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: engine.seconds,
             MPNowPlayingInfoPropertyPlaybackRate: state == .playing ? 1.0 : 0.0,
         ]

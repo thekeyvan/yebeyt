@@ -129,7 +129,7 @@ State now:
 
 For you:
 - **The screen recording for App Review:** on your phone, once 2.0 is on TestFlight: launch, browse, a game, sign in with Apple, a friend request, a message, report and block, delete the account. The lead writes the script when the build is ready.
-- **Permission from Ganjoor (for Apple's point 6):** sent by the owner on 2 Dec. Forward the reply to the lead; it goes with the App Review notes. The letter:
+- **Permission from Ganjoor (for Apple's point 6): received on 2 Dec 2026** (reply from ganjoor@ganjoor.net: the poems, meanings and summaries are free to use, and each recitation must name its reciter; the apps now show «با صدای …» wherever a recitation plays). Attach the reply to the App Review notes. The letter that was sent:
 
   > **Subject:** Permission to use Ganjoor's poems, meanings and recitations in Yebeyt
   >
@@ -144,6 +144,7 @@ For you:
   > Kind regards,
   > Keyvan Mahmoudi
   > hello@yebeyt.com
+- **Optional: have Ganjoor introduce Yebeyt.** Ganjoor offers to introduce apps on https://blog.ganjoor.net/category/apps if we send a short write-up with pictures. It may take more than 15 days, so send it when the app is on the store (or earlier, to have it ready).
 - A second account for the reviewer: the lead builds the «یه بیت» demo friend (owner OK, 24 Nov).
 
 ## 5. App Store Connect: the privacy label (published; the lead finishes it before submitting)

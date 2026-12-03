@@ -89,6 +89,7 @@ struct YebeytApp: App {
         appModel.falPoem = options.falPoem
         appModel.falHoldPreview = options.falHoldPreview
         appModel.dailyMissing = options.dailyMissing
+        appModel.stubsRecitations = options.stubsRecitations
         appModel.jigsawFails = options.jigsawFails
         appModel.leaderboardStart = options.board
         appModel.peopleStart = options.peopleText

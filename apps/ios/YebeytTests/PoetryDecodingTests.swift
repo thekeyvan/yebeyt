@@ -117,6 +117,8 @@ struct RecitationTests {
         #expect(list.count == 3)
         let first = try #require(list.first { $0.id == 2842 })
         #expect(first.audioArtist == "فریدون فرح‌اندوز")
+        #expect(first.audioArtistUrl == URL(string: "https://ganjoor.net/artist/ff"))
+        #expect(list.first { $0.id == 3344 }?.audioArtistUrl == nil)
         #expect(first.mp3Url == URL(string: "https://i.ganjoor.net/a/2132-ff.mp3"))
         #expect(first.xmlUrl == URL(string: "https://i.ganjoor.net/a/x/2132-ff.xml"))
         #expect(first.inSyncWithText)
