@@ -5,6 +5,8 @@ import SwiftUI
 /// sheet, and this is its handle: a drag down on it closes the reader (`ReaderView`).
 struct ReaderHeader: View {
     let model: ReaderModel
+    /// The reciter line's height grows with the text size, so a large size never spills onto the toggle.
+    @ScaledMetric(relativeTo: .body) private var reciterHeight: CGFloat = 14
     let theme: ReaderTheme
     let close: () -> Void
     let playWithPoem: () -> Void
@@ -57,7 +59,7 @@ struct ReaderHeader: View {
             // The reciter is named while the recitation plays or is paused. The line is always there, so the page below never moves.
             ReciterLine(artist: model.player?.state == .idle ? "" : model.player?.voice?.audioArtist ?? "")
                 .foregroundStyle(theme.secondary)
-                .frame(height: 14)
+                .frame(height: reciterHeight)
         }
         .frame(maxWidth: .infinity)
     }

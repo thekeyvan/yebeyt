@@ -9,6 +9,7 @@ struct ReciterLine: View {
             Text("با صدای \(artist)")
                 .font(.ui(12))
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .accessibilityIdentifier("reciter")
         }
     }

@@ -16,4 +16,9 @@ describe("the reciter's credit (Ganjoor asks for it)", () => {
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByTestId("reciter").textContent).toBe("با صدای امیرحسین شهپروصال");
   });
+
+  it("draws nothing when Ganjoor gives no name", () => {
+    const { container } = render(<ReciterLine name="" />);
+    expect(container.textContent).toBe("");
+  });
 });
