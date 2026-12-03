@@ -25,6 +25,7 @@ test.describe("گوش کن", () => {
     expect(clip.fade).toBe(0.08); // measured in the real audio
     await expect(page.getByTestId("listen-card")).toHaveAttribute("data-state", "idle");
     await expect(page.getByTestId("listen-card")).toContainText("متن رو نمی‌بینی، فقط می‌شنوی");
+    await expect(page.getByTestId("listen-card").getByTestId("reciter")).toHaveText("با صدای فریدون فرح‌اندوز");
     expect(await audioNow(page)).toBeUndefined(); // a browser lets sound start after a gesture
 
     await page.getByRole("button", { name: "پخش" }).click();

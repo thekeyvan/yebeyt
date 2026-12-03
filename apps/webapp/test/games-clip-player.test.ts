@@ -28,7 +28,7 @@ class FakeAudio extends EventTarget {
   }
 }
 
-const clip = (extra: Partial<ListenClip> = {}): ListenClip => ({ audio: "https://i.ganjoor.net/a/1.mp3", start: 15.2, end: 19.9, fade: listenClipRange.measuredFade, ...extra });
+const clip = (extra: Partial<ListenClip> = {}): ListenClip => ({ audio: "https://i.ganjoor.net/a/1.mp3", start: 15.2, end: 19.9, fade: listenClipRange.measuredFade, artist: "فریدون فرح‌اندوز", ...extra });
 
 function setup() {
   const audio = new FakeAudio();

@@ -73,6 +73,7 @@ test("the whole ghazal marks the fal's couplet and the recitation starts from it
   await expect(page.getByTestId("reader-subtitle")).toHaveText("حافظ · غزل ۲۵۵ · فال تو");
   await expect(page.getByTestId("reader").getByText("بیتِ فالت", { exact: true })).toBeVisible();
   await expect(page.getByTestId("fal-listen-bar")).toBeVisible();
+  await expect(page.getByTestId("fal-listen-bar").getByTestId("reciter")).toContainText("با صدای");
   // While it plays, the fal's own bar is the only one (the reader's player bar stays away).
   await expect(page.getByTestId("fal-listen-toggle")).toHaveAccessibleName("مکث");
   await expect(page.getByRole("region", { name: "خوانش" })).toHaveCount(0);

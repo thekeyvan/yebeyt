@@ -12,6 +12,7 @@ import { quizSummary } from "../../lib/games/summary";
 import { useLibraryData, useStore } from "../../lib/library/browser";
 import { persianDigits } from "../../lib/persian";
 import { SkipIcon } from "../ui/icons";
+import { ReciterLine } from "../ui/ReciterLine";
 import { AnswerSheet } from "./AnswerSheet";
 import { BigButton, Bulb, GameCloseButton, GamePage, RoundAction, ScoreSticker, TimerCapsule } from "./chrome";
 import { useGame } from "./GameCover";
@@ -176,7 +177,10 @@ function Question({ session, listen }: { session: QuizSession; listen?: Listen }
       return (
         <>
           {answered || !question.clip || !listen ? (
-            <QuizCoupletCard couplet={question.couplet} />
+            <>
+              <QuizCoupletCard couplet={question.couplet} />
+              {question.clip && <ReciterLine name={question.clip.artist} url={question.clip.artistUrl} className="px-1.5 text-center text-xs text-muted" />}
+            </>
           ) : (
             <ListenCard state={listen.view.state} progress={listen.view.progress} clip={question.clip} replaysLeft={round.replaysLeft} playOrPause={listen.playOrPause} replay={listen.replay} />
           )}

@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { isPlaying, type RecitationPlayer } from "../../lib/reader/player";
 import { usePress } from "../../lib/motion";
+import { ReciterLine } from "../ui/ReciterLine";
 import { PlayIcon } from "../ui/icons";
 import { usePlayerView } from "../reader/usePlayerView";
 
@@ -30,6 +31,7 @@ export function FalListenBar({ player, count, onToggle }: { player: RecitationPl
       </motion.button>
       <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
         <span className="text-xs font-bold">{view.state === "idle" ? "بشنو · از بیتِ فالت" : "خوانش · از بیتِ فالت"}</span>
+        {view.voice && <ReciterLine name={view.voice.audioArtist} url={view.voice.audioArtistUrl} className="text-[11px] text-white/70" />}
         <span className="h-1 rounded-sm bg-white/25">
           <span className="block h-1 rounded-sm bg-amber" style={{ width: `${progress * 100}%` }} />
         </span>

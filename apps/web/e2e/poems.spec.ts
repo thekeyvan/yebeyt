@@ -175,7 +175,7 @@ test.describe("the pages", () => {
     let asked = "";
     await page.route("https://api.ganjoor.net/**", (route) => {
       asked = route.request().url();
-      return route.fulfill({ json: [{ id: 1, mp3Url: "https://i.ganjoor.net/a/none.mp3", inSyncWithText: true, audioOrder: 1 }], headers: { "access-control-allow-origin": "*" } });
+      return route.fulfill({ json: [{ id: 1, audioArtist: "فریدون فرح‌اندوز", audioArtistUrl: "https://ganjoor.net/artist/ff", mp3Url: "https://i.ganjoor.net/a/none.mp3", inSyncWithText: true, audioOrder: 1 }], headers: { "access-control-allow-origin": "*" } });
     });
     await page.route("https://i.ganjoor.net/**", (route) => route.abort());
     await page.goto("/hafez/ghazal/sh3");
@@ -183,6 +183,8 @@ test.describe("the pages", () => {
     expect(hosts).toEqual([]);
     await page.locator(".s-player-btn").click();
     await expect.poll(() => asked).toBe("https://api.ganjoor.net/api/ganjoor/poem/2132/recitations");
+    await expect(page.getByTestId("player-voice")).toHaveText("با صدای فریدون فرح‌اندوز");
+    await expect(page.getByTestId("player-voice").locator("a")).toHaveAttribute("href", "https://ganjoor.net/artist/ff");
   });
 
   test("says when there is no recitation and when it failed", async ({ page }) => {

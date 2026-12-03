@@ -5,6 +5,7 @@ import type { ClipState } from "../../lib/games/clipPlayer";
 import type { ListenClip } from "../../lib/games/quizQuestion";
 import { usePress } from "../../lib/motion";
 import { persianDigits } from "../../lib/persian";
+import { ReciterLine } from "../ui/ReciterLine";
 import { PlayIcon } from "../ui/icons";
 
 /** The heights of the bars, as drawn on the board. */
@@ -61,6 +62,7 @@ export function ListenCard({ state, progress, clip, replaysLeft, playOrPause, re
           {`دوباره بشنو (${persianDigits(replaysLeft)})`}
         </button>
       </div>
+      <ReciterLine name={clip.artist} url={clip.artistUrl} className="text-xs text-[#B9B4C6]" />
     </div>
   );
 }

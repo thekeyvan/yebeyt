@@ -13,6 +13,9 @@ export type ListenClip = {
   end: number;
   /** Seconds before `end` the volume starts falling (`listenClipRange.fade`, or `measuredFade` for a measured clip). */
   fade: number;
+  /** Who recites it (Ganjoor's `audioArtist`): shown as «با صدای …». */
+  artist: string;
+  artistUrl?: string;
 };
 
 /** One question of حدس شاعر, مصراع دوم, از کدوم کتاب؟ or گوش کن: a couplet, the options (shuffled) and which is right. */

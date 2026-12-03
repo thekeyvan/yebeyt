@@ -14,6 +14,8 @@ export type ListenLoader = {
   timing: (url: string) => Promise<string>;
 };
 
+const artist = (recitation: Recitation) => ({ artist: recitation.audioArtist, artistUrl: recitation.audioArtistUrl });
+
 /** Poems tried at once; more are tried only when these did not give enough questions. */
 const batch = 6;
 
@@ -33,10 +35,10 @@ export async function clipFor(loader: ListenLoader, couplet: GameCouplet): Promi
   }
   if (!recitation?.xmlUrl) return undefined;
   const measured = couplet.listenRange;
-  if (measured && measured.recitation === recitation.id) return { audio: recitation.mp3Url, start: measured.start, end: measured.end, fade: listenClipRange.measuredFade };
+  if (measured && measured.recitation === recitation.id) return { audio: recitation.mp3Url, start: measured.start, end: measured.end, fade: listenClipRange.measuredFade, ...artist(recitation) };
   try {
     const range = RecitationTiming.parse(await loader.timing(recitation.xmlUrl)).firstHemistich(couplet.index, poem.couplets);
-    return range && { audio: recitation.mp3Url, start: range[0], end: clipEnd(range[0], range[1]), fade: listenClipRange.fade };
+    return range && { audio: recitation.mp3Url, start: range[0], end: clipEnd(range[0], range[1]), fade: listenClipRange.fade, ...artist(recitation) };
   } catch {
     return undefined;
   }

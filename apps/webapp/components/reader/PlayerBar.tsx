@@ -7,6 +7,7 @@ import { bouncy, menuArrival, useVariant, usePress } from "../../lib/motion";
 import { persianClock } from "../../lib/persian";
 import { isPlaying, type PlayerView, type RecitationPlayer } from "../../lib/reader/player";
 import { Sheet } from "../ui/Sheet";
+import { ReciterLine } from "../ui/ReciterLine";
 import { PlayIcon, VoiceIcon } from "../ui/icons";
 
 /**
@@ -44,7 +45,7 @@ export function PlayerBar({ player, view, couplet }: { player: RecitationPlayer;
             <PlayIcon size={18} />
           )}
         </motion.button>
-        <p className="min-w-0 flex-1 truncate text-[13px] font-bold">{view.voice ? `با صدای ${view.voice.audioArtist}` : " "}</p>
+        <p className="min-w-0 flex-1 truncate text-[13px] font-bold">{view.voice ? <ReciterLine name={view.voice.audioArtist} url={view.voice.audioArtistUrl} /> : " "}</p>
         {view.recitations.length > 1 && (
           <button type="button" onClick={() => setVoices(true)} className="flex shrink-0 items-center gap-1.5 rounded-pill bg-paper px-3 py-[7px] text-[13px] font-bold">
             <VoiceIcon size={16} lineWidth={2.2} />

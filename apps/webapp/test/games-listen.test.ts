@@ -55,6 +55,7 @@ describe("ListenLoader", () => {
     const clip = await clipFor(loaderOf(), hafez(1, 1));
     expect(clip?.audio).toBe("https://i.ganjoor.net/a/2132-ff.mp3");
     expect(clip?.start).toBe(15.486);
+    expect([clip?.artist, clip?.artistUrl]).toEqual(["فریدون فرح‌اندوز", "https://ganjoor.net/artist/ff"]); // who recites it is shown
     near(clip?.end, 21.036 - listenClipRange.margin); // it stops before the next hemistich's mark, not at it
   });
 
@@ -89,7 +90,7 @@ describe("ListenLoader", () => {
   it("plays a measured range of the same recitation as it is, without asking for the timing", async () => {
     const couplet = { ...hafez(1, 1), listenRange: { recitation: 2842, start: 15.2, end: 19.9 } };
     const loader: ListenLoader = { ...loaderOf(), timing: () => Promise.reject(new TypeError("offline")) };
-    expect(await clipFor(loader, couplet)).toEqual({ audio: "https://i.ganjoor.net/a/2132-ff.mp3", start: 15.2, end: 19.9, fade: listenClipRange.measuredFade });
+    expect(await clipFor(loader, couplet)).toEqual({ audio: "https://i.ganjoor.net/a/2132-ff.mp3", start: 15.2, end: 19.9, fade: listenClipRange.measuredFade, artist: "فریدون فرح‌اندوز", artistUrl: "https://ganjoor.net/artist/ff" });
   });
 
   it("falls back to the margin rule for a measured range of another recitation", async () => {

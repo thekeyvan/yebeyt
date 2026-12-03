@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { persianNumber } from "../../lib/persian";
 
 /** One recitation of Ganjoor's API; only what we use. */
-type Recitation = { mp3Url: string; inSyncWithText: boolean; audioOrder: number };
+type Recitation = { mp3Url: string; inSyncWithText: boolean; audioOrder: number; audioArtist?: string; audioArtistUrl?: string };
 type State = "idle" | "loading" | "playing" | "paused" | "none" | "failed";
 
 const RECITATIONS = "https://api.ganjoor.net/api/ganjoor/poem";
@@ -32,6 +32,7 @@ export function Player({ poemId, label }: { poemId: number; label: string }) {
   const [state, setState] = useState<State>("idle");
   const [time, setTime] = useState({ position: 0, duration: 0 });
   const loaded = useRef(false);
+  const [voice, setVoice] = useState<Pick<Recitation, "audioArtist" | "audioArtistUrl">>();
 
   async function start() {
     const element = audio.current!;
@@ -41,6 +42,7 @@ export function Player({ poemId, label }: { poemId: number; label: string }) {
       if (!response.ok) throw new Error(String(response.status));
       const pick = pickRecitation((await response.json()) as Recitation[]);
       if (!pick) return setState("none");
+      setVoice({ audioArtist: pick.audioArtist, audioArtistUrl: pick.audioArtistUrl });
       element.src = pick.mp3Url;
       loaded.current = true;
       await element.play();
@@ -74,6 +76,18 @@ export function Player({ poemId, label }: { poemId: number; label: string }) {
       </button>
       <div className="s-player-body">
         <span className="s-player-title">{label}</span>
+        {voice?.audioArtist && (
+          <span className="s-player-voice" data-testid="player-voice">
+            با صدای{" "}
+            {voice.audioArtistUrl?.startsWith("https://") ? (
+              <a href={voice.audioArtistUrl} target="_blank" rel="noopener">
+                {voice.audioArtist}
+              </a>
+            ) : (
+              voice.audioArtist
+            )}
+          </span>
+        )}
         <progress value={time.position} max={time.duration || 1} aria-label="جای خوانش" />
       </div>
       <span className="s-player-time" role="status">

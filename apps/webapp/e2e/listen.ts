@@ -26,7 +26,7 @@ export async function stubListen(page: Page, recitations: Recitations) {
     const list =
       recitations === "none"
         ? []
-        : [{ id: recitations === "measured" ? (measuredFor.get(poemId) ?? 1) : 1, poemId, audioArtist: "فریدون فرح‌اندوز", mp3Url: `https://i.ganjoor.net/a/${poemId}.wav`, xmlUrl: `https://i.ganjoor.net/a/x/${poemId}.xml`, audioOrder: 1, inSyncWithText: true }];
+        : [{ id: recitations === "measured" ? (measuredFor.get(poemId) ?? 1) : 1, poemId, audioArtist: "فریدون فرح‌اندوز", audioArtistUrl: "https://ganjoor.net/artist/ff", mp3Url: `https://i.ganjoor.net/a/${poemId}.wav`, xmlUrl: `https://i.ganjoor.net/a/x/${poemId}.xml`, audioOrder: 1, inSyncWithText: true }];
     return route.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify(list) });
   });
   await page.route("https://i.ganjoor.net/a/x/*.xml", (route) => route.fulfill({ contentType: "text/xml", headers: cors, body: timing }));

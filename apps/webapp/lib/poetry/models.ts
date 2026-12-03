@@ -72,6 +72,8 @@ export type BundledBook = { book: Book; poems: Poem[] };
 export type Recitation = {
   id: number;
   audioArtist: string;
+  /** The reciter's page on Ganjoor, when the API gives one. */
+  audioArtistUrl?: string;
   mp3Url: string;
   /** The timing file that syncs the audio to the text; undefined when there is none. */
   xmlUrl?: string;
