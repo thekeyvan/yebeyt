@@ -21,7 +21,7 @@ const WINDOW_MS = 15 * 60_000;
  * The one sign-in that is not Apple or Google, for the App Review and Google Play testers: two fixed accounts, `demo.apple` and `demo.google`
  * (src/reviewAccount.ts), both with the password of `REVIEW_PASSWORD`; there is no registration. The route exists only while that is set (404 otherwise).
  * The password is compared through hashes in constant time and every failure is the same 401. Wrong tries are counted by `X-Real-IP` (as in routes/stats.ts,
- * in memory only) and in all; what other addresses did never closes it to this one. Nothing sent is logged.
+ * in memory only); what other addresses did never closes it to this one. Nothing sent is logged.
  */
 export function reviewAuthRoutes(deps: Deps) {
   const app = newRouter();

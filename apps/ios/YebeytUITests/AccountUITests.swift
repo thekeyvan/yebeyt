@@ -125,4 +125,28 @@ final class AccountUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: app.otherElements["demoSheet"]))
         XCTAssertFalse(app.staticTexts["gateTitle"].exists)  // the gate is done: the account exists
     }
+
+    /// The reviewer's path: the guest's پیام‌ها tab. The keyboard must not close the sheet, and the inbox follows without a relaunch.
+    @MainActor func testTheDemoSheetOfTheGuestInboxStaysOpenWhileTypingAndLeadsToTheInbox() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-beytFresh", "1", "-beytPlayStub", "1", "-beytTab", "messages"]
+        app.launch()
+        let demo = app.buttons["signInDemo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        demo.tap()
+        let username = app.textFields["demoUsername"]
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        username.tap()
+        username.typeText("demo.apple")
+        let password = app.secureTextFields["demoPassword"]
+        XCTAssertTrue(password.exists, "the sheet is still open with the keyboard up")
+        password.tap()
+        password.typeText("debug-demo-password")
+        app.buttons["demoSubmit"].tap()
+        XCTAssertTrue(waitForDisappearance(of: username))
+        XCTAssertTrue(waitForDisappearance(of: demo))  // the guest page gave way to the signed-in inbox
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }

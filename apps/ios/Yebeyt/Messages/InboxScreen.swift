@@ -212,10 +212,11 @@ private struct InboxGuest: View {
                 .font(.title(30)).foregroundStyle(Tokens.Colors.ink)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 4)
-            // On a small screen (an iPhone SE, or an iPad in compatibility size) the picture, the words and the buttons together are taller than the page: then they scroll.
-            ViewThatFits(in: .vertical) {
-                guestContent
-                ScrollView(showsIndicators: false) { guestContent }.scrollBounceBehavior(.basedOnSize)
+            // Fills the page, and scrolls where the picture, the words and the buttons are taller than it (an iPhone SE). One view for both, so the
+            // keyboard of the demo sign-in sheet never replaces the buttons that hold the sheet.
+            GeometryReader { page in
+                ScrollView(showsIndicators: false) { guestContent.frame(maxWidth: .infinity, minHeight: page.size.height) }
+                    .scrollBounceBehavior(.basedOnSize)
             }
             .frame(maxHeight: .infinity)
             .padding(.horizontal, -10)
@@ -223,6 +224,7 @@ private struct InboxGuest: View {
         .padding(.horizontal, 18)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea(.keyboard)
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("inboxGuest")
