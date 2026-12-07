@@ -14,6 +14,9 @@ const optionalList = z
   .optional()
   .transform((s) => (s ?? "").split(",").map((v) => v.trim()).filter(Boolean));
 
+/** A variable that may be left out; an empty value is the same as none. */
+const emptyIsUnset = <T extends z.ZodType>(type: T) => z.preprocess((v) => (v === "" ? undefined : v), type.optional());
+
 const schema = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL"),
   JWT_SECRET: z.string().min(32, "must be at least 32 characters"),
@@ -32,6 +35,7 @@ const schema = z.object({
   APNS_TEAM_ID: z.string().optional(),
   UMAMI_URL: z.string().optional(),
   UMAMI_IOS_WEBSITE_ID: z.string().optional(),
+  REVIEW_PASSWORD: emptyIsUnset(z.string().min(16, "must be at least 16 characters").max(128)),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
 });
 
@@ -51,6 +55,8 @@ export type Config = {
   /** Where our Umami listens (Railway's private network) and the ids of the apps' websites in it (see routes/stats.ts); empty when not set, and then nothing is counted. */
   umamiUrl: string;
   umamiIosWebsiteId: string;
+  /** The password of the two testers of App Review (`demo.apple`, `demo.google`, src/reviewAccount.ts); null without `REVIEW_PASSWORD`, and then they cannot sign in. */
+  reviewPassword: string | null;
   port: number;
 };
 
@@ -81,6 +87,7 @@ export async function loadConfig(env: Record<string, string | undefined>): Promi
     apns: apns.key && apns.keyId && apns.teamId ? apns : null,
     umamiUrl: (e.UMAMI_URL ?? "").trim().replace(/\/$/, ""),
     umamiIosWebsiteId: (e.UMAMI_IOS_WEBSITE_ID ?? "").trim(),
+    reviewPassword: e.REVIEW_PASSWORD ?? null,
     port: e.PORT,
   };
 }

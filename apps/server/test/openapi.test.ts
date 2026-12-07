@@ -27,6 +27,7 @@ describe("OpenAPI document", () => {
       "/v1/auth/google",
       "/v1/auth/logout",
       "/v1/auth/refresh",
+      "/v1/auth/review",
       "/v1/blocks/{username}",
       "/v1/challenges",
       "/v1/challenges/{code}",

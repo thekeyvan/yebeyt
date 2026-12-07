@@ -3,6 +3,9 @@ import { randomInt } from "node:crypto";
 import type { Db } from "./db/index.js";
 import { users } from "./db/schema.js";
 
+/** Usernames that start so belong to the App Review account and its three companions (src/reviewAccount.ts): no real person may take one, and search and suggestions leave them out. */
+export const DEMO_PREFIX = "demo.";
+
 export type UsernameReason = "too_short" | "too_long" | "bad_chars" | "reserved" | "taken";
 
 export const USERNAME_CHANGE_DAYS = 30;
@@ -22,7 +25,7 @@ export function usernameProblem(u: string): Exclude<UsernameReason, "taken"> | n
   if (u.length < 3) return "too_short";
   if (u.length > 20) return "too_long";
   if (!/^[a-z]/.test(u) || u.includes("..") || u.endsWith(".")) return "bad_chars";
-  if (RESERVED.has(u)) return "reserved";
+  if (RESERVED.has(u) || u.startsWith(DEMO_PREFIX)) return "reserved";
   return null;
 }
 

@@ -146,9 +146,9 @@ struct ProfileScreen: View {
                 .accessibilityIdentifier("profileName")
             Text("امتیاز، رشته و دیوانت فعلاً فقط روی همین گوشیه.\nبا یه حساب، روی هر گوشی‌ای باهات میاد.")
                 .font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4).multilineTextAlignment(.center)
-            SignInButtons(busy: account.isSigningIn, error: signInError) { provider in
+            SignInButtons(busy: account.isSigningIn, error: signInError) { method in
                 signInError = nil
-                Task { signInError = await account.signInFromGate(with: provider) }
+                Task { signInError = await account.signInFromGate(method) }
             }
             .padding(.top, 6)
         }

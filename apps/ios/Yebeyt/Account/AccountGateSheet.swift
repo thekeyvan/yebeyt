@@ -6,7 +6,7 @@ struct AccountGateSheet: View {
     let feature: AccountFeature
     let busy: Bool
     let error: String?
-    let signIn: (AuthProvider) -> Void
+    let signIn: (SignInMethod) -> Void
     let later: () -> Void
 
     var body: some View {
@@ -68,9 +68,9 @@ struct AccountPromptSheet: View {
             case .gate(let feature):
                 AccountGateSheet(
                     feature: feature, busy: account.isSigningIn, error: error,
-                    signIn: { provider in
+                    signIn: { method in
                         error = nil
-                        Task { error = await account.signInFromGate(with: provider) }
+                        Task { error = await account.signInFromGate(method) }
                     },
                     later: { account.dismissPrompt() }
                 )

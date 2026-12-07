@@ -43,6 +43,15 @@ describe("loadConfig", () => {
     expect(c.apns).toEqual({ key: pem.trim(), keyId: "K", teamId: "T" });
   });
 
+  it("reads the testers' password, an empty one counting as none", async () => {
+    expect((await loadConfig(valid)).reviewPassword).toBeNull();
+    expect((await loadConfig({ ...valid, REVIEW_PASSWORD: "" })).reviewPassword).toBeNull();
+    expect((await loadConfig({ ...valid, REVIEW_PASSWORD: "p".repeat(16) })).reviewPassword).toBe("p".repeat(16));
+    const error = await loadConfig({ ...valid, REVIEW_PASSWORD: "short-secret" }).catch((e: unknown) => e);
+    expect((error as ConfigError).message).toContain("REVIEW_PASSWORD");
+    expect((error as ConfigError).message).not.toContain("short-secret");
+  });
+
   it("defaults the port to 8080", async () => {
     const { PORT: _, ...rest } = valid;
     expect((await loadConfig(rest)).port).toBe(8080);

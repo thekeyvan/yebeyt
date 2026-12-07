@@ -13,7 +13,7 @@ import { newRouter } from "../router.js";
 import { isBlocked, notBlockedWith } from "../social.js";
 import { weekPointsOf } from "../scores.js";
 import { coupletKeySchema, usernameSchema, visibilitySchema } from "../schemas.js";
-import { normalizeUsername } from "../usernames.js";
+import { DEMO_PREFIX, normalizeUsername } from "../usernames.js";
 import { weekOf } from "../week.js";
 import { allows, AUDIENCE_DEFAULTS, mayFollow } from "../visibility.js";
 
@@ -68,7 +68,7 @@ export function peopleRoutes(deps: Deps) {
       path: "/v1/users/search",
       tags: ["friends"],
       summary: "Find people by the start of their username",
-      description: `Case-insensitive prefix match on the username, at least ${SEARCH_MIN} characters, up to ${SEARCH_MAX_RESULTS} results in alphabetical order, never including me or anyone who blocked me or whom I blocked. 60 searches a minute per user.`,
+      description: `Case-insensitive prefix match on the username, at least ${SEARCH_MIN} characters, up to ${SEARCH_MAX_RESULTS} results in alphabetical order, never including me or anyone who blocked me or whom I blocked, and never the App Review account's people (usernames starting with demo.) unless they are my friends. 60 searches a minute per user.`,
       security,
       request: { query: z.object({ q: z.string().max(100) }) },
       responses: {
@@ -92,7 +92,14 @@ export function peopleRoutes(deps: Deps) {
           friendship: friendshipSql(userId, users.id),
         })
         .from(users)
-        .where(and(sql`${users.username} like ${`${likeEscape(q)}%`}`, ne(users.id, userId), notBlockedWith(userId, users.id)))
+        .where(
+          and(
+            sql`${users.username} like ${`${likeEscape(q)}%`}`,
+            sql`(${users.username} not like ${`${DEMO_PREFIX}%`} or ${friendshipSql(userId, users.id)} = 'friends')`, // the review account's people only show to its owner, who is their friend
+            ne(users.id, userId),
+            notBlockedWith(userId, users.id),
+          ),
+        )
         .orderBy(asc(users.username))
         .limit(SEARCH_MAX_RESULTS);
       return c.json(

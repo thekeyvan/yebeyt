@@ -1460,7 +1460,7 @@ export interface paths {
         };
         /**
          * Find people by the start of their username
-         * @description Case-insensitive prefix match on the username, at least 2 characters, up to 20 results in alphabetical order, never including me or anyone who blocked me or whom I blocked. 60 searches a minute per user.
+         * @description Case-insensitive prefix match on the username, at least 2 characters, up to 20 results in alphabetical order, never including me or anyone who blocked me or whom I blocked, and never the App Review account's people (usernames starting with demo.) unless they are my friends. 60 searches a minute per user.
          */
         get: {
             parameters: {

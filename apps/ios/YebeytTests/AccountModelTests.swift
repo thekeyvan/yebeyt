@@ -49,6 +49,10 @@ struct AccountModelTests {
         if signedIn { keychain.write("r0") }
         let stub = StubServer { request in
             switch request.path {
+            case "/v1/auth/review":
+                request.json["password"] as? String == "right-password-for-testers"
+                    ? .json(200, StubJSON.session(access: "a-demo", refresh: "r-demo", username: "demo.apple"))
+                    : .json(401, #"{"error":"invalid_token"}"#)
             case "/v1/auth/google", "/v1/auth/apple": .json(200, StubJSON.session(access: "a1", refresh: "r1", username: username))
             case "/v1/me/username": .json(200, StubJSON.user(username: request.json["username"] as? String))
             case "/v1/me/profile": .json(200, StubJSON.user(username: "niloofar", displayName: request.json["displayName"] as? String))
@@ -96,6 +100,43 @@ struct AccountModelTests {
         #expect(model.selectedTab == .home)
         #expect(model.homePath == [.person("sara")])
         #expect(f.account.prompt == nil)
+    }
+
+    // MARK: The tester sign-in (App Review and Google Play)
+
+    @Test func theDemoSignInPostsTheNameAndPasswordAndTakesTheSamePathAsAProvider() async {
+        let f = fixture(credentials: .canceled)  // no provider sheet is ever asked
+        defer { f.keychain.delete() }
+        var ran = 0
+        f.account.require(.messages) { ran += 1 }
+        #expect(f.account.prompt == .gate(.messages))
+        let error = await f.account.signInFromGate(.demo(username: " demo.apple ", password: "right-password-for-testers"))
+        #expect(error == nil)
+        #expect(f.stub.requests(to: "/v1/auth/review").first?.json["username"] as? String == "demo.apple")
+        #expect(f.account.isSignedIn)
+        #expect(f.session.user?.username == "demo.apple")
+        #expect(f.account.prompt == nil)
+        #expect(ran == 1)  // the waiting action goes ahead, as after Apple or Google
+        #expect(f.keychain.read() == "r-demo")
+    }
+
+    @Test func aWrongDemoPasswordSaysSoAndSignsNobodyIn() async {
+        let f = fixture(credentials: .canceled)
+        defer { f.keychain.delete() }
+        f.account.require(.messages) {}
+        let error = await f.account.signInFromGate(.demo(username: "demo.apple", password: "nope"))
+        #expect(error != nil)
+        #expect(!f.account.isSignedIn)
+        #expect(f.account.prompt == .gate(.messages))  // still asking
+    }
+
+    @Test func aGuestsPointsStayOutOfItsWayAndGoToTheDemoAccount() async {
+        let stats = GameStats(defaults: GameFixtures.defaults())
+        stats.award(40)
+        let f = fixture(credentials: .canceled, stats: stats)
+        defer { f.keychain.delete() }
+        #expect(await f.account.signIn(.demo(username: "demo.google", password: "right-password-for-testers")) == .signedIn(needsUsername: false))
+        #expect(f.stub.requests(to: "/v1/me/progress").count == 1)
     }
 
     @Test func aSignedInPersonGoesStraightThrough() async {

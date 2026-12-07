@@ -89,7 +89,7 @@ export function feedRoutes(deps: Deps) {
   /** `need` items of public people I neither follow nor am friends with: the couplets with the most reactions in the last 48 hours first, one item a person. */
   async function suggestedItems(me: string, need: number, now: Date): Promise<ActivityRow[]> {
     const strangers = (u: SQLWrapper) =>
-      sql`(${u} <> ${me} and exists (select 1 from users named where named.id = ${u} and named.username is not null) and ${u} not in ${friendIds(me)} and ${u} not in (select followee_id from follows where follower_id = ${me}) and ${notBlockedWith(me, u)})`;
+      sql`(${u} <> ${me} and exists (select 1 from users named where named.id = ${u} and named.username is not null and named.username not like 'demo.%') and ${u} not in ${friendIds(me)} and ${u} not in (select followee_id from follows where follower_id = ${me}) and ${notBlockedWith(me, u)})`;
     const query = { viewer: me, authors: strangers, cursor: null, since: new Date(now.getTime() - FRESH_DAYS * DAY_MS) };
     const candidates = await unionAll(reactionRows(db, query), dailyRows(db, query)).orderBy(sql`happened_at desc, tie desc`).limit(CANDIDATES);
     const keys = [...new Set(candidates.flatMap((r) => (r.key ? [r.key] : [])))];

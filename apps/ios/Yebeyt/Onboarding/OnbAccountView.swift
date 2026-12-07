@@ -22,9 +22,9 @@ struct OnbAccountView: View {
             }
         } footer: {
             VStack(spacing: 4) {
-                SignInButtons(busy: account.isSigningIn, error: error) { provider in
+                SignInButtons(busy: account.isSigningIn, error: error) { method in
                     error = nil
-                    Task { await signIn(provider) }
+                    Task { await signIn(method) }
                 }
                 if !pinsOnlyTheButtons { later }
             }
@@ -45,8 +45,8 @@ struct OnbAccountView: View {
         }
     }
 
-    private func signIn(_ provider: AuthProvider) async {
-        switch await account.signIn(with: provider) {
+    private func signIn(_ method: SignInMethod) async {
+        switch await account.signIn(method) {
         case .signedIn(let needsUsername): onboarding.signedIn(needsUsername: needsUsername)
         case .canceled: break
         case .failed(let message): error = message

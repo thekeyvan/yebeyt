@@ -20,6 +20,12 @@ enum AccountFeature: String, Sendable {
     }
 }
 
+/// How a person signs in: with Apple or Google, or with the user name and password of a tester account (App Review and Google Play).
+enum SignInMethod: Equatable, Sendable {
+    case provider(AuthProvider)
+    case demo(username: String, password: String)
+}
+
 /// Signing in and what follows it, for the gate and for onboarding: the provider's sheet, the server, the
 /// carry-over of guest progress, the display name and username.
 @MainActor @Observable
@@ -119,23 +125,37 @@ final class AccountModel {
 
     /// The provider's sheet, then the server. Guest progress goes to the account right after.
     func signIn(with provider: AuthProvider) async -> Outcome {
+        await signIn(.provider(provider))
+    }
+
+    /// Signs in by `method`, then the same steps for all of them: the session, the carry-over of guest progress and the taste.
+    func signIn(_ method: SignInMethod) async -> Outcome {
         guard !isSigningIn else { return .canceled }
         isSigningIn = true
         defer { isSigningIn = false }
         do {
-            let result = try await credentials.signIn(with: provider)
             let api = session.api
             let signedIn: APISession
-            switch result.credential {
-            case .apple(let identityToken, let code, let nonce):
-                signedIn = try await api.signInWithApple(identityToken: identityToken, authorizationCode: code, nonce: nonce)
-            case .google(let idToken):
-                signedIn = try await api.signInWithGoogle(idToken: idToken)
+            var provider: AuthProvider?
+            var name: String?
+            switch method {
+            case .provider(let chosen):
+                let result = try await credentials.signIn(with: chosen)
+                provider = chosen
+                name = result.name
+                switch result.credential {
+                case .apple(let identityToken, let code, let nonce):
+                    signedIn = try await api.signInWithApple(identityToken: identityToken, authorizationCode: code, nonce: nonce)
+                case .google(let idToken):
+                    signedIn = try await api.signInWithGoogle(idToken: idToken)
+                }
+            case .demo(let username, let password):
+                signedIn = try await api.signInDemo(username: username.trimmingCharacters(in: .whitespacesAndNewlines), password: password)
             }
             session.apply(signedIn)
             StatsCenter.shared.event(.signIn)
             self.provider = provider
-            providerName = result.name
+            providerName = name
             if stats.claim(for: signedIn.user.id) { await carryOverProgress() }  // another account's points are not carried over
             await sendTaste()
             return .signedIn(needsUsername: signedIn.user.username == nil)
@@ -198,7 +218,11 @@ final class AccountModel {
     /// The gate's buttons: signs in and then either goes on to the username or lets the action go.
     /// Returns the line to show when it failed.
     func signInFromGate(with provider: AuthProvider) async -> String? {
-        switch await signIn(with: provider) {
+        await signInFromGate(.provider(provider))
+    }
+
+    func signInFromGate(_ method: SignInMethod) async -> String? {
+        switch await signIn(method) {
         case .signedIn(let needsUsername):
             if needsUsername { prompt = .username } else { finishPrompt() }
             return nil

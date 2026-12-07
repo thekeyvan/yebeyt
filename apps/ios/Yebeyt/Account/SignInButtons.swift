@@ -29,28 +29,57 @@ struct GoogleMark: View {
     }
 }
 
-/// «ادامه با اپل» and «ادامه با گوگل», with the line that says why a sign-in failed.
+/// «ادامه با اپل» and «ادامه با گوگل», with the line that says why a sign-in failed, and under them the small, plain
+/// «ورود با حساب نمایشی» (Demo sign-in (App Review)): the user name and password of a tester account, for App Review and
+/// Google Play, who cannot use an Apple or Google account of their own. It is in plain sight, never a hidden gesture.
 struct SignInButtons: View {
     let busy: Bool
     let error: String?
-    let signIn: (AuthProvider) -> Void
+    let signIn: (SignInMethod) -> Void
+    @Environment(AccountModel.self) private var account
+    @State private var showsDemo = SignInButtons.opensDemoSheetAtLaunch
+
+    #if DEBUG
+    /// `-beytDemoSheet 1`: the demo sign-in sheet is open as soon as the buttons show (for screenshots).
+    private static var opensDemoSheetAtLaunch: Bool { UserDefaults.standard.integer(forKey: "beytDemoSheet") == 1 }
+    #else
+    private static var opensDemoSheetAtLaunch: Bool { false }
+    #endif
 
     var body: some View {
         VStack(spacing: 10) {
             button("ادامه با اپل", provider: .apple, fill: .black, text: Tokens.Colors.white, id: "signInApple") { AppleMark() }
             button("ادامه با گوگل", provider: .google, fill: Tokens.Colors.white, text: Tokens.Colors.ink, id: "signInGoogle") { GoogleMark() }
                 .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: 0xDADCE0), lineWidth: 1.5) }
-            if let error {
+            if let error, !showsDemo {
                 Text(error).font(.ui(12, weight: .medium)).foregroundStyle(Tokens.Colors.fire).multilineTextAlignment(.center)
                     .accessibilityIdentifier("signInError")
             }
+            Button { showsDemo = true } label: {
+                VStack(spacing: 0) {
+                    Text("ورود با حساب نمایشی").font(.ui(13, weight: .bold))
+                    Text("Demo sign-in (App Review)").font(.ui(11)).environment(\.layoutDirection, .leftToRight)
+                }
+                .foregroundStyle(Tokens.Colors.muted)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("ورود با حساب نمایشی، Demo sign-in (App Review)")
+            .accessibilityIdentifier("signInDemo")
         }
         .disabled(busy)
         .opacity(busy ? 0.6 : 1)
+        .sheet(isPresented: $showsDemo) {
+            DemoSignInSheet(busy: busy, error: error) { username, password in signIn(.demo(username: username, password: password)) }
+                .stickerSheet()
+                .environment(\.layoutDirection, .rightToLeft)
+        }
+        .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { showsDemo = false } }
     }
 
     private func button(_ title: String, provider: AuthProvider, fill: Color, text: Color, id: String, @ViewBuilder mark: () -> some View) -> some View {
-        Button { signIn(provider) } label: {
+        Button { signIn(.provider(provider)) } label: {
             HStack(spacing: 10) {
                 mark()
                 Text(title).font(.ui(16, weight: .bold))
@@ -61,5 +90,87 @@ struct SignInButtons: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
+    }
+}
+
+/// The sheet of «ورود با حساب نمایشی»: user name and password. The fields are left to right and never corrected or capitalised, and what
+/// is typed stays out of feedback screenshots. The sign-in itself, and what follows it, is the host's (`signIn`), as for Apple and Google.
+struct DemoSignInSheet: View {
+    let busy: Bool
+    let error: String?
+    let submit: (String, String) -> Void
+    @State private var username = ""
+    @State private var password = ""
+    @State private var tried = false
+    @FocusState private var focus: Field?
+    private enum Field { case username, password }
+
+    private var canSubmit: Bool { !username.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty && !busy }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("ورود با حساب نمایشی").font(.title(24)).foregroundStyle(Tokens.Colors.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text("برای بازبین‌های اپ‌استور و گوگل‌پلی. اگه حساب نمایشی نداری، با اپل یا گوگل وارد شو.\nFor App Review and Google Play testers.")
+                    .font(.ui(13)).foregroundStyle(Tokens.Colors.muted).lineSpacing(4)
+                field {
+                    TextField("Username", text: $username)
+                        .textContentType(.username).keyboardType(.asciiCapable)
+                        .submitLabel(.next).focused($focus, equals: .username)
+                        .onSubmit { focus = .password }
+                        .accessibilityIdentifier("demoUsername")
+                }
+                field {
+                    SecureField("Password", text: $password)
+                        .textContentType(.password)
+                        .submitLabel(.go).focused($focus, equals: .password)
+                        .onSubmit(go)
+                        .accessibilityIdentifier("demoPassword")
+                }
+                if tried, !busy, let error {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(error)
+                        Text("Sign-in failed. Check the username and password.").environment(\.layoutDirection, .leftToRight)
+                    }
+                    .font(.ui(12, weight: .medium)).foregroundStyle(Tokens.Colors.fire)
+                    .accessibilityIdentifier("demoError")
+                }
+                Button(action: go) {
+                    Group {
+                        if busy { ProgressView().tint(Tokens.Colors.white) } else { Text("ورود · Sign in").font(.ui(16, weight: .bold)) }
+                    }
+                    .foregroundStyle(Tokens.Colors.white)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.Colors.ink))
+                    .opacity(canSubmit || busy ? 1 : 0.4)
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSubmit)
+                .accessibilityIdentifier("demoSubmit")
+            }
+            .padding(EdgeInsets(top: 22, leading: 22, bottom: 22, trailing: 22))
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .presentationDetents([.large])
+        .accessibilityIdentifier("demoSheet")
+    }
+
+    private func go() {
+        guard canSubmit else { return }
+        tried = true
+        focus = nil
+        submit(username, password)
+    }
+
+    private func field(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .textInputAutocapitalization(.never).autocorrectionDisabled()
+            .environment(\.layoutDirection, .leftToRight)
+            .font(.ui(16)).foregroundStyle(Tokens.Colors.ink)
+            .padding(.horizontal, 14).frame(minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Tokens.Colors.white))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xDADCE0), lineWidth: 1.5) }
+            .feedbackPrivate()
     }
 }

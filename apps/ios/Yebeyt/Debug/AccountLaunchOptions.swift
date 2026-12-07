@@ -151,6 +151,7 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
         case ("PUT", "/v1/me/news"): (200, Self.setNews(Self.bodyOf(request)))
         case ("GET", "/v1/me/identities"): (200, Self.identitiesJSON)
         case ("POST", "/v1/me/identities"): Self.link(Self.bodyOf(request))
+        case ("POST", "/v1/auth/review"): Self.demoSignIn(Self.bodyOf(request))
         case ("DELETE", _) where path.hasPrefix("/v1/me/identities/"): Self.unlink(String(path.dropFirst("/v1/me/identities/".count)))
         case ("DELETE", "/v1/me"): (204, "")
         case (_, "/v1/poets/pictures"): (200, "[]")
@@ -191,6 +192,16 @@ final class DebugBackend: URLProtocol, @unchecked Sendable {
 
     private static var userJSON: String {
         userJSON(id: "00000000-0000-0000-0000-000000000001", username: "niloofar")
+    }
+
+    /// `POST /v1/auth/review`: `demo.apple` or `demo.google` with the password `debug-demo-password` sign in, anything else is 401.
+    private static func demoSignIn(_ data: Data) -> (Int, String) {
+        let body = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        let name = (body["username"] as? String)?.lowercased() ?? ""
+        guard ["demo.apple", "demo.google"].contains(name), body["password"] as? String == "debug-demo-password" else {
+            return (401, #"{"error":"invalid_token"}"#)
+        }
+        return (200, #"{"accessToken":"debug-demo-access","refreshToken":"debug-demo-refresh","user":\#(userJSON(id: "00000000-0000-0000-0000-0000000000d1", username: name))}"#)
     }
 
     private static func userJSON(id: String, username: String) -> String {

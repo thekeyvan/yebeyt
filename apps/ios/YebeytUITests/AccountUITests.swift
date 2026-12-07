@@ -93,4 +93,36 @@ final class AccountUITests: XCTestCase {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
     }
+
+    // MARK: Demo sign-in (App Review)
+
+    /// The fake server (`-beytPlayStub 1`) accepts `demo.apple` with `debug-demo-password` and refuses anything else.
+    @MainActor func testTheDemoButtonIsInPlainSightUnderAppleAndGoogleAndTheSheetSignsInTheTester() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-beytFresh", "1", "-beytPlayStub", "1", "-beytGate", "messages"]
+        app.launch()
+        let demo = app.buttons["signInDemo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["signInApple"].exists && app.buttons["signInGoogle"].exists)
+        XCTAssertGreaterThanOrEqual(demo.frame.height, 44)
+        XCTAssertGreaterThan(demo.frame.minY, app.buttons["signInGoogle"].frame.maxY - 1, "under the two provider buttons")
+        demo.tap()
+
+        let username = app.textFields["demoUsername"]
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["demoSubmit"].isEnabled)  // nothing typed yet
+        username.tap()
+        username.typeText("demo.apple")
+        let password = app.secureTextFields["demoPassword"]
+        password.tap()
+        password.typeText("wrong-password")
+        app.buttons["demoSubmit"].tap()
+        XCTAssertTrue(app.staticTexts["demoError"].waitForExistence(timeout: 5))
+
+        password.tap()
+        password.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "wrong-password".count) + "debug-demo-password")
+        app.buttons["demoSubmit"].tap()
+        XCTAssertTrue(waitForDisappearance(of: app.otherElements["demoSheet"]))
+        XCTAssertFalse(app.staticTexts["gateTitle"].exists)  // the gate is done: the account exists
+    }
 }

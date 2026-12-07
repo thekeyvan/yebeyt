@@ -212,18 +212,10 @@ private struct InboxGuest: View {
                 .font(.title(30)).foregroundStyle(Tokens.Colors.ink)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 4)
-            EmptyState(
-                title: "پیام‌ها مال دوستاست",
-                message: "برای بیت فرستادن، مشاعره و دیوان مشترک یه حساب لازمه. هر چی تا الان جمع کردی، می‌مونه.",
-                link: EmptyAction("فعلاً نه") { model.select(.home) }
-            ) {
-                EmptyPictures.guestInbox(initial: nil, friend: nil)
-            } extra: {
-                SignInButtons(busy: account.isSigningIn, error: error) { provider in
-                    error = nil
-                    Task { error = await account.signInFromGate(with: provider) }
-                }
-                .padding(.top, 4)
+            // On a small screen (an iPhone SE, or an iPad in compatibility size) the picture, the words and the buttons together are taller than the page: then they scroll.
+            ViewThatFits(in: .vertical) {
+                guestContent
+                ScrollView(showsIndicators: false) { guestContent }.scrollBounceBehavior(.basedOnSize)
             }
             .frame(maxHeight: .infinity)
             .padding(.horizontal, -10)
@@ -234,5 +226,21 @@ private struct InboxGuest: View {
         .dottedPaper()
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("inboxGuest")
+    }
+
+    private var guestContent: some View {
+        EmptyState(
+            title: "پیام‌ها مال دوستاست",
+            message: "برای بیت فرستادن، مشاعره و دیوان مشترک یه حساب لازمه. هر چی تا الان جمع کردی، می‌مونه.",
+            link: EmptyAction("فعلاً نه") { model.select(.home) }
+        ) {
+            EmptyPictures.guestInbox(initial: nil, friend: nil)
+        } extra: {
+            SignInButtons(busy: account.isSigningIn, error: error) { method in
+                error = nil
+                Task { error = await account.signInFromGate(method) }
+            }
+            .padding(.top, 4)
+        }
     }
 }

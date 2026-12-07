@@ -331,6 +331,25 @@
           "refreshToken"
         ]
       },
+      "ReviewSignInRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
       "SetProfileRequest": {
         "type": "object",
         "properties": {
@@ -4014,6 +4033,77 @@
           },
           "400": {
             "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/review": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in as a tester of App Review",
+        "description": "For the App Review and Google Play testers only: the `username` is `demo.apple` or `demo.google` and the password the one the owner gave them; answered 404 unless the server has `REVIEW_PASSWORD`. Each sign-in makes the account complete again (friends, chats, a shared divan, a game) before answering. 5 wrong tries from one address (`X-Real-IP`) in 15 minutes close it for that address (429); other addresses are not affected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSignInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_token: the user name or password is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: the server has no tester accounts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8320,7 +8410,7 @@
           "friends"
         ],
         "summary": "Find people by the start of their username",
-        "description": "Case-insensitive prefix match on the username, at least 2 characters, up to 20 results in alphabetical order, never including me or anyone who blocked me or whom I blocked. 60 searches a minute per user.",
+        "description": "Case-insensitive prefix match on the username, at least 2 characters, up to 20 results in alphabetical order, never including me or anyone who blocked me or whom I blocked, and never the App Review account's people (usernames starting with demo.) unless they are my friends. 60 searches a minute per user.",
         "security": [
           {
             "bearerAuth": []

@@ -30,6 +30,11 @@ struct API: Sendable {
         try await call("POST", "/v1/auth/google", body: ["idToken": idToken])
     }
 
+    /// «ورود با حساب نمایشی»: the two tester accounts of App Review and Google Play (`demo.apple`, `demo.google`).
+    func signInDemo(username: String, password: String) async throws -> APISession {
+        try await call("POST", "/v1/auth/review", body: ["username": username, "password": password])
+    }
+
     func refresh(refreshToken: String) async throws -> APISession {
         try await call("POST", "/v1/auth/refresh", body: ["refreshToken": refreshToken])
     }

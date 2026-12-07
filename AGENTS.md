@@ -60,7 +60,7 @@ JavaScript and TypeScript packages share one pnpm workspace (`pnpm-workspace.yam
 Product:
 - Everything the user sees is Persian and right-to-left. Use the everyday Persian word wherever one exists (رده‌بندی, not لیدربورد; پیام‌ها, not دایرکت).
 - The app works **without an account**: reading, library, search, fal, listening, solo games, the divan on the phone. Only features with a server behind them (scores, leaderboard, streak, playing with friends, messages, sync) ask for an account, at the moment they are used, never up front.
-- Sign-in is **only Apple and Google**. No email or phone sign-up.
+- Sign-in is **only Apple and Google**. No email or phone sign-up. The one exception is the two tester accounts of App Review and Google Play: `POST /v1/auth/review {username, password}` takes `demo.apple` or `demo.google` with the server's `REVIEW_PASSWORD` (404 unless it is set; no registration, never in the repo) and fills the account with friends, chats, a shared divan and a مشاعره between the two testers (`apps/server/src/reviewAccount.ts`); usernames starting `demo.` are reserved and left out of search and suggestions; the phone shows it as the quiet button «ورود با حساب نمایشی» under the Apple and Google buttons.
 - No religious symbols anywhere in icons or art (no crescent, star, mosque shapes, calligraphy of holy names).
 - Feedback reports follow the privacy rules in `docs/yebeyt-2.md`. Never send typed text from elsewhere, messages, phone number, IP or location. Any view that shows typed text or message text carries `.feedbackPrivate()`: it is blanked in feedback screenshots and covered while a recording runs.
 

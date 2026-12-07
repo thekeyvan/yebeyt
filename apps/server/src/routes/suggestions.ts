@@ -6,6 +6,7 @@ import { errorResponse } from "../errors.js";
 import { friendIds, shortPersonSchema } from "../people.js";
 import { newRouter } from "../router.js";
 import { notBlockedWith } from "../social.js";
+import { DEMO_PREFIX } from "../usernames.js";
 import { weekOf } from "../week.js";
 
 const security = [{ bearerAuth: [] }];
@@ -51,6 +52,7 @@ export function suggestionRoutes(deps: Deps) {
             eq(users.visibility, "public"),
             eq(users.isHouse, false),
             isNotNull(users.username),
+            sql`${users.username} not like ${`${DEMO_PREFIX}%`}`,
             ne(users.id, me),
             sql`${users.id} not in ${friendIds(me)}`,
             sql`not exists (select 1 from follows fo where fo.follower_id = ${me} and fo.followee_id = ${users.id})`,

@@ -56,6 +56,7 @@ export async function testConfig(): Promise<Config> {
     adminToken: "admin-token-for-tests",
     umamiUrl: "http://umami.test:8080",
     umamiIosWebsiteId: "6e4abef3-a889-48c2-b175-9fd0a420b3ef",
+    reviewPassword: null,
     port: 0,
   };
 }

@@ -32,6 +32,7 @@ import { progressRoutes } from "./routes/progress.js";
 import { publicRoutes } from "./routes/public.js";
 import { reactionRoutes } from "./routes/reactions.js";
 import { reportRoutes } from "./routes/reports.js";
+import { reviewAuthRoutes } from "./routes/reviewAuth.js";
 import { scoreRoutes } from "./routes/scores.js";
 import { sharedDivanRoutes } from "./routes/sharedDivans.js";
 import { statsRoutes } from "./routes/stats.js";
@@ -86,6 +87,7 @@ export function createApp(deps: Deps, uploadBudgets?: UploadBudgets) {
 
   app.route("/", healthRoutes(deps));
   app.route("/", authRoutes(deps));
+  app.route("/", reviewAuthRoutes(deps));
   app.route("/", meRoutes(deps));
   app.route("/", deviceRoutes(deps));
   app.route("/", identityRoutes(deps));

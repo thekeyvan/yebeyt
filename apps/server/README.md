@@ -37,6 +37,7 @@ All are checked at start; a missing or malformed one stops the server with a mes
 | `UMAMI_URL` | optional; where our Umami listens on Railway's private network (`http://umami.railway.internal:8080`). `POST /v1/stats` forwards to it; without it (or the app's website id) the endpoint answers 204 and sends nothing |
 | `UMAMI_IOS_WEBSITE_ID` | optional; the id of the iPhone app's website in Umami (the web app's own server counts the browser, with its own `UMAMI_URL` and `UMAMI_WEBAPP_WEBSITE_ID`: `apps/webapp`) |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | optional; the `.p8` key (its contents; `\n` escapes are accepted), its key id and the team (95YDC2AP63) for pushes to the iPhone app (topic `com.yebeyt.app`). Unless all three are set nothing is sent, silently |
+| `REVIEW_PASSWORD` | optional, 16+ characters (empty is the same as unset); the one password of the two tester accounts `demo.apple` and `demo.google` for App Review and Google Play, `POST /v1/auth/review {username, password}`. Without it the route answers 404. Each sign-in makes the tester complete again (friends, chats, a shared divan, a مشاعره between the two; `src/reviewAccount.ts`). Give it to Apple and Google in their consoles only; never commit it. 5 wrong tries from one address in 15 minutes close that address (429) |
 | `PORT` | default 8080 (Railway sets it) |
 
 ## Local development
