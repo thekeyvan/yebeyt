@@ -2,11 +2,27 @@ import { describe, expect, it } from "vitest";
 import { GET as getIndex } from "../app/sitemap-index.xml/route";
 import robots from "../app/robots";
 import sitemap from "../app/sitemap";
+import { allPoets } from "../lib/poetry/catalog";
 import { sitemapEntries, sitemapIds } from "../lib/poetry/sitemap";
 
 describe("robots", () => {
-  it("allows everything but /api/, shuts out the AI training crawlers and names the sitemap index", () => {
-    expect(robots()).toEqual({ rules: [{ userAgent: "*", allow: "/", disallow: "/api/" }, { userAgent: ["GPTBot", "ClaudeBot"], disallow: "/" }], sitemap: "https://yebeyt.com/sitemap-index.xml", host: "https://yebeyt.com" });
+  const { rules, sitemap, host } = robots();
+  const ai = (rules as { userAgent: string[]; allow: string[]; disallow: string }[])[1]!;
+
+  it("leaves the rule for everyone as it was and names the sitemap index", () => {
+    expect(rules).toHaveLength(2);
+    expect((rules as unknown[])[0]).toEqual({ userAgent: "*", allow: "/", disallow: "/api/" });
+    expect(sitemap).toBe("https://yebeyt.com/sitemap-index.xml");
+    expect(host).toBe("https://yebeyt.com");
+  });
+
+  it("lets GPTBot and ClaudeBot read only the pages about yebeyt and the poets' pages", () => {
+    expect(ai.userAgent).toEqual(["GPTBot", "ClaudeBot"]);
+    expect(ai.disallow).toBe("/");
+    for (const path of ["/$", "/en", "/games", "/fal", "/poets", "/hafez$"]) expect(ai.allow).toContain(path);
+    const poetRules = ai.allow.filter((a) => /^\/[^/]+\$$/.test(a) && a !== "/$");
+    expect(poetRules.sort()).toEqual(allPoets().map((p) => `/${p.slug}$`).sort());
+    for (const path of ai.allow) expect(path.replace(/\$$/, "").split("/").length).toBeLessThanOrEqual(2);
   });
 });
 
