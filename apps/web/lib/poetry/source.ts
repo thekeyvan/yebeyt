@@ -1,5 +1,5 @@
 // Where a poem or a category comes from: the bundled books on disk, or ganjoor-data at the commit poets.json pins.
-// Fetched with `force-cache` and never revalidated (the commit never changes). A 404 is "not here" (null); any other failure throws,
+// Fetched with `force-cache` (the cache handler keeps the last 500 in memory) and never revalidated (the commit never changes). A 404 is "not here" (null); any other failure throws,
 // so Next shows its error page, which is never cached as a 404.
 import { readData } from "../data";
 import { allPoets, poetsFile } from "./catalog";

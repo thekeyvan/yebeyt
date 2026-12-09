@@ -8,7 +8,7 @@ import { bundledPaths } from "../../../../lib/poetry/source";
 
 type Params = Promise<{ poet: string; path: string[] }>;
 
-/** The poems and sections of the bundled books are built; every other one is rendered on its first visit and kept (no network at build). */
+/** The poems and sections of the bundled books are built; every other one is rendered on its first visit, and the last 500 are kept in memory (no network at build). */
 export const dynamicParams = true;
 
 export function generateStaticParams() {

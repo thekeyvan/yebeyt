@@ -38,6 +38,9 @@ const config: NextConfig = {
   // The build checks the app only: test/ and e2e/ import files of other apps (apps/webapp) that the Docker image does not have. `pnpm typecheck` checks everything.
   typescript: { tsconfigPath: "tsconfig.build.json" },
   poweredByHeader: false,
+  // Our bounded in-memory cache (cache-handler.cjs) is the only page cache: nothing is written to disk, and Next's own memory copy is off.
+  cacheHandler: fileURLToPath(new URL("./cache-handler.cjs", import.meta.url)),
+  cacheMaxMemorySize: 0,
   // The face is drawn by a TypeScript package of the workspace, which Next compiles with the app.
   transpilePackages: ["@yebeyt/avatar", "@yebeyt/stats"],
   // One 404 page for URLs that match no route: with two root layouts (Persian and English) there is no layout to build it in.

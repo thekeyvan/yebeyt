@@ -5,8 +5,8 @@ import sitemap from "../app/sitemap";
 import { sitemapEntries, sitemapIds } from "../lib/poetry/sitemap";
 
 describe("robots", () => {
-  it("allows everything but /api/ and names the sitemap index", () => {
-    expect(robots()).toEqual({ rules: { userAgent: "*", allow: "/", disallow: "/api/" }, sitemap: "https://yebeyt.com/sitemap-index.xml", host: "https://yebeyt.com" });
+  it("allows everything but /api/, shuts out the AI training crawlers and names the sitemap index", () => {
+    expect(robots()).toEqual({ rules: [{ userAgent: "*", allow: "/", disallow: "/api/" }, { userAgent: ["GPTBot", "ClaudeBot"], disallow: "/" }], sitemap: "https://yebeyt.com/sitemap-index.xml", host: "https://yebeyt.com" });
   });
 });
 
