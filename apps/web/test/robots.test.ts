@@ -19,10 +19,16 @@ describe("robots", () => {
   it("lets GPTBot and ClaudeBot read only the pages about yebeyt and the poets' pages", () => {
     expect(ai.userAgent).toEqual(["GPTBot", "ClaudeBot"]);
     expect(ai.disallow).toBe("/");
-    for (const path of ["/$", "/en", "/games", "/fal", "/poets", "/hafez$"]) expect(ai.allow).toContain(path);
-    const poetRules = ai.allow.filter((a) => /^\/[^/]+\$$/.test(a) && a !== "/$");
+    for (const path of ["/$", "/en", "/games", "/fal$", "/poets", "/hafez$"]) expect(ai.allow).toContain(path);
+    const poetRules = ai.allow.filter((a) => /^\/[^/]+\$$/.test(a) && a !== "/$" && a !== "/fal$");
     expect(poetRules.sort()).toEqual(allPoets().map((p) => `/${p.slug}$`).sort());
     for (const path of ai.allow) expect(path.replace(/\$$/, "").split("/").length).toBeLessThanOrEqual(2);
+  });
+
+  it("keeps every poet's poems and sections closed to them", () => {
+    const opens = (rule: string, path: string) => (rule.endsWith("$") ? path === rule.slice(0, -1) : path.startsWith(rule));
+    const open = allPoets().filter((p) => ai.allow.some((a) => opens(a, `/${p.slug}/ghazal/sh1`)));
+    expect(open.map((p) => p.slug)).toEqual([]);
   });
 });
 
