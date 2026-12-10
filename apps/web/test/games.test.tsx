@@ -32,6 +32,10 @@ describe("the daily puzzle picker", () => {
       [20_001, "/rahi/ghazalha1/sh12", 2, "آشنای", 5],
       [20_414, "/eraghi/divane/ghazale/sh288", 2, "اینک", 4],
       [5, "/khayyam/robaee/sh112", 1, "مغز", 0],
+      [20_797, "/ferdousi/shahname/qmars/sh2", 2, "پدر", 4],
+      [20_806, "/saadi/divan/ghazals/sh103", 0, "غلام", 3],
+      [20_850, "/hafez/ghazal/sh103", 0, "روز", 0],
+      [21_169, "/hatef/divan-hatef/ghazal-hatef/sh77", 2, "خوش", 3],
     ];
     for (const [day, poem, index, word, wordIndex] of phone) {
       const puzzle = pickPuzzle(day, deck)!;
@@ -39,10 +43,17 @@ describe("the daily puzzle picker", () => {
     }
   });
 
-  it("is the web app's own pick for 600 days", () => {
+  it("never hides a word that is also elsewhere in the couplet", () => {
+    const couplet = { ...deck[0]!, m1: "خانه‌ی دوست کجاست", m2: "آن خانه، بیا بیا ای دوست" };
+    const words = new Set(Array.from({ length: 100 }, (_, day) => pickPuzzle(day, [couplet])!.word));
+    expect(words).toEqual(new Set(["کجاست"])); // every word of the second hemistich is there twice
+  });
+
+  it("is the web app's own pick for 600 days, and for two years of the real ones", () => {
     const appDeck = parseDeck(deck, () => "");
     expect(appDeck).toBeInstanceOf(GameDeck);
-    for (let day = 20_000; day < 20_600; day++) {
+    const days = Array.from({ length: 600 }, (_, index) => 20_000 + index).concat(Array.from({ length: 730 }, (_, index) => 20_797 + index));
+    for (const day of days) {
       const ours = pickPuzzle(day, deck)!;
       const theirs = appPickPuzzle(new TehranDay(day), appDeck)!;
       expect([ours.couplet.poem, ours.couplet.index, ours.word, ours.wordIndex, ours.inSecondHemistich, ours.letterCount]).toEqual([

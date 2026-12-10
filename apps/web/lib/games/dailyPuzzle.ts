@@ -19,14 +19,19 @@ export type DailyPuzzle = {
   wordIndex: number;
 };
 
-function candidates(hemistich: string): { index: number; word: string; letterCount: number }[] {
+function candidates(hemistich: string): { index: number; word: string; letters: string; letterCount: number }[] {
   return wordsOf(hemistich).flatMap((word, index) => {
     const letters = lettersOf(word);
-    return letters && letters.length >= LETTERS.min && letters.length <= LETTERS.max && !STOP_WORDS.has(letters.join("")) ? [{ index, word, letterCount: letters.length }] : [];
+    return letters && letters.length >= LETTERS.min && letters.length <= LETTERS.max && !STOP_WORDS.has(letters.join("")) ? [{ index, word, letters: letters.join(""), letterCount: letters.length }] : [];
   });
 }
 
-/** The puzzle of a Tehran day (`dayNumber`: days since 1970-01-01): from a day-seeded start in the deck, the first couplet with a fitting word. */
+/** The letters of every word the couplet shows, each word's joined; the parts of a half-space word count one by one («خانه‌ی» shows «خانه»). */
+function shownWords({ m1, m2 }: DeckCouplet): string[] {
+  return `${m1} ${m2}`.split(/[\s\u200c]+/).flatMap((word) => lettersOf(word)?.join("") ?? []);
+}
+
+/** The puzzle of a Tehran day (`dayNumber`: days since 1970-01-01): from a day-seeded start in the deck, the first couplet with a fitting word that is nowhere else in it. */
 export function pickPuzzle(dayNumber: number, deck: readonly DeckCouplet[]): DailyPuzzle | undefined {
   const count = deck.length;
   if (count === 0) return undefined;
@@ -34,10 +39,15 @@ export function pickPuzzle(dayNumber: number, deck: readonly DeckCouplet[]): Dai
   const start = generator.below(count);
   for (let step = 0; step < count; step++) {
     const couplet = deck[(start + step) % count]!;
+    const shown = shownWords(couplet);
     for (const inSecondHemistich of [true, false]) {
       const words = candidates(inSecondHemistich ? couplet.m2 : couplet.m1);
-      if (words.length === 0) continue;
-      const chosen = words[generator.below(words.length)]!;
+      // A word that also stands in the open would give itself away.
+      const hidden = words.filter(({ letters }) => shown.filter((other) => other === letters).length === 1);
+      if (hidden.length === 0) continue;
+      // Drawn from all the words first, so a day whose word is not repeated keeps its puzzle.
+      let chosen = words[generator.below(words.length)]!;
+      if (!hidden.includes(chosen)) chosen = hidden[generator.below(hidden.length)]!;
       return { couplet, word: chosen.word, letterCount: chosen.letterCount, inSecondHemistich, wordIndex: chosen.index };
     }
   }

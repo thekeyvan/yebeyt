@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GameDeck, parseDeck } from "../lib/games/couplet";
 import { DailyGame } from "../lib/games/dailyGame";
 import { DailySession } from "../lib/games/dailySession";
-import { candidates, hemistichOf, keyCount, keysFor, letterRange, pickPuzzle, stopWords } from "../lib/games/dailyPuzzle";
+import { candidates, hemistichOf, keyCount, keysFor, letterRange, pickPuzzle, shownWords, stopWords } from "../lib/games/dailyPuzzle";
 import { alphabet } from "../lib/games/letters";
 import { letterMarks, newRecord, type DailyRecord } from "../lib/games/letterMarks";
 import { SeededGenerator } from "../lib/games/seeded";
@@ -202,6 +202,11 @@ describe("DailyPuzzle", () => {
       [20_001, "/rahi/ghazalha1/sh12", 2, "آشنای", 5, "اشوضآتیجسنظف"],
       [20_414, "/eraghi/divane/ghazale/sh288", 2, "اینک", 4, "نگاهژزفیئکذش"],
       [5, "/khayyam/robaee/sh112", 1, "مغز", 0, "پغسئاخآمیژزه"],
+      // Days whose first draw is also elsewhere in the couplet, so another word is hidden.
+      [20_797, "/ferdousi/shahname/qmars/sh2", 2, "پدر", 4, "غخذپدکبژسرچؤ"],
+      [20_806, "/saadi/divan/ghazals/sh103", 0, "غلام", 3, "کپغاهظآزملحئ"],
+      [20_850, "/hafez/ghazal/sh103", 0, "روز", 0, "حصشزرژپؤوکدق"],
+      [21_169, "/hatef/divan-hatef/ghazal-hatef/sh77", 2, "خوش", 3, "طخؤغفاشلروچآ"],
     ];
     for (const [number, poem, index, word, wordIndex, keys] of phone) {
       const puzzle = puzzleOf(number);
@@ -209,14 +214,44 @@ describe("DailyPuzzle", () => {
     }
   });
 
-  it("hides a word of 3 to 6 letters that is not a stop word, from the second hemistich", () => {
+  it("hides a word of 3 to 6 letters that is not a stop word, from the second hemistich when it has one", () => {
     for (let number = 20_000; number < 20_200; number++) {
       const puzzle = puzzleOf(number);
       expect(puzzle.letters.length).toBeGreaterThanOrEqual(letterRange.min);
       expect(puzzle.letters.length).toBeLessThanOrEqual(letterRange.max);
       expect(stopWords.has(puzzle.letters.join(""))).toBe(false);
       expect(hemistichOf(puzzle)).toContain(puzzle.word);
-      expect(puzzle.inSecondHemistich).toBe(true);
+      // The first hemistich only when every fitting word of the second is elsewhere in the couplet too.
+      const shown = shownWords(puzzle.couplet);
+      const free = candidates(puzzle.couplet.m2).filter(({ letters }) => shown.filter((word) => word === letters.join("")).length === 1);
+      expect(puzzle.inSecondHemistich).toBe(free.length > 0);
+    }
+  });
+
+  const pickedWords = (fitted: ReturnType<typeof couplet>) =>
+    new Set(Array.from({ length: 100 }, (_, number) => pickPuzzle(new TehranDay(number), new GameDeck([fitted]))?.word));
+
+  it("never hides a word that is also elsewhere in the hemistich or in the other one", () => {
+    expect(pickedWords(couplet(1, { m1: "که از در تا به او", m2: "بیا بیا که غلام توام بیا ای دوست" }))).toEqual(new Set(["غلام", "توام", "دوست"]));
+    expect(pickedWords(couplet(1, { m1: "یار آمد از در", m2: "یار رفت و باز عشق آمد" }))).toEqual(new Set(["رفت", "باز", "عشق"]));
+  });
+
+  it("sees a repeated word through diacritics, punctuation and a half-space", () => {
+    expect(pickedWords(couplet(1, { m1: "خانه‌ی سروِ کجاست", m2: "آن خانه، آن سرو بلند" }))).toEqual(new Set(["بلند"]));
+  });
+
+  it("goes to the first hemistich, then to another couplet, when every word of the second is repeated", () => {
+    const first = pickPuzzle(new TehranDay(5), new GameDeck([couplet(1, { m1: "کنار آب رکن آباد و", m2: "بیا بیا که تا به او" })]))!;
+    expect(first.inSecondHemistich).toBe(false);
+    const repeated = couplet(1, { m1: "بیا بیا که تا به او", m2: "بیا که از در تا" });
+    expect(pickPuzzle(new TehranDay(5), new GameDeck([repeated]))).toBeUndefined();
+    for (let number = 0; number < 20; number++) expect(pickPuzzle(new TehranDay(number), new GameDeck([repeated, couplet(2)]))!.couplet).toEqual(couplet(2));
+  });
+
+  it("hides no word of the bundled deck that the couplet shows, on any day", () => {
+    for (let number = 20_000; number < 22_000; number++) {
+      const puzzle = puzzleOf(number);
+      expect(shownWords(puzzle.couplet).filter((word) => word === puzzle.letters.join("")), `day ${number}`).toHaveLength(1);
     }
   });
 
